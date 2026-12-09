@@ -10,7 +10,9 @@ export function assetGeometry(s){
     g=new T.BufferGeometry();
     for(const [key,name,width] of [['pos','position',3],['normal','normal',3],['uv','uv',2]])g.setAttribute(name,new T.Float32BufferAttribute(s.imported[key],width));
   }else g=geometry(s);
-  return mapUV(deform(g,s.modifiers),s);
+  const chain=[];let id=s.meshOutput??s.modifiers.length;
+  while(id>0){const m=s.modifiers[id-1];chain.unshift(m);id=m.from??id-1;}
+  return mapUV(deform(g,chain),s);
 }
 export function meshArrays(g){
   const plain=g.index?g.toNonIndexed():g;

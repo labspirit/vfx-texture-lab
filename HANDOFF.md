@@ -1,10 +1,10 @@
-# 2026-12-09 · Ember Workbench 인수인계
+# 2026-12-09 · 작업창과 .mvfx 왕복
 
-- 저장소는 https://github.com/labspirit/vfx-texture-lab 이며 브랜치는 feature/vfx-study-studio다. 실행 파일은 Ember Workbench.exe, 편집기 배포 파일은 Workbench.html이다. 필요한 도구 버전, 클론, 설치, 실행, 빌드와 테스트 명령은 README.md에 있다. 필수 환경 변수와 API 키는 없다.
-- 원본 0.77.3 설치 파일 정적 대조 결과와 잔여 차이는 [기능 비교표](studio/COMPARISON.md)에 있다. 이번 변경은 기본 회색 테마, 그래프/트랙 편집, 이미지·플로맵·DDS, 연기·불꽃·액체, 메시·UV·LOD·불리언·VAT, 자산 관리 및 .mvfx 부분 가져오기다.
-- studio/native-project.mjs와 native-mesh.mjs는 원본 입력, combine.mjs와 mesh-tools.mjs는 메시 결합과 UV·LOD, fields.mjs와 image-lab.mjs는 플로맵과 입력 이미지, volume.mjs 및 liquid.mjs는 베이크를 담당한다. studio/settings.mjs에서 추가 속성과 구버전 기본값을 함께 관리한다.
-- 이번 검증은 npm run build, npm test, npm run test:browser, studio/build-windows.ps1이다. 브라우저 테스트는 독립 헤드리스 브라우저에서 파일 URL을 사용한다. .qa/workbench-texture.png와 .qa/workbench-fracture.png는 해당 테스트의 화면이다. 네이티브 프로젝트 검사는 합성 입력을 사용한다.
-- 다음 작업은 실제 .mvfx 기준 파일로 변환 차이를 측정하고, 추가 그래프 연산과 베지어 핸들·네이티브 애니메이션 트랙을 확장하며, Unity·Unreal 안에서 VAT·엔진 패키지를 재생해 확인하는 것이다.
+- 현재 브랜치는 feature/vfx-study-studio다. 실행, 클론, 도구 버전, 빌드·테스트, 선택적 CHROME_PATH는 README.md에 있다. 필수 환경 변수는 없다.
+- 좌측 자산, 중앙 뷰포트·그래프·타임라인, 우측 인스펙터 배치와 회색 UI를 적용했다. 콘텐츠 팔레트와 3D 조명을 복원했다. preview-worker.mjs를 빌드 시 Workbench.html에 포함하며 미리보기 품질은 자동·1024·2048이다.
+- spline.mjs는 핸들과 실제 곡선, fluid-sources.mjs는 복수 방출, filters.mjs·resample.mjs는 픽셀 필터, mesh-network.mjs는 메시 그래프, curves.mjs와 track-editor.mjs는 보간·타임라인을 담당한다. native-project.mjs·native-fields.mjs·native-save.mjs는 원본 메타데이터, 그래프, 키트랙을 읽고 쓰며, Ember 전용 상태는 서명과 함께 확장 필드에 저장한다.
+- npm run build, npm test, npm run test:browser를 실행한다. 새 workspace-check.mjs는 베지어, 두 종류의 유체 솔버, 필터의 부분 렌더, 네이티브 파일 변환, 외부 변경 판별을 검사한다. 브라우저 검사에는 패널 폭과 실제 2048×1024 캔버스, .mvfx 다운로드 후 재입력, 메시 노드·핸들·시간 키 조작이 포함된다.
+- 0.77.3 설치본의 파일 판독기와 직렬화기를 격리해 시험한 결과와 한계는 [기능 비교표](studio/COMPARISON.md)에 있다. 다음 검증 대상은 여러 그래프·엔진 재질을 포함한 실작업 파일과 원본 렌더 간의 정량 비교다.
 
 # VFX Texture Lab 인수인계
 

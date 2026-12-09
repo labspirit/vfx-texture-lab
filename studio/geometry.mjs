@@ -8,6 +8,7 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 
+import {splineCurve} from './spline.mjs';
 import {primitive} from './mesh-tools.mjs';
 export function geometry(s) {
   const basic=primitive(s);if(basic)return basic;
@@ -15,20 +16,20 @@ export function geometry(s) {
   const points = s.points.map(p => new T.Vector3(...p));
   if (s.form === 'box') return new T.BoxGeometry(2, 2, 2);
   if (s.form === 'lathe') {
-    const profile = points.map(p => new T.Vector2(Math.max(0.015, Math.abs(p.x)), p.y));
+    const profile = (s.handles?splineCurve(s).getPoints(n):points).map(p => new T.Vector2(Math.max(0.015, Math.abs(p.x)), p.y));
     profile.unshift(new T.Vector2(0, profile[0].y));
     profile.push(new T.Vector2(0, profile.at(-1).y));
     return new T.LatheGeometry(profile, n);
   }
-  const curve = new T.CatmullRomCurve3(points);
+  const curve = s.handles?splineCurve(s):new T.CatmullRomCurve3(points,s.closed);
   if (s.form === 'spline') {
-    const tube=new T.TubeGeometry(curve,n,s.radius,12,false);
+    const tube=new T.TubeGeometry(curve,n,s.radius,12,s.closed);
     const indices=Array.from(tube.index.array),end=n*13;
-    for(let j=1;j<11;j++)indices.push(0,j,j+1,end,end+j+1,end+j);
+    for(let j=1;!s.closed&&j<11;j++)indices.push(0,j,j+1,end,end+j+1,end+j);
     tube.setIndex(indices);return tube;
   }
   // Sweep an elliptical section along the editable path, tapering its ends.
-  const frames = curve.computeFrenetFrames(n, false);
+  const frames = curve.computeFrenetFrames(n, s.closed);
   const pos = [], uv = [], indices = [];
   const sides = 12;
   for (let i=0; i<=n; i++) {
@@ -45,7 +46,7 @@ export function geometry(s) {
       }
     }
   }
-  for(let j=1;j<sides-1;j++){
+  for(let j=1;!s.closed&&j<sides-1;j++){
     indices.push(0,j+1,j);
     const end=n*(sides+1); indices.push(end,end+j,end+j+1);
   }

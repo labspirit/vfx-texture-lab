@@ -10,7 +10,7 @@ try{
   const page=await browser.newPage({viewport:{width:1440,height:960},acceptDownloads:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);
   await page.goto(new URL('../Workbench.html',import.meta.url).href);
-  await page.waitForFunction(()=>document.querySelector('#tex').width===160);
+  await page.waitForFunction(()=>document.querySelector('#tex').width>=512);
   await page.screenshot({path:new URL('../.qa/workbench-texture.png',import.meta.url).pathname.replace(/^\/(.:)/,'$1').split('/').map(decodeURIComponent).join('/')});
   await page.click('#cloneAsset');assert.equal(await page.locator('#assetList option').count(),2);
   await page.click('#undoEdit');assert.equal(await page.locator('#assetList option').count(),1);
@@ -21,7 +21,23 @@ try{
     const bytes=await fs.readFile(await d.path());assert.ok(bytes.length>64,d.suggestedFilename());
     return bytes;
   }
-  assert.equal(await page.inputValue('#color'),'#d8d8d8');
+  assert.equal(await page.inputValue('#color'),'#77ffc1');
+  const library=await page.locator('#library').boundingBox(),stage=await page.locator('.stage').boundingBox(),inspector=await page.locator('#inspector').boundingBox();
+  assert.equal(library.width,240);assert.equal(inspector.width,330);assert.ok(library.x<stage.x&&stage.x<inspector.x);
+  await page.locator('#nodes .node select').first().selectOption('solid');
+  await page.selectOption('#size','512');await page.selectOption('#outputHeight','256');await page.selectOption('#quality','high');
+  await page.waitForFunction(()=>document.querySelector('#tex').width===2048&&document.querySelector('#tex').height===1024,{},{timeout:30000});
+  const rgba=await page.locator('#tex').evaluate(c=>Array.from(c.getContext('2d').getImageData(300,300,1,1).data));assert.notEqual(rgba[0],rgba[1]);
+  await page.selectOption('#quality','fast');await page.waitForFunction(()=>document.querySelector('#tex').width===1024&&document.querySelector('#tex').height===512);
+  await page.selectOption('#quality','auto');await page.selectOption('#outputHeight','0');
+  await page.selectOption('#nodeKind','threshold');await page.click('#insertNode');
+  await page.selectOption('#trackTarget','1/value');await page.fill('#keyValue','.4');await page.getByRole('button',{name:'키 기록',exact:true}).click();
+  const [nativeSave]=await Promise.all([page.waitForEvent('download'),page.click('#saveNative')]);
+  const nativeDoc=JSON.parse(await fs.readFile(await nativeSave.path(),'utf8'));assert.equal(nativeDoc.format,'maxvfx-project');
+  const currentNative=nativeDoc.assets.at(-1);assert.ok(currentNative.graph.nodes.some(n=>n.op==='threshold'));assert.ok(currentNative.anim.tracks.some(t=>t.key==='level'));
+  await page.setInputFiles('#projectFile',{name:'roundtrip.mvfx',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(nativeDoc))});await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('부분 변환'));
+  await page.selectOption('#recipe','Flux');
+
   await page.selectOption('#size','64');await page.fill('#frames','4');await page.locator('#frames').press('Tab');
   const high=decode(await save('png16'));assert.equal(high.depth,16);assert.ok(high.data.some(v=>v%257!==0));
   await page.locator('details').filter({has:page.locator('#image-dds')}).locator('summary').click();
@@ -58,7 +74,11 @@ try{
   await page.click('[data-mode=volume]');const lightPack=unzipSync(await save('six'));assert.ok(lightPack['negative.png']&&lightPack['positive.png']);
   const vectors=unzipSync(await save('motion'));assert.ok(vectors['velocity.png']);
   await page.locator('#volumePanel summary').click();await page.selectOption('#volume-type','liquid');const liquid=decode(await save('png'));assert.ok(liquid.data.some((v,i)=>i%4===3&&v>0));
-  await page.click('[data-mode=mesh]');await page.selectOption('#form','sphere');const levels=unzipSync(await save('lod'));
+  await page.click('#addSource');assert.equal(await page.locator('#sources details').count(),1);
+  await page.click('[data-mode=mesh]');await page.selectOption('#form','spline');
+  await page.locator('#points select').first().selectOption('k');await page.selectOption('#plane','XZ');await page.check('#splineClosed');await page.uncheck('#splineClosed');
+  await page.click('#startNetwork');await page.selectOption('#nodeKind','m.xform');await page.click('#insertNode');
+  await page.selectOption('#form','sphere');const levels=unzipSync(await save('lod'));
   assert.equal(Object.keys(levels).length,3);assert.ok(levels['LOD0.glb'].length>levels['LOD2.glb'].length);
   await page.locator('details').filter({has:page.locator('#combineMesh')}).locator('summary').click();await page.click('#combineMesh');await page.waitForFunction(()=>document.querySelector('#form').value==='import');
   await page.click('#fitMesh');await page.waitForFunction(()=>document.querySelector('#form').value==='import');await save('obj');
@@ -66,7 +86,7 @@ try{
   const native=Buffer.from(JSON.stringify({format:'maxvfx-project',version:7,assets:[{name:'흐름',generator:'tex.smokeWarp',params:{scale:7,seed:65}},{name:'토러스',generator:'mesh.torus'}]}));
   await page.setInputFiles('#projectFile',{name:'example.mvfx',mimeType:'application/json',buffer:native});
   await page.waitForFunction(()=>document.querySelector('#assetName').value==='흐름');assert.equal(await page.inputValue('#seed'),'65');
-  await page.click('#saveSnap');await page.fill('#assetName','다른 이름');await page.locator('#assetName').press('Tab');await page.click('#restoreSnap');assert.equal(await page.inputValue('#assetName'),'흐름');
+  await page.click('#saveSnap');await page.locator('#library details summary').click();await page.fill('#assetName','다른 이름');await page.locator('#assetName').press('Tab');await page.click('#restoreSnap');assert.equal(await page.inputValue('#assetName'),'흐름');
   await page.selectOption('#recipe','Nebula');await page.click('#dissolve');await page.selectOption('#size','128');
   await page.selectOption('#outputHeight','256');await page.selectOption('#padding','2');await page.selectOption('#aa','2');
   const mapZip=unzipSync(await save('pbr'));assert.deepEqual(Object.keys(mapZip).sort(),['ao.png','base.png','metallic.png','normal.png','roughness.png']);
@@ -98,6 +118,6 @@ try{
   await page.click('[data-mode=surface]');await page.selectOption('#material','flow');await save('png');
   await page.click('[data-mode=particle]');await save('png');await save('sheet');await save('settings');
   await page.click('a[href="Ember.html"]');await page.waitForSelector('#material');
-  assert.deepEqual(errors,[]);console.log('PASS offline editor: grayscale, PNG16, compressed DDS, painted flow, liquid, directional lights, motion vectors, alpha mesh, normals, LOD, snapshots, native import, FBX/GLB/VAT, sheets and project roundtrip');
+  assert.deepEqual(errors,[]);console.log('PASS offline editor: UI layout, preview resolution, material colours, PNG16, compressed DDS, painted flow, liquid, directional lights, motion vectors, alpha mesh, normals, LOD, snapshots, native import, FBX/GLB/VAT, sheets and project roundtrip');
 }finally{await browser.close();}
 

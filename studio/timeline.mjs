@@ -1,7 +1,8 @@
+import {eases} from './curves.mjs';
 export function trackMeta(source){
   const out={};
   if(source.interpolation!==undefined){
-    if(!['linear','step','smooth'].includes(source.interpolation))throw Error('키 보간 방식을 확인하세요.');
+    if(!Object.hasOwn(eases,source.interpolation))throw Error('키 보간 방식을 확인하세요.');
     out.interpolation=source.interpolation;
   }
   if(source.muted!==undefined){if(typeof source.muted!=='boolean')throw Error('키 트랙 상태가 잘못되었습니다.');out.muted=source.muted;}

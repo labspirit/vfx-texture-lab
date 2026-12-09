@@ -1,12 +1,15 @@
+import {validateHandles} from './spline.mjs';
+import {eases} from './curves.mjs';
 import {recipe,operations,compositeOps,controls} from './texture.mjs';
 import {trackMeta} from './timeline.mjs';
 import {primitives} from './mesh-tools.mjs';
 import {settings} from './settings.mjs';
-export function defaults(){return {version:1,advanced:settings(),strokes:[],inputImage:null,keyColor:'#000000',budget:10000,columns:0,outputHeight:0,padding:0,sdf:0,aa:1,metallic:0,nodes:recipe('Flux'),color:'#d8d8d8',seed:21,form:'lathe',points:[[.3,-1,0],[.85,-.45,.3],[.65,.35,-.4],[.22,1,0]],segments:32,radius:.32,pieces:8,count:180,spread:1.4,dot:.24,material:'add',size:256,frames:16,seconds:2,modifiers:[],imported:null,sprite:null};}
+export function defaults(){return {version:1,advanced:settings(),strokes:[],inputImage:null,keyColor:'#000000',budget:10000,columns:0,outputHeight:0,padding:0,sdf:0,aa:1,metallic:0,nodes:recipe('Flux'),color:'#77ffc1',handles:null,closed:false,colorTrack:null,meshOutput:null,meshLayout:{},meshNetwork:null,seed:21,form:'lathe',points:[[.3,-1,0],[.85,-.45,.3],[.65,.35,-.4],[.22,1,0]],segments:32,radius:.32,pieces:8,count:180,spread:1.4,dot:.24,material:'add',size:256,frames:16,seconds:2,modifiers:[],imported:null,sprite:null};}
 export const ranges={seed:[0,999999,1],segments:[6,96,1],pieces:[2,32,1],radius:[.03,2],count:[1,2000,1],spread:[.1,5],dot:[.02,2],frames:[2,64,1],seconds:[.2,8]};
 export function readState(raw){
   const fail=()=>{throw Error('프로젝트 데이터 형식 또는 값이 올바르지 않습니다.');};
   const finite=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
+  function colorTrack(track){const {keys}=track;if(!Array.isArray(keys)||keys.length>128||keys.some((k,i)=>!Array.isArray(k)||!finite(k[0],0,1)||i&&k[0]<=keys[i-1][0]||!/^#[0-9a-f]{6}$/i.test(k[1])||k[2]&&!Object.hasOwn(eases,k[2])))fail();return {keys,...trackMeta(track)};}
   if(!raw||raw.version!==1)fail();
   const s=defaults();s.advanced=settings(raw.advanced);s.strokes=raw.strokes??[];if(!Array.isArray(s.strokes)||s.strokes.length>4096||s.strokes.some(p=>!Array.isArray(p)||p.length!==5||p.some((v,i)=>!finite(v,i===2||i===3?-1:0,1))))fail();
   for(const [key,allowed] of Object.entries({columns:[0,1,2,4,8],outputHeight:[0,64,128,256,512,1024,2048,4096],padding:[0,2,4,8],sdf:[0,4,8,16],aa:[1,2,4]})){
@@ -29,8 +32,12 @@ export function readState(raw){
     if(!operations.includes(n.op)||!finite(n.value,0,64)||!Array.isArray(n.keys)||n.keys.length>128)fail();
     const composite=compositeOps.has(n.op);
     for(const id of [n.a,n.b])if(!Number.isInteger(id)||id<0||id>Math.max(i-1,0)||(i===0&&composite))fail();
-    let prior=-1;for(const k of n.keys){if(!Array.isArray(k)||k.length!==2||!finite(k[0],0,1)||k[0]<=prior||!finite(k[1],0,64))fail();prior=k[0];}
+    let prior=-1;for(const k of n.keys){if(!Array.isArray(k)||(k.length!==2&&(k.length!==3||!Object.hasOwn(eases,k[2])))||!finite(k[0],0,1)||k[0]<=prior||!finite(k[1],0,64))fail();prior=k[0];}
     const node={op:n.op,value:n.value,a:n.a,b:n.b,keys:n.keys,...trackMeta(n)};
+    if(typeof n.nativeTarget==='string')node.nativeTarget=n.nativeTarget.slice(0,180);
+    if(n.tintTrack)node.tintTrack=colorTrack(n.tintTrack);
+    if(n.tint){if(!/^#[0-9a-f]{6}$/i.test(n.tint))fail();node.tint=n.tint;}
+    if(typeof n.nativeId==='string')node.nativeId=n.nativeId.slice(0,160);
     if(n.xy){if(!Array.isArray(n.xy)||n.xy.length!==2||n.xy.some(v=>!finite(v,0,2400)))fail();node.xy=n.xy;}
     if(n.tracks){
       node.tracks={};
@@ -38,16 +45,24 @@ export function readState(raw){
         if(!Object.hasOwn(controls,key)||key==='value')fail();
         const [,lo,hi]=controls[key];let last=-1;
         if(!finite(track.value,lo,hi)||!Array.isArray(track.keys)||track.keys.length>128)fail();
-        for(const k of track.keys){if(!Array.isArray(k)||k.length!==2||!finite(k[0],0,1)||k[0]<=last||!finite(k[1],lo,hi))fail();last=k[0];}
+        for(const k of track.keys){if(!Array.isArray(k)||(k.length!==2&&(k.length!==3||!Object.hasOwn(eases,k[2])))||!finite(k[0],0,1)||k[0]<=last||!finite(k[1],lo,hi))fail();last=k[0];}
         node.tracks[key]={value:track.value,keys:track.keys,...trackMeta(track)};
       }
     }
     return node;
   });
   if(!Array.isArray(raw.points)||raw.points.length<2||raw.points.length>32||raw.points.some(p=>!Array.isArray(p)||p.length!==3||p.some(n=>!finite(n,-16,16))))fail();
-  s.points=raw.points;
+  if(raw.colorTrack)s.colorTrack=colorTrack(raw.colorTrack);
+  s.points=raw.points;s.handles=raw.handles?validateHandles(s.points,raw.handles):null;s.closed=raw.closed===true;
   s.modifiers=raw.modifiers??[];
   if(!Array.isArray(s.modifiers)||s.modifiers.length>12||s.modifiers.some(m=>!['twist','taper','bend','height','cut','union','intersect','wave','noise','shell','rotate','offset'].includes(m.type)||!finite(m.amount,-4,4)))fail();
+  if(s.modifiers.some((m,i)=>m.from!==undefined&&(!Number.isInteger(m.from)||m.from<0||m.from>i)))fail();
+  if(raw.meshOutput!=null){if(!Number.isInteger(raw.meshOutput)||raw.meshOutput<0||raw.meshOutput>s.modifiers.length)fail();s.meshOutput=raw.meshOutput;}
+  for(const [id,xy] of Object.entries(raw.meshLayout||{})){if(!/^([0-9]{1,2}|out)$/.test(id)||!Array.isArray(xy)||xy.length!==2||xy.some(v=>!finite(v,0,2400)))fail();s.meshLayout[id]=xy;}
+  if(raw.meshNetwork){
+    const n=raw.meshNetwork.graph;if(!n||!Array.isArray(n.nodes)||!n.nodes.length||n.nodes.length>64||!Array.isArray(n.links)||n.links.length>256||n.nodes.some(v=>!v||typeof v.id!=='string'||!['m.gen','m.xform','m.merge','m.boolean','m.output'].includes(v.op)))fail();
+    s.meshNetwork=raw.meshNetwork;
+  }
   if(raw.imported){
     const {pos,uv,normal}=raw.imported;
     if(!Array.isArray(pos)||!pos.length||pos.length>1800000||pos.length%9||!Array.isArray(uv)||uv.length!==pos.length/3*2||!Array.isArray(normal)||normal.length!==pos.length||[pos,uv,normal].some(a=>a.some(x=>!finite(x,-1e7,1e7))))fail();

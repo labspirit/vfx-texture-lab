@@ -1,10 +1,13 @@
+import {sourcesAt} from './fluid-sources.mjs';
 export function createLiquid(cfg,seed){
   const n=Number(cfg.grid),length=n**3,points=[],frames=[];
   let tick=0;
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
   function step(){
-    const orbit=cfg.emission==='orbit'?.17:0;
-    if(tick<(cfg.emission==='burst'?12:64))for(let i=0;i<8;i++)points.push({x:cfg.sourceX+(rand()-.5)*cfg.radius+orbit*Math.cos(tick*.12),y:Math.min(.93,cfg.sourceY+(rand()-.5)*cfg.radius),z:.5+(rand()-.5)*cfg.radius+orbit*Math.sin(tick*.12),u:.007+rand()*.01,v:-.003,w:(rand()-.5)*.006});
+    for(const e of sourcesAt(cfg,tick,tick*.12)){
+      const count=Math.min(1600-points.length,Math.round(8*e.amount));
+      for(let i=0;i<count;i++)points.push({x:e.x+(rand()-.5)*e.radius,y:Math.min(.93,e.y+(rand()-.5)*e.radius),z:e.z+(rand()-.5)*e.radius,u:.007+rand()*.01,v:-.003,w:(rand()-.5)*.006});
+    }
     const dt=.8,cell=.059,grid=new Map(),index=(x,y,z)=>x+32*(y+32*z);
     for(const p of points){
       p.px=p.x;p.py=p.y;p.pz=p.z;p.v-=.0018*cfg.lift;p.u+=cfg.wind*.0002;
@@ -47,7 +50,7 @@ export function createLiquid(cfg,seed){
       }
     }
     for(let i=0;i<length;i++)if(d[i]){u[i]/=d[i];v[i]/=d[i];w[i]/=d[i];}
-    return {n,d,u,v,w};
+    return {n,d,u,v,w,type:'liquid'};
   }
   for(let i=0;i<6;i++)step();
   return {at(t){const idx=Math.min(31,Math.max(0,Math.floor(t*31)));while(frames.length<=idx){step();step();frames.push(snapshot());}return frames[idx];}};

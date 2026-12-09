@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "build": "node build.mjs && node studio/build.mjs",
-    "test": "node verify.mjs && node studio/check.mjs && node studio/parity-check.mjs",
+    "test": "node verify.mjs && node studio/check.mjs && node studio/parity-check.mjs && node studio/workspace-check.mjs",
     "test:browser": "node studio/browser-check.mjs"
   },
   "dependencies": {

@@ -13,3 +13,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-09T12:36:33.873Z — Record GitHub sign-in needed for handoff
 
 - 2026-12-09T13:13:48.331Z — Expand gray VFX workbench with volume baking, mesh tools and native project import
+
+- 2026-12-09T13:54:23.415Z — Add editable VFX graphs, spline handles, native project saving and high-resolution previews

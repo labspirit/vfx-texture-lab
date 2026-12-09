@@ -1,9 +1,13 @@
+import {coordinateFilters,resample} from './resample.mjs';
+import {evaluate as valueAt,colorAt} from './curves.mjs';
+export {valueAt};
 import * as T from 'three';
 import { EXRExporter } from 'three/addons/exporters/EXRExporter.js';
 
 import {generators,blends,pattern,blend} from './patterns.mjs';
-export const compositeOps=new Set(['add','multiply','subtract','dissolve',...Object.keys(blends)]);
-export const operations=['ring','flare','noise','slash','rays','spiral','advection','add','multiply','subtract','dissolve',...Object.keys(generators),...Object.keys(blends)];
+import {filters,filterImage,radius as filterRadius} from './filters.mjs';
+export const compositeOps=new Set(['add','multiply','subtract','dissolve',...Object.keys(blends),...Object.keys(filters)]);
+export const operations=['ring','flare','noise','slash','rays','spiral','advection','add','multiply','subtract','dissolve',...Object.keys(generators),...Object.keys(blends),...Object.keys(filters)];
 export const controls={value:['계수',0,64,1],scale:['크기',.05,8,1],angle:['회전',-360,360,0],offsetX:['X 이동',-2,2,0],offsetY:['Y 이동',-2,2,0],opacity:['불투명도',0,1,1]};
 export const recipes={
   'Storm':[['lightning',5],['fbm',4],['multiply',1,0,1]],
@@ -15,18 +19,6 @@ export const recipes={
   'Wake':[['slash',2],['noise',8],['multiply',1,0,1]]
 };
 export function recipe(name){return recipes[name].map(([op,value,a=0,b=0])=>({op,value,a,b,keys:[]}));}
-export function valueAt(node,t){
-  const k=node.keys;
-  if(node.muted||!k.length)return node.value;
-  if(t<=k[0][0])return k[0][1];
-  for(let i=1;i<k.length;i++)if(t<=k[i][0]){
-    let f=(t-k[i-1][0])/(k[i][0]-k[i-1][0]);
-    if(node.interpolation==='step')f=t===k[i][0]?1:0;
-    if(node.interpolation==='smooth')f=f*f*(3-2*f);
-    return k[i-1][1]*(1-f)+k[i][1]*f;
-  }
-  return k.at(-1)[1];
-}
 function noise(x,y,seed){
   const i=Math.floor(x),j=Math.floor(y);
   const hash=(a,b)=>{let h=Math.imul(a,374761393)+Math.imul(b,668265263)+Math.imul(seed,1103515245);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;};
@@ -42,8 +34,39 @@ function advect(x,y,t,frequency,octaves,flow,warp,seed){
   return Math.min(1,Math.max(0,.5+(.5-sum/total)*1.6+.28*Math.cos(18*sum/total+warp*bendX*4)));
 }
 export function renderTexture(s,size,t,height=size,start=0,rows=height,depth=8){
+  if(s.nodes.some(n=>n.tint||n.tintTrack||Object.hasOwn(filters,n.op)))return renderFiltered(s,size,t,height,start,rows,depth);
+  return renderBase(s,size,t,height,start,rows,depth);
+}
+function renderFiltered(s,w,t,h,start,rows,depth){
+  const max=depth===16?65535:255,Type=depth===16?Uint16Array:Uint8ClampedArray,result=new Type(w*rows*4);
+  const values=s.nodes.map(n=>valueAt(n,t)),halo=s.nodes.reduce((v,n,i)=>v+filterRadius(n.op,values[i]),0);
+  const global=s.nodes.some(n=>Object.hasOwn(coordinateFilters,n.op)),step=global?h:64;
+  if(global&&w*h>16777216)throw Error('좌표 필터의 중간 이미지는 최대 4096² 픽셀입니다. 슈퍼샘플링을 줄이세요.');
+  for(let top=start;top<start+rows;top+=step){
+    const count=Math.min(step,start+rows-top),y=global?0:Math.max(0,top-halo),total=global?h:Math.min(h,top+count+halo)-y,buffers=[];
+    const lastUse=new Map();for(const [i,n] of s.nodes.entries())if(compositeOps.has(n.op)){lastUse.set(n.a,i);if(!Object.hasOwn(filters,n.op))lastUse.set(n.b,i);}
+    for(const [i,n] of s.nodes.entries()){
+      const a=buffers[n.a],b=buffers[n.b],v=values[i];
+      if(lastUse.get(n.a)===i)buffers[n.a]=null;if(lastUse.get(n.b)===i)buffers[n.b]=null;
+      if(Object.hasOwn(coordinateFilters,n.op)){
+        const p=Object.fromEntries(['angle','offsetX','offsetY'].map(k=>[k,n.tracks?.[k]?valueAt(n.tracks[k],t):0]));
+        buffers.push(resample(n.op,a,w,total,v,p));continue;
+      }
+      if(Object.hasOwn(filters,n.op)){buffers.push(filterImage(n.op,a,w,total,v,max,n.tracks?.angle?valueAt(n.tracks.angle,t):0));continue;}
+      if(!compositeOps.has(n.op)){buffers.push(renderBase({...s,color:n.tint||colorAt(s,t),colorTrack:n.tintTrack||null,imagePixels:s.imagePixels,nodes:[n]},w,t,h,y,total,depth));continue;}
+      const out=new Type(a.length),opacity=n.tracks?.opacity?valueAt(n.tracks.opacity,t):1;
+      for(let k=0;k<a.length;k++){const x=a[k]/max,z=b[k]/max;
+        const value=n.op==='add'?x+v*z:n.op==='multiply'?x*z*v:n.op==='subtract'?x-v*z:n.op==='dissolve'?(b[k-k%4+3]/max>=v?x:0):blend(n.op,x,z,v);
+        out[k]=Math.round(max*Math.max(0,Math.min(1,value*opacity)));}
+      buffers.push(out);
+    }
+    result.set(buffers.at(-1).subarray((top-y)*w*4,(top-y+count)*w*4),(top-start)*w*4);
+  }
+  return result;
+}
+function renderBase(s,size,t,height,start,rows,depth){
   const max=depth===16?65535:255;const image=depth===16?new Uint16Array(size*rows*4):new Uint8ClampedArray(size*rows*4),values=new Float32Array(s.nodes.length);
-  const params=s.nodes.map(n=>valueAt(n,t)),rgb=[1,3,5].map(i=>parseInt(s.color.slice(i,i+2),16));
+  const params=s.nodes.map(n=>valueAt(n,t)),rgb=[1,3,5].map(i=>parseInt(colorAt(s,t).slice(i,i+2),16));
   const transforms=s.nodes.map(n=>{
     const val=k=>n.tracks?.[k]?valueAt(n.tracks[k],t):controls[k][3];
     const turn=val('angle')*Math.PI/180,scale=val('scale');

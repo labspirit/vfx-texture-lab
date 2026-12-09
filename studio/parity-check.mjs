@@ -12,7 +12,7 @@ import {primitives,mapUV,lod} from './mesh-tools.mjs';
 import {createVolume,projectVolume} from './volume.mjs';
 import {importNative} from './native-project.mjs';
 const s=defaults();
-const base=renderTexture(s,32,0);for(let i=0;i<base.length;i+=4)assert.equal(base[i],base[i+2]);
+const base=renderTexture(s,32,0);assert.ok(base.some((v,i)=>i%4===0&&v!==base[i+2]));
 assert.equal(readState({...s,color:'#127b33'}).color,'#127b33');
 for(const op of operations.filter(o=>!compositeOps.has(o)&&o!=='image')){
   const bytes=renderTexture({...s,nodes:[{op,value:3,keys:[],a:0,b:0}]},29,.2);
@@ -63,4 +63,4 @@ for(const type of ['smoke','fire','liquid']){
   assert.ok(first.out.some((v,i)=>i%4===3&&v>0),type);assert.notDeepEqual(first.out,next.out);
   assert.notDeepEqual(next.planes[0],next.planes[1]);assert.ok(next.planes[2].some((v,i)=>i%4===1&&v!==128));
 }
-console.log('PASS grayscale, texture generators, 16-bit precision, graph, timeline, flow, chroma key, DDS mips, primitives, UVs, LOD, CSG, .mvfx conversion and 3D bake fields');
+console.log('PASS content colours, texture generators, 16-bit precision, graph, timeline, flow, chroma key, DDS mips, primitives, UVs, LOD, CSG, .mvfx conversion and 3D bake fields');
