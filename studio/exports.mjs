@@ -5,6 +5,17 @@ import { zipSync,strToU8 } from 'three/addons/libs/fflate.module.js';
 import { pose } from './geometry.mjs';
 import { exr } from './texture.mjs';
 
+const vatSource=[
+  '// Import maps as linear float data, point sampling, no compression or mipmaps.',
+  '// Bind TEXCOORD_1.x to lookupX. Set flipY according to the engine texture importer.',
+  'void EmberVAT(Texture2D<float4> offsets, Texture2D<float4> normals, float lookupX, float time01, bool flipY, inout float3 positionOS, out float3 normalOS) {',
+  ' uint width, height; offsets.GetDimensions(width,height);',
+  ' uint column=min((uint)(saturate(lookupX)*width),width-1); float f=saturate(time01)*(height-1);',
+  ' uint a=(uint)floor(f), b=min(a+1,height-1); if(flipY){a=height-1-a;b=height-1-b;}',
+  ' positionOS+=lerp(offsets.Load(int3(column,a,0)).xyz,offsets.Load(int3(column,b,0)).xyz,frac(f));',
+  ' normalOS=normalize(lerp(normals.Load(int3(column,a,0)).xyz,normals.Load(int3(column,b,0)).xyz,frac(f)));',
+  '}'
+].join('\n');
 export function download(name,data){
   const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));
   const a=document.createElement('a');a.download=name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -58,7 +69,7 @@ export async function meshFile(parts,material,format,steps,seconds){
   // One texel per vertex, one row per frame. UV2 binds each vertex to its column.
   const width=parts.reduce((sum,p)=>sum+p.geometry.attributes.position.count,0);
   if(width>16384||width*steps>4000000)throw Error('VAT 크기가 한도를 초과합니다. 메시 분할 수 또는 프레임 수를 줄이세요.');
-  const xyz=new Float32Array(width*steps*4); let start=0;
+  const xyz=new Float32Array(width*steps*4),normals=new Float32Array(width*steps*4); let start=0;
   parts.forEach((p,i)=>{
     const position=p.geometry.attributes.position;
     const lookup=new Float32Array(position.count*2);
@@ -69,14 +80,15 @@ export async function meshFile(parts,material,format,steps,seconds){
       const bind=new T.Vector3(),delta=new T.Vector3();
       for(let v=0;v<position.count;v++){
         bind.fromBufferAttribute(position,v);delta.copy(bind).applyQuaternion(f.q).sub(bind).add(location);
-        xyz.set([delta.x,delta.y,delta.z,1],(frame*width+start+v)*4);
+        const i=(frame*width+start+v)*4;xyz.set([delta.x,delta.y,delta.z,1],i);
+        const n=bind.fromBufferAttribute(p.geometry.attributes.normal,v).applyQuaternion(f.q).normalize();normals.set([n.x,n.y,n.z,1],i);
       }
     }
     start+=position.count;
   });
   try{
     const binary=await new GLTFExporter().parseAsync(group,{binary:true});
-    return zip({'mesh.glb':new Uint8Array(binary),'offsets.exr':await exr(xyz,width,steps),'layout.json':jsonBytes({width,frames:steps,seconds,space:'mesh local translation delta',column:'TEXCOORD_1.x',time:times,filter:'nearest',rowOrder:'frame 0 first in source buffer'})});
+    return zip({'mesh.glb':new Uint8Array(binary),'offsets.exr':await exr(xyz,width,steps),'normals.exr':await exr(normals,width,steps),'EmberVAT.hlsl':strToU8(vatSource),'layout.json':jsonBytes({width,frames:steps,seconds,space:'mesh local translation delta',column:'TEXCOORD_1.x',time:times,filter:'nearest',rowOrder:'frame 0 first in source buffer'})});
   }finally{group.children.forEach(m=>m.geometry.dispose());}
 }
 

@@ -1,0 +1,43 @@
+import {compositeOps} from './texture.mjs';
+export function connect(nodes,source,target,port){
+  if(!['a','b'].includes(port)||!nodes[target]||!nodes[source]||!compositeOps.has(nodes[target].op)||source===target)throw Error('서로 다른 노드의 출력과 연산 입력을 선택하세요.');
+  if(source===nodes.length-1)throw Error('최종 출력은 다른 노드의 입력이 될 수 없습니다.');
+  const refs=nodes.map(n=>[n.a,n.b]);refs[target][port==='a'?0:1]=source;
+  const order=[],done=new Set(),visiting=new Set();
+  function visit(i){
+    if(visiting.has(i))throw Error('이 연결은 순환을 만듭니다.');
+    if(done.has(i))return;visiting.add(i);if(compositeOps.has(nodes[i].op))refs[i].forEach(visit);
+    visiting.delete(i);done.add(i);order.push(i);
+  }
+  nodes.forEach((_,i)=>visit(i));const next=order.map(i=>nodes[i]);
+  for(let j=0;j<order.length;j++){
+    const i=order[j];if(compositeOps.has(next[j].op)){next[j].a=order.indexOf(refs[i][0]);next[j].b=order.indexOf(refs[i][1]);}
+    else next[j].a=next[j].b=0;
+  }
+  nodes.splice(0,nodes.length,...next);
+}
+export function drawGraph(root,nodes,names,onConnect,onMove,focus){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+  const coords=nodes.map((n,i)=>n.xy||[12+(i%3)*128,20+Math.floor(i/3)*76]);
+  const width=Math.max(405,...coords.map(p=>p[0]+125)),height=Math.max(136,...coords.map(p=>p[1]+76));
+  svg.setAttribute('width',width);svg.setAttribute('height',height);root.replaceChildren(svg);
+  function add(parent,name,attrs){const el=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);parent.append(el);return el;}
+  let selected=-1;
+  nodes.forEach((n,i)=>{if(compositeOps.has(n.op))for(const [k,ref] of [n.a,n.b].entries()){
+    const [sx,sy]=coords[ref],[x,y]=coords[i];add(svg,'path',{d:'M '+(sx+104)+' '+(sy+20)+' C '+(sx+138)+' '+(sy+20)+' '+(x-34)+' '+(y+12+20*k)+' '+x+' '+(y+12+20*k),fill:'none',stroke:'#909090','stroke-width':2});
+  }});
+  nodes.forEach((n,i)=>{
+    const [x,y]=coords[i],g=add(svg,'g',{transform:'translate('+x+' '+y+')'});
+    const body=add(g,'rect',{width:104,height:44,rx:5,fill:'#303030',stroke:'#777'});
+    const title=add(g,'text',{x:12,y:26,fill:'#eee','font-size':12,'pointer-events':'none'});title.textContent=(i+1)+' '+names(n.op);
+    const pin=add(g,'circle',{cx:104,cy:20,r:6,fill:'#ddd',tabindex:0,role:'button','aria-label':(i+1)+'번 출력'});
+    const pick=()=>{svg.querySelectorAll('circle[data-out]').forEach(e=>e.setAttribute('stroke','none'));selected=i;pin.setAttribute('stroke','#fff');pin.setAttribute('stroke-width','4');};pin.dataset.out=i;pin.onclick=pick;pin.onkeydown=e=>{if(e.key==='Enter')pick();};
+    if(compositeOps.has(n.op))for(const [k,id] of ['a','b'].entries()){
+      const input=add(g,'circle',{cx:0,cy:12+20*k,r:6,fill:'#888',tabindex:0,role:'button','aria-label':(i+1)+'번 입력 '+id});
+      input.onclick=()=>{if(selected>=0)onConnect(selected,i,id);};input.onkeydown=e=>{if(e.key==='Enter')input.onclick();};
+    }
+    let start=null;body.style.cursor='move';body.onpointerdown=e=>{body.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY];};
+    body.onpointermove=e=>{if(start)g.setAttribute('transform','translate('+Math.max(8,x+e.clientX-start[0])+' '+Math.max(8,y+e.clientY-start[1])+')');};
+    body.onpointerup=e=>{if(!start)return;const dx=e.clientX-start[0],dy=e.clientY-start[1];start=null;if(Math.hypot(dx,dy)<3)focus(i);else onMove(i,[Math.min(2400,Math.max(8,x+dx)),Math.min(2400,Math.max(8,y+dy))]);};
+  });
+}

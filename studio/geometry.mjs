@@ -1,13 +1,16 @@
 import * as T from 'three';
 import * as C from 'cannon-es';
-import { Brush, Evaluator, INTERSECTION, SUBTRACTION } from 'three-bvh-csg';
+import { Brush, Evaluator, INTERSECTION, SUBTRACTION, ADDITION } from 'three-bvh-csg';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 
+import {primitive} from './mesh-tools.mjs';
 export function geometry(s) {
+  const basic=primitive(s);if(basic)return basic;
   const n = s.segments;
   const points = s.points.map(p => new T.Vector3(...p));
   if (s.form === 'box') return new T.BoxGeometry(2, 2, 2);
@@ -58,9 +61,18 @@ export function random(seed) {
 
 export function deform(g,modifiers){
   if(!modifiers.length)return g;
-  const pos=g.attributes.position;
   const p=new T.Vector3();
   for(const {type,amount} of modifiers){
+    if(['cut','union','intersect'].includes(type)){
+      const brush=new Brush(g),tool=new Brush(new T.SphereGeometry(Math.max(.04,Math.abs(amount)),18,12)),evaluator=new Evaluator();
+      tool.position.x=.45;brush.updateMatrixWorld();tool.updateMatrixWorld();evaluator.useGroups=false;
+      try{
+        const result=evaluator.evaluate(brush,tool,{cut:SUBTRACTION,union:ADDITION,intersect:INTERSECTION}[type]);
+        if(!result.geometry.attributes.position?.count){result.geometry.dispose();g.dispose();throw Error('불리언 결과가 비어 있습니다. 도구 반경을 변경하세요.');}
+        g.dispose();g=result.geometry;
+      }finally{tool.geometry.dispose();}continue;
+    }
+    const pos=g.attributes.position;
     g.computeBoundingBox();const bounds=g.boundingBox;
     for(let i=0;i<pos.count;i++){
       p.fromBufferAttribute(pos,i);
@@ -68,11 +80,16 @@ export function deform(g,modifiers){
       if(type==='twist')p.applyAxisAngle(new T.Vector3(0,1,0),amount*t);
       else if(type==='taper'){const scale=Math.max(.02,1+amount*t);p.x*=scale;p.z*=scale;}
       else if(type==='bend')p.x+=amount*t*t;
+      else if(type==='wave')p.x+=.25*amount*Math.sin(p.y*Math.PI*2);
+      else if(type==='noise'){const f=Math.sin(p.x*3.1+p.y*1.7)*Math.cos(p.z*4.4+p.y*3.9);p.multiplyScalar(1+amount*.12*f);}
+      else if(type==='shell'){const n=g.attributes.normal;p.x+=n.getX(i)*amount*.1;p.y+=n.getY(i)*amount*.1;p.z+=n.getZ(i)*amount*.1;}
+      else if(type==='rotate')p.applyAxisAngle(new T.Vector3(0,0,1),amount);
+      else if(type==='offset')p.y+=amount;
       else if(type==='height')p.y*=Math.exp(amount*.4);
       pos.setXYZ(i,p.x,p.y,p.z);
     }
   }
-  pos.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();return g;
+  g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
 
 export function splitMesh(source, count, seed) {
@@ -115,8 +132,9 @@ export async function loadMesh(file){
   let root;
   if(ext==='obj') root=new OBJLoader(manager).parse(await file.text());
   else if(ext==='fbx') root=new FBXLoader(manager).parse(await file.arrayBuffer(),'');
-  else if(ext==='glb') root=(await new GLTFLoader(manager).parseAsync(await file.arrayBuffer(),'')).scene;
-  else throw Error('OBJ, FBX 또는 GLB를 선택하세요.');
+  else if(ext==='stl') root=new T.Mesh(new STLLoader(manager).parse(await file.arrayBuffer()));
+  else if(ext==='glb'||ext==='gltf') root=(await new GLTFLoader(manager).parseAsync(await file.arrayBuffer(),'')).scene;
+  else throw Error('OBJ, FBX, 단일 GLTF/GLB 또는 STL를 선택하세요.');
   root.updateMatrixWorld(true);
   const geometries=[];
   root.traverse(mesh=>{
@@ -137,9 +155,9 @@ export async function loadMesh(file){
   return g;
 }
 
-export function bake(parts,seconds,seed){
-  const world=new C.World({gravity:new C.Vec3(0,-9.81,0),allowSleep:true});
-  world.defaultContactMaterial.restitution=.22;
+export function bake(parts,seconds,seed,cfg={gravity:9.81,bounce:.22,drag:.01,impulse:2,lift:3,torque:2,originX:0,originY:0,originZ:0}){
+  const world=new C.World({gravity:new C.Vec3(0,-cfg.gravity,0),allowSleep:true});
+  world.defaultContactMaterial.restitution=cfg.bounce;
   const ground=new C.Body({mass:0,shape:new C.Plane()});
   ground.quaternion.setFromEuler(-Math.PI/2,0,0);ground.position.y=-1.36;world.addBody(ground);
   const rand=random(seed);
@@ -161,8 +179,8 @@ export function bake(parts,seconds,seed){
       const local=vertices.map(v=>new C.Vec3((v.x-center.x)*.96,(v.y-center.y)*.96,(v.z-center.z)*.96));
       b.addShape(new C.ConvexPolyhedron({vertices:local,faces}),new C.Vec3(center.x,center.y,center.z));
     }else b.addShape(new C.Box(new C.Vec3(...half)));
-    b.position.set(...p.center.toArray());b.velocity.set(p.center.x*2+rand()-.5,2+rand()*2,p.center.z*2+rand()-.5);
-    b.angularVelocity.set(rand()*4-2,rand()*4-2,rand()*4-2);p.frames=[];world.addBody(b);return b;
+    b.position.set(...p.center.toArray());b.linearDamping=cfg.drag;b.angularDamping=cfg.drag;b.velocity.set((p.center.x-cfg.originX+(rand()-.5)*.5)*cfg.impulse,(p.center.y-cfg.originY)*cfg.impulse+cfg.lift*(.7+.6*rand()),(p.center.z-cfg.originZ+(rand()-.5)*.5)*cfg.impulse);
+    b.angularVelocity.set((rand()*2-1)*cfg.torque,(rand()*2-1)*cfg.torque,(rand()*2-1)*cfg.torque);p.frames=[];world.addBody(b);return b;
   });
   for(let i=0;i<=Math.ceil(seconds*60);i++){
     bodies.forEach((b,k)=>parts[k].frames.push({pos:new T.Vector3(b.position.x,b.position.y,b.position.z),q:new T.Quaternion(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w)}));

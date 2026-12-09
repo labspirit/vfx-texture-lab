@@ -1,6 +1,6 @@
 function distances(alpha,w,h,foreground){
   const d=new Float32Array(w*h);
-  for(let i=0;i<d.length;i++)d[i]=(alpha[i*4+3]>=128)===foreground?0:w+h;
+  for(let i=0;i<d.length;i++)d[i]=(alpha[i*4+3]>=(alpha instanceof Uint16Array?32768:128))===foreground?0:w+h;
   function relax(i,x,y,step){
     let v=d[i];const col=x-step,row=y-step;
     if(col>=0&&col<w)v=Math.min(v,d[i-step]+1);
@@ -19,8 +19,8 @@ export function finishPixels(bytes,w,h,{sdf,padding}){
   if(sdf>0){
     const inside=distances(bytes,w,h,true),outside=distances(bytes,w,h,false);
     for(let i=0;i<w*h;i++){
-      const v=Math.max(0,Math.min(255,Math.round(128+(outside[i]-inside[i])*127/sdf)));
-      bytes.set([v,v,v,255],i*4);
+      const max=bytes instanceof Uint16Array?65535:255;const v=Math.max(0,Math.min(max,Math.round(max*(.5+(outside[i]-inside[i])/(2*sdf)))));
+      bytes.set([v,v,v,max],i*4);
     }
   }
   if(padding>0&&!sdf){
@@ -40,11 +40,11 @@ export function finishPixels(bytes,w,h,{sdf,padding}){
   }
   return bytes;
 }
-export function materialMaps(source,w,h,metallic){
+export function materialMaps(source,w,h,metallic,cfg={gain:2,normalY:"gl"}){
   const maps=Object.fromEntries(['normal','roughness','metallic','ao'].map(k=>[k,new Uint8ClampedArray(w*h*4)]));
   const height=(x,y)=>source[4*(Math.min(h-1,Math.max(0,y))*w+Math.min(w-1,Math.max(0,x)))+3]/255;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const i=4*(y*w+x),a=height(x,y),dx=(height(x-1,y)-height(x+1,y))*2,dy=(height(x,y-1)-height(x,y+1))*2;
+    const i=4*(y*w+x),a=height(x,y),dx=(height(x-1,y)-height(x+1,y))*cfg.gain,dy=(height(x,y-1)-height(x,y+1))*cfg.gain*(cfg.normalY==="dx"?-1:1);
     const l=Math.hypot(dx,dy,1);maps.normal.set([(dx/l*.5+.5)*255,(dy/l*.5+.5)*255,(.5+.5/l)*255,255],i);
     const cavity=Math.max(0,(height(x-2,y)+height(x+2,y)+height(x,y-2)+height(x,y+2))/4-a);
     for(const [k,v] of [['roughness',1-.65*a],['metallic',metallic],['ao',Math.max(0,1-2*cavity)]])maps[k].set([255*v,255*v,255*v,255],i);

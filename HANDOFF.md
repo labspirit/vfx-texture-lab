@@ -1,12 +1,10 @@
-# 2026-12-09 · VFX Workbench
+# 2026-12-09 · Ember Workbench 인수인계
 
-첫 푸시 시점에 이 PC의 Git Credential Manager에 GitHub 계정이 등록되어 있지 않았다. 로그인 전에는 로컬 커밋과 `_backups/` ZIP에서 복구할 수 있다. 쓰기 권한이 있는 계정으로 로그인한 뒤 `git push -u origin feature/vfx-study-studio`를 실행하고 `git ls-remote --heads origin feature/vfx-study-studio` 결과를 로컬 HEAD와 비교한다.
-
-feature/vfx-study-studio 브랜치에 설치본 0.77.3을 분석한 독립 편집기를 추가했다. 실행 진입점은 Ember Workbench.exe 또는 Workbench.html이고 기존 Ember.html과 상호 이동할 수 있다. 정확한 클론·실행·테스트 방법과 필요한 도구는 README.md에 있다.
-
-- studio/geometry.mjs는 절차 메시·가져오기·CSG·강체 베이크, texture.mjs와 maps.mjs는 그래프·거리장·PBR, exports.mjs는 GLB·FBX·VAT, workbench.mjs는 UI·미리보기·파일 흐름을 담당한다.
-- 최종 검증은 npm run build, npm test, npm run test:browser와 Windows 실행기 빌드 및 --check다. 브라우저 테스트는 파일 URL로 실행해 내려받은 ZIP과 GLB를 읽고 GLB를 다시 가져온다. 비교용 화면은 .qa/workbench-texture.png와 .qa/workbench-fracture.png다.
-- 다음 검증은 원본의 추가 메뉴·프리셋 대조, 기준 파일을 이용한 난류 및 메시 출력 비교, Unity·Unreal에서 FBX·VAT·엔진 패키지를 재생하는 것이다. 전체 동일성·원본 네이티브 프로젝트 호환은 확인되지 않았다. 세부 범위는 studio/COMPARISON.md를 참조한다.
+- 저장소는 https://github.com/labspirit/vfx-texture-lab 이며 브랜치는 feature/vfx-study-studio다. 실행 파일은 Ember Workbench.exe, 편집기 배포 파일은 Workbench.html이다. 필요한 도구 버전, 클론, 설치, 실행, 빌드와 테스트 명령은 README.md에 있다. 필수 환경 변수와 API 키는 없다.
+- 원본 0.77.3 설치 파일 정적 대조 결과와 잔여 차이는 [기능 비교표](studio/COMPARISON.md)에 있다. 이번 변경은 기본 회색 테마, 그래프/트랙 편집, 이미지·플로맵·DDS, 연기·불꽃·액체, 메시·UV·LOD·불리언·VAT, 자산 관리 및 .mvfx 부분 가져오기다.
+- studio/native-project.mjs와 native-mesh.mjs는 원본 입력, combine.mjs와 mesh-tools.mjs는 메시 결합과 UV·LOD, fields.mjs와 image-lab.mjs는 플로맵과 입력 이미지, volume.mjs 및 liquid.mjs는 베이크를 담당한다. studio/settings.mjs에서 추가 속성과 구버전 기본값을 함께 관리한다.
+- 이번 검증은 npm run build, npm test, npm run test:browser, studio/build-windows.ps1이다. 브라우저 테스트는 독립 헤드리스 브라우저에서 파일 URL을 사용한다. .qa/workbench-texture.png와 .qa/workbench-fracture.png는 해당 테스트의 화면이다. 네이티브 프로젝트 검사는 합성 입력을 사용한다.
+- 다음 작업은 실제 .mvfx 기준 파일로 변환 차이를 측정하고, 추가 그래프 연산과 베지어 핸들·네이티브 애니메이션 트랙을 확장하며, Unity·Unreal 안에서 VAT·엔진 패키지를 재생해 확인하는 것이다.
 
 # VFX Texture Lab 인수인계
 

@@ -21,6 +21,52 @@ try{
     const bytes=await fs.readFile(await d.path());assert.ok(bytes.length>64,d.suggestedFilename());
     return bytes;
   }
+  assert.equal(await page.inputValue('#color'),'#d8d8d8');
+  await page.selectOption('#size','64');await page.fill('#frames','4');await page.locator('#frames').press('Tab');
+  const high=decode(await save('png16'));assert.equal(high.depth,16);assert.ok(high.data.some(v=>v%257!==0));
+  await page.locator('details').filter({has:page.locator('#image-dds')}).locator('summary').click();
+  await page.selectOption('#image-dds','bc7');await page.check('#image-mips');const dds=await save('dds');assert.equal(dds.readUInt32LE(128),98);assert.equal(dds.readUInt32LE(28),7);
+  const ddsCodecs=[];
+  for(const format of ['bc1','bc3','bc7']){
+    await page.selectOption('#image-dds',format);const encoded=await save('dds');
+    const result=await page.evaluate(({format,bytes})=>{
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+      const gl=canvas.getContext('webgl2'),ext=gl.getExtension(format==='bc7'?'EXT_texture_compression_bptc':'WEBGL_compressed_texture_s3tc');
+      if(!ext)return false;
+      const type=format==='bc7'?ext.COMPRESSED_RGBA_BPTC_UNORM_EXT:format==='bc3'?ext.COMPRESSED_RGBA_S3TC_DXT5_EXT:ext.COMPRESSED_RGB_S3TC_DXT1_EXT;
+      const program=gl.createProgram();
+      for(const [kind,source] of [[gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0.,1.);}'],[gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;uniform sampler2D tex;out vec4 outColor;void main(){outColor=texelFetch(tex,ivec2(gl_FragCoord.xy),0);}']]){
+        const shader=gl.createShader(kind);gl.shaderSource(shader,source);gl.compileShader(shader);gl.attachShader(program,shader);
+      }
+      gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+      gl.useProgram(program);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+      gl.compressedTexImage2D(gl.TEXTURE_2D,0,type,64,64,0,new Uint8Array(bytes));
+      gl.drawArrays(gl.TRIANGLES,0,3);const out=new Uint8Array(64*64*4);gl.readPixels(0,0,64,64,gl.RGBA,gl.UNSIGNED_BYTE,out);
+      if(gl.getError()!==0||!out.some((v,i)=>i%4===0&&v>32))throw Error(format+' GPU decode');
+      gl.getExtension('WEBGL_lose_context')?.loseContext();return true;
+    },{format,bytes:Array.from(encoded.subarray(format==='bc7'?148:128,(format==='bc7'?148:128)+encoded.readUInt32LE(20)))});
+    if(result)ddsCodecs.push(format);
+  }
+  console.log('DDS GPU readback:',ddsCodecs.join(', ')||'extensions unavailable');
+  await page.click('#paintFlow');const rect=await page.locator('#tex').boundingBox();
+  await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await page.mouse.down();await page.mouse.move(rect.x+rect.width/2+40,rect.y+rect.height/2+20,{steps:8});await page.mouse.up();
+  const field=decode(await save('flow'));assert.equal(field.width,64);await page.click('#paintFlow');
+  const tga=Buffer.alloc(26);tga[2]=2;tga.writeUInt16LE(2,12);tga.writeUInt16LE(1,14);tga[16]=32;tga[17]=40;tga.set([0,0,255,255,255,0,0,255],18);
+  await page.setInputFiles('#sourceImage',{name:'strip.tga',mimeType:'application/octet-stream',buffer:tga});
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('strip.tga'));const repacked=decode(await save('sourcePng'));assert.deepEqual(Array.from(repacked.data),[255,0,0,255,0,0,255,255]);
+  await page.click('[data-mode=volume]');const lightPack=unzipSync(await save('six'));assert.ok(lightPack['negative.png']&&lightPack['positive.png']);
+  const vectors=unzipSync(await save('motion'));assert.ok(vectors['velocity.png']);
+  await page.locator('#volumePanel summary').click();await page.selectOption('#volume-type','liquid');const liquid=decode(await save('png'));assert.ok(liquid.data.some((v,i)=>i%4===3&&v>0));
+  await page.click('[data-mode=mesh]');await page.selectOption('#form','sphere');const levels=unzipSync(await save('lod'));
+  assert.equal(Object.keys(levels).length,3);assert.ok(levels['LOD0.glb'].length>levels['LOD2.glb'].length);
+  await page.locator('details').filter({has:page.locator('#combineMesh')}).locator('summary').click();await page.click('#combineMesh');await page.waitForFunction(()=>document.querySelector('#form').value==='import');
+  await page.click('#fitMesh');await page.waitForFunction(()=>document.querySelector('#form').value==='import');await save('obj');
+  await page.click('[data-mode=texture]');const directNormal=decode(await save('normal'));assert.ok(directNormal.data.some((v,i)=>i%4===2&&v>190));
+  const native=Buffer.from(JSON.stringify({format:'maxvfx-project',version:7,assets:[{name:'흐름',generator:'tex.smokeWarp',params:{scale:7,seed:65}},{name:'토러스',generator:'mesh.torus'}]}));
+  await page.setInputFiles('#projectFile',{name:'example.mvfx',mimeType:'application/json',buffer:native});
+  await page.waitForFunction(()=>document.querySelector('#assetName').value==='흐름');assert.equal(await page.inputValue('#seed'),'65');
+  await page.click('#saveSnap');await page.fill('#assetName','다른 이름');await page.locator('#assetName').press('Tab');await page.click('#restoreSnap');assert.equal(await page.inputValue('#assetName'),'흐름');
   await page.selectOption('#recipe','Nebula');await page.click('#dissolve');await page.selectOption('#size','128');
   await page.selectOption('#outputHeight','256');await page.selectOption('#padding','2');await page.selectOption('#aa','2');
   const mapZip=unzipSync(await save('pbr'));assert.deepEqual(Object.keys(mapZip).sort(),['ao.png','base.png','metallic.png','normal.png','roughness.png']);
@@ -47,11 +93,11 @@ try{
   await page.screenshot({path:new URL('../.qa/workbench-fracture.png',import.meta.url).pathname.replace(/^\/(.:)/,'$1').split('/').map(decodeURIComponent).join('/')});
   const glb=await save('glb');assert.equal(glb.readUInt32LE(),0x46546c67);
   const desc=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)));assert.ok(desc.animations.length);
-  await save('fbx');const vat=unzipSync(await save('vat'));assert.ok(vat['mesh.glb']&&vat['offsets.exr']&&vat['layout.json']);
+  await save('fbx');const vat=unzipSync(await save('vat'));assert.ok(vat['mesh.glb']&&vat['offsets.exr']&&vat['normals.exr']&&vat['EmberVAT.hlsl']&&vat['layout.json']);
   await page.setInputFiles('#meshFile',{name:'example.glb',mimeType:'model/gltf-binary',buffer:glb});await page.waitForFunction(()=>document.querySelector('#form').value==='import');
   await page.click('[data-mode=surface]');await page.selectOption('#material','flow');await save('png');
   await page.click('[data-mode=particle]');await save('png');await save('sheet');await save('settings');
   await page.click('a[href="Ember.html"]');await page.waitForSelector('#material');
-  assert.deepEqual(errors,[]);console.log('PASS offline UI, geometry modifiers, fracture preview, animated GLB, FBX, VAT, GLB reimport, textures, particle sheet and project roundtrip');
+  assert.deepEqual(errors,[]);console.log('PASS offline editor: grayscale, PNG16, compressed DDS, painted flow, liquid, directional lights, motion vectors, alpha mesh, normals, LOD, snapshots, native import, FBX/GLB/VAT, sheets and project roundtrip');
 }finally{await browser.close();}
 
