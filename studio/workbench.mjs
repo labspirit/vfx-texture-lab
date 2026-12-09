@@ -1,3 +1,7 @@
+import {frameMotion} from './frame-motion.mjs';
+import {writePackage} from './engine-folder.mjs';
+import {editorUI} from './editor-ui.mjs';
+import {makeAsset,templateAssets} from './templates.mjs';
 import {trackEditor} from './track-editor.mjs';
 import {colorAt} from './curves.mjs';
 import {coordinateFilters} from './resample.mjs';
@@ -33,16 +37,18 @@ const $=id=>document.getElementById(id),tell=text=>{$('status').textContent=text
 let s=defaults(),mode='texture',time=0,playing=false,parts=[],activeShape=null,dirty=true,busy=false;
 let reference=null,comparing=false,sheetView=false,playDirection=1;
 let snapshots=[],saveTimer,nativeBase=null;
-let assets=[{name:'연구 1',state:s}],active=0;
+let nativeHandle=null;
+let chromeUI,projectName='Untitled',assets=templateAssets('slash'),active=0;
+s=assets[0].state;
 const past=[],future=[];
-function projectData(){assets[active].state=s;return {type:'ember-workspace',version:1,active,assets,snapshots,...(nativeBase?{nativeBase}:{})};}
+function projectData(){if(assets[active])assets[active].state=s;return {name:projectName,type:'ember-workspace',version:1,active,assets,snapshots,...(nativeBase?{nativeBase}:{})};}
 function readProject(data,allowSnapshots=true){
-  if(data.format==='maxvfx-project')return importNative(data);
+  if(data.format==='maxvfx-project'){if(data.version===7&&Array.isArray(data.assets)&&!data.assets.length)return {name:data.name,assets:[],active:0,nativeBase:data};return {...importNative(data),name:data.name};}
   if(data.type!=='ember-workspace')return {active:0,assets:[{name:'연구 1',state:readState(data)}]};
-  if(data.version!==1||!Array.isArray(data.assets)||!data.assets.length||data.assets.length>32||!Number.isInteger(data.active)||!data.assets[data.active])throw Error('프로젝트 자산 목록이 잘못되었습니다.');
+  if(data.version!==1||!Array.isArray(data.assets)||data.assets.length>32||!Number.isInteger(data.active)||(data.assets.length?!data.assets[data.active]:data.active!==0))throw Error('프로젝트 자산 목록이 잘못되었습니다.');
   let saved=[];
   if(allowSnapshots&&Array.isArray(data.snapshots))saved=data.snapshots.slice(-8).map(item=>({name:String(item.name||'스냅샷').slice(0,80),data:readProject({...item.data,type:'ember-workspace',version:1},false)}));
-  return {nativeBase:data.nativeBase?.format==='maxvfx-project'?data.nativeBase:null,active:data.active,assets:data.assets.map(a=>({name:String(a.name||'자산').slice(0,50),...assetMeta(a),state:readState(a.state)})),snapshots:saved};
+  return {name:data.name,nativeBase:data.nativeBase?.format==='maxvfx-project'?data.nativeBase:null,active:data.active,assets:data.assets.map(a=>({name:String(a.name||'자산').slice(0,50),...assetMeta(a),state:readState(a.state)})),snapshots:saved};
 }
 function assetList(){
   const previousOperand=$('operand').value;
@@ -51,9 +57,9 @@ function assetList(){
   $('combineMesh').disabled=assets.length<2;
   const filtered=assets.map((a,i)=>[i,a]).filter(([,a])=>matchAsset(a,$('assetQuery').value,$('favoritesOnly').checked));
   options($('assetList'),filtered.map(([i,a])=>[i,(a.favorite?'★ ':'')+(a.folder?a.folder+' / ':'')+a.name]));
-  $('assetList').value=active;const a=assets[active];$('assetName').value=a.name;$('assetFolder').value=a.folder||'';$('assetTags').value=a.tags||'';$('favorite').checked=!!a.favorite;
+  $('assetList').value=active;const a=assets[active]||{name:''};$('assetName').value=a.name;$('assetFolder').value=a.folder||'';$('assetTags').value=a.tags||'';$('favorite').checked=!!a.favorite;
   $('assetList').querySelector('option[value="'+active+'"]')?.setAttribute('title',assets[active].name);
-  $('deleteAsset').disabled=assets.length<=1;options($('snaps'),snapshots.map((v,i)=>[i,v.name]));$('snaps').selectedIndex=snapshots.length-1;$('restoreSnap').disabled=!snapshots.length;
+  for(const id of ['deleteAsset','cloneAsset','assetExport','favorite'])$(id).disabled=!assets.length;options($('snaps'),snapshots.map((v,i)=>[i,v.name]));$('snaps').selectedIndex=snapshots.length-1;$('restoreSnap').disabled=!snapshots.length;chromeUI?.library();
 }
 function historyButton(){$('undoEdit').disabled=!past.length;$('redoEdit').disabled=!future.length;}
 function record(){
@@ -63,7 +69,7 @@ function record(){
   let bytes=0;for(let i=past.length-1;i>=0;i--){bytes+=past[i].length;if(bytes>24e6||past.length-i>32){past.splice(0,i+1);break;}}
   future.length=0;historyButton();
 }
-function applyProject(data){const next=readProject(data);nativeBase=next.nativeBase||null;assets=next.assets;snapshots=next.snapshots||[];active=next.active;s=assets[active].state;sync();openAssetView();assetList();return next.report;}
+function applyProject(data){const next=readProject(data);nativeHandle=null;projectName=String(next.name||next.nativeBase?.name||'Untitled').slice(0,120);nativeBase=next.nativeBase||null;assets=next.assets;snapshots=next.snapshots||[];active=next.active;s=assets[active]?.state||defaults();chromeUI?.reset();sync();openAssetView();assetList();return next.report;}
 function historyMove(from,to){
   if(!from.length)return;
   const current=JSON.stringify(projectData());
@@ -193,8 +199,9 @@ const previewWorker=new Worker(workerURL);URL.revokeObjectURL(workerURL);
 let pendingPreview=null,runningPreview=null,previewSerial=0,elapsedPreview=60,previousPixels=512*512;
 function previewDimensions(){
   const box=$('viewport').getBoundingClientRect(),ratio=mode==='texture'?(s.outputHeight||s.size)/s.size:1,dpr=Math.min(2,devicePixelRatio||1);
-  const visible=Math.max(256,Math.min(box.width*dpr,box.height*dpr/ratio))*Math.max(1,ratio);
-  let edge=$('quality').value==='high'?2048:$('quality').value==='fast'?1024:Math.min(2048,Math.max(512,Math.ceil(visible/64)*64));
+  const scale=Math.max(1,Number($('viewport').style.getPropertyValue('--viewScale'))||1);
+  const visible=Math.max(256,Math.min(box.width*dpr,box.height*dpr/ratio))*Math.max(1,ratio)*scale;
+  let edge=$('quality').value==='high'?2048:$('quality').value==='fast'?1024:Math.min(4096,Math.max(512,Math.ceil(visible/64)*64));
   if(playing&&$('quality').value==='auto')edge=Math.max(128,Math.min(edge,Math.round(Math.sqrt(previousPixels*65/Math.max(1,elapsedPreview))/32)*32));
   const w=Math.max(1,Math.round(edge/Math.max(1,ratio)));return [w,Math.max(1,Math.round(w*ratio))];
 }
@@ -210,13 +217,14 @@ previewWorker.onmessage=({data})=>{
     for(let y=0;y<tiles;y++)for(let x=0;x<tiles;x++)dest.drawImage(img,x*width,y*height);
     if(comparing&&reference&&mode==='texture')dest.drawImage(reference,0,0,reference.width/2,reference.height,0,0,c.width/2,c.height);
     $('previewSize').textContent=width+' × '+height;
+    if(mode==='texture'){let delta=0,count=0;const compare=(a,b)=>{for(let k=0;k<4;k++)delta+=Math.abs(pixels[a+k]-pixels[b+k]);count+=4;};for(let y=0;y<height;y+=Math.max(1,height>>5))compare(4*y*width,4*((y+1)*width-1));for(let x=0;x<width;x+=Math.max(1,width>>5))compare(4*x,4*((height-1)*width+x));$('edgeStatus').textContent=delta/count<10?'✓ 타일 OK':'△ 타일 경계';}
   }
   if(data.error)tell('미리보기 · '+data.error);dispatchPreview();
 };
 previewWorker.onerror=e=>{runningPreview=null;pendingPreview=null;tell('미리보기 · '+e.message);};
 function drawTexture(t){
   if(mode==='volume'||mode==='texture'){
-    const [w,h]=previewDimensions();pendingPreview={id:++previewSerial,asset:active,mode,w,h,time:t,paint:painting,sheet:sheetView,state:{...s,imported:null,meshNetwork:null,inputImage:null,sprite:null,imagePixels:s.imagePixels}};dispatchPreview();return;
+    const [w,h]=previewDimensions();pendingPreview={id:++previewSerial,asset:active,mode,w,h,mip:Number($('inspectMip').value),compression:$('inspectCodec').value,time:playing&&$('frameStep').checked?Math.round(t*(s.frames-1))/(s.frames-1):t,paint:painting,sheet:sheetView,state:{...s,imported:null,meshNetwork:null,inputImage:null,sprite:null,imagePixels:s.imagePixels}};dispatchPreview();return;
   }
   const side=Math.min(1024,Math.max(256,s.size)),image=sprite||textureAt(side,t);
   canvas.width=canvas.height=side;ctx.drawImage(image,0,0,side,side);texture.needsUpdate=true;
@@ -246,11 +254,11 @@ function update(now){
     }
     if(dirty&&(['volume','texture','surface','particle'].includes(mode))&&(!playing||now-lastTexture>=75)){drawTexture(time);lastTexture=now;dirty=false;}
     if(!['volume','texture'].includes(mode)&&renderer)draw3d(time);
-    $('clock').textContent=(time*s.seconds).toFixed(2)+' s';
+    $('clock').textContent=(time*s.seconds).toFixed(2)+' s';chromeUI?.syncFrame(time);
   }
   last=now;requestAnimationFrame(update);
 }
-function setPlay(v){playing=v;dirty=true;if(v&&sheetView){sheetView=false;$('showSheet').textContent='시트 보기';dirty=true;}if(v&&time===1&&$('loop').value==='once')time=0;$('play').textContent=v?'일시정지':'재생';}
+function setPlay(v){playing=v;dirty=true;if(v&&sheetView){sheetView=false;$('showSheet').textContent='시트 보기';dirty=true;}if(v&&time===1&&$('loop').value==='once')time=0;$('play').textContent=v?'Ⅱ':'▶';}
 function switchMode(next){
   mode=next;setPlay(false);time=0;$('time').value=0;dirty=true;
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
@@ -262,7 +270,7 @@ function switchMode(next){
   for(const id of ['outputHeight','sdf','aa','padding','metallic'])$(id).parentElement.hidden=mode!=='texture';
   if((['mesh','surface'].includes(mode)&&activeShape!=='mesh')||(mode==='fracture'&&!parts.length))replaceMesh();
   solid.needsUpdate=true;if(['surface','particle'].includes(mode))setPlay(true);
-  dockControls();statusStats();
+  dockControls();statusStats();chromeUI?.refresh();
 }
 function element(type,props={}){return Object.assign(document.createElement(type),props);}
 function nodeRows(){
@@ -506,34 +514,38 @@ function queueDraft(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{con
 document.addEventListener('change',e=>{if(e.target.closest('aside,header')&&!['assetQuery','favoritesOnly','snaps','format','channel','tiles','wire'].includes(e.target.id)&&e.target.type!=='file')queueDraft();});
 document.addEventListener('click',e=>{if(e.target.closest('aside button')&&!['restoreDraft','restoreSnap'].includes(e.target.id))queueDraft();});
 $('restoreDraft').onclick=async()=>{clearTimeout(saveTimer);try{const data=await localDoc('draft');if(!data)return tell('자동 저장된 프로젝트가 없습니다.');record();applyProject(data);draftBaseline=JSON.stringify(projectData());tell('자동 저장본을 복구했습니다.');}catch(e){tell(e.message);}};
-$('saveSnap').onclick=()=>{const {active,assets}=projectData();const copy=JSON.parse(JSON.stringify({active,assets}));snapshots.push({name:new Date().toLocaleTimeString()+' · '+assets[active].name,data:copy});if(snapshots.length>8)snapshots.shift();assetList();};
+$('saveSnap').onclick=()=>{const {active,assets,name}=projectData();if(!assets.length)return;const copy=JSON.parse(JSON.stringify({active,assets,name}));snapshots.push({name:new Date().toLocaleTimeString()+' · '+assets[active].name,data:copy});if(snapshots.length>8)snapshots.shift();assetList();};
 $('restoreSnap').onclick=()=>{const snapshot=snapshots[Number($('snaps').value)];if(!snapshot)return;record();const keep=snapshots;applyProject({...snapshot.data,nativeBase,type:'ember-workspace',version:1});snapshots=keep;assetList();queueDraft();};
 $('assetQuery').oninput=$('favoritesOnly').onchange=assetList;
 for(const [id,k] of [['assetFolder','folder'],['assetTags','tags'],['favorite','favorite']])$(id).onchange=()=>{assets[active][k]=k==='favorite'?$(id).checked:$(id).value.trim();assetList();};
-$('deleteAsset').onclick=()=>{if(assets.length<=1)return;assets.splice(active,1);active=Math.min(active,assets.length-1);s=assets[active].state;sync();openAssetView();assetList();};
+$('deleteAsset').onclick=()=>{if(!assets.length)return;assets.splice(active,1);active=Math.max(0,Math.min(active,assets.length-1));s=assets[active]?.state||defaults();chromeUI.reset();sync();openAssetView();assetList();queueDraft();};
 $('assetExport').onclick=()=>download('ember-asset.json',jsonBytes({type:'ember-asset',version:1,...assetMeta(assets[active]),name:assets[active].name,state:s}));
 $('assetImport').onclick=()=>$('assetFile').click();
 $('assetFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(assets.length>=32||f.size>90e6)throw Error('자산 크기 또는 개수 한도를 초과했습니다.');const a=JSON.parse(await f.text());if(a.type!=='ember-asset')throw Error('Ember 자산 파일을 선택하세요.');const state=readState(a.state);record();assets.push({name:String(a.name||'자산').slice(0,50),...assetMeta(a),nativeRef:undefined,state});active=assets.length-1;s=state;sync();openAssetView();assetList();queueDraft();}catch(err){tell(err.message);}};
-$('saveNative').onclick=async()=>{
+async function saveProjectFile(handle=nativeHandle){
   if(busy)return;busy=true;
   try{const project=projectData();for(const a of project.assets)await prepareImage(a.state);
-    const output=saveNative(project);download(String(output.name||'ember').replace(/[\\/:*?"<>|]/g,'_')+'.mvfx',jsonBytes(output));tell('.mvfx 파일을 저장했습니다.');
+    const output=saveNative(project),bytes=jsonBytes(output);
+    if(handle){const stream=await handle.createWritable();try{await stream.write(bytes);await stream.close();}catch(err){await stream.abort().catch(()=>{});throw err;}nativeHandle=handle;}
+    else download(String(output.name||'Untitled').replace(/[\\/:*?"<>|]/g,'_')+'.mvfx',bytes);
+    chromeUI.recent(projectName,project);tell('.mvfx 파일을 저장했습니다.');
   }catch(e){tell('.mvfx 저장 실패 · '+e.message);}finally{busy=false;}
 };
+$('saveNative').onclick=()=>saveProjectFile();
 $('saveProject').onclick=()=>download('ember-workbench.json',JSON.stringify(projectData()));
 function openAssetView(){
-  const asset=assets[active];if(asset.view)switchMode(asset.view);
+  const asset=assets[active];if(!asset){switchMode('texture');return;}switchMode(asset.view||'texture');
   if(fileFormats[mode].includes(asset.preferredFormat))$('format').value=asset.preferredFormat;
 }
-$('assetList').onchange=()=>{assets[active].state=s;active=Number($('assetList').value);s=assets[active].state;sync();openAssetView();assetList();};
+$('assetList').onchange=()=>{if(assets[active])assets[active].state=s;active=Number($('assetList').value);chromeUI?.reset();s=assets[active].state;sync();openAssetView();assetList();};
 $('assetName').onchange=()=>{assets[active].name=$('assetName').value.trim()||'자산';assetList();};
 for(const id of ['cloneAsset','newAsset'])$(id).onclick=()=>{
   if(assets.length>=32)return tell('프로젝트당 최대 32개 자산입니다.');
-  assets[active].state=s;const previous=assets[active];s=id==='cloneAsset'?structuredClone(s):defaults();
-  active=assets.length;assets.push({...assetMeta(id==='cloneAsset'?previous:{}),nativeRef:undefined,name:id==='cloneAsset'?previous.name+' 사본':'연구 '+(active+1),state:s});sync();assetList();
+  if(assets[active])assets[active].state=s;const previous=assets[active];if(id==='cloneAsset'&&!previous)return;s=id==='cloneAsset'?structuredClone(s):defaults();
+  active=assets.length;assets.push({...assetMeta(id==='cloneAsset'?previous:{}),nativeRef:undefined,name:id==='cloneAsset'?previous.name+' 사본':'연구 '+(active+1),state:s});chromeUI.reset();sync();openAssetView();assetList();
 };
 $('undoEdit').onclick=()=>historyMove(past,future);$('redoEdit').onclick=()=>historyMove(future,past);
-document.addEventListener('change',e=>{if(e.target.closest('aside')&&!['channel','tiles','wire'].includes(e.target.id))record();},true);
+document.addEventListener('change',e=>{if(e.target.closest('aside')&&!['assetQuery','channel','tiles','wire'].includes(e.target.id))record();},true);
 document.addEventListener('click',e=>{if(e.target.closest('aside button')&&e.target.id!=='fracture')record();},true);
 $('columns').onchange=()=>{s.columns=Number($('columns').value);};
 $('fps').onchange=()=>{const fps=Math.max(.25,Math.min(240,Number($('fps').value)||8));s.seconds=Math.min(8,Math.max(.2,s.frames/fps));$('seconds').value=s.seconds;$('fps').value=Number((s.frames/s.seconds).toFixed(2));if(activeShape==='fracture')replaceMesh(true);};
@@ -561,8 +573,18 @@ for(const id of ['outputHeight','sdf','aa','padding','metallic'])$(id).onchange=
   $(id).value=s[id];
 };
 $('budget').onchange=()=>{s.budget=Math.max(1,Math.min(1000000,Math.round(Number($('budget').value)||10000)));$('budget').value=s.budget;statusStats();};
-$('openProject').onclick=()=>$('projectFile').click();
-$('projectFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>90e6)throw Error('프로젝트가 너무 큽니다.');const next=JSON.parse(await f.text());record();const report=applyProject(next);queueDraft();tell(report||'프로젝트를 불러왔습니다.');}catch(err){tell(err.message);}e.target.value='';};
+async function loadProjectFile(file,handle){
+  if(!file)return;if(file.size>90e6)throw Error('프로젝트가 너무 큽니다.');
+  const next=JSON.parse(await file.text());record();const report=applyProject(next);
+  nativeHandle=next.format==='maxvfx-project'?handle:null;
+  chromeUI.close();chromeUI.recent(projectName,projectData());queueDraft();tell(report||'프로젝트를 불러왔습니다.');
+}
+$('openProject').onclick=async()=>{
+  if(!window.showOpenFilePicker)return $('projectFile').click();
+  try{const [handle]=await window.showOpenFilePicker({types:[{description:'VFX 프로젝트',accept:{'application/json':['.mvfx','.json']}}]});await loadProjectFile(await handle.getFile(),handle);}
+  catch(err){if(err.name==='SecurityError')$('projectFile').click();else if(err.name!=='AbortError')tell(err.message);}
+};
+$('projectFile').onchange=async e=>{try{await loadProjectFile(e.target.files[0],null);}catch(err){tell(err.message);}e.target.value='';};
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{assets[active].view=b.dataset.mode;switchMode(b.dataset.mode);});
 $('time').onchange=()=>{if(mode==='texture')timeline();};
 $('play').onclick=()=>setPlay(!playing);$('time').oninput=()=>{setPlay(false);time=Number($('time').value);dirty=true;};
@@ -576,31 +598,36 @@ async function imageFiles(input,task){
     await task(images,files);tell('파일을 생성했습니다.');
   }catch(err){tell(err.message);}finally{images.forEach(i=>i.close());}
 }
-$('atlasPack').onclick=()=>$('packFiles').click();$('atlasSplit').onclick=()=>$('splitFile').click();
+let sheetOptions=null;
 $('packFiles').onchange=e=>imageFiles(e.target,async(images,files)=>{
-  const cols=Math.min(images.length,s.columns||Math.ceil(Math.sqrt(images.length))),rows=Math.ceil(images.length/cols);
-  const w=Math.max(...images.map(i=>i.width)),h=Math.max(...images.map(i=>i.height));
-  if(cols*w>8192||rows*h>8192)throw Error('한 변이 8192px를 넘습니다. 입력 크기를 줄이세요.');
-  const c=document.createElement('canvas');c.width=cols*w;c.height=rows*h;
+  const cfg=sheetOptions?.split===false?sheetOptions:{},cols=Math.min(images.length,cfg.cols||s.columns||Math.ceil(Math.sqrt(images.length))),rows=Math.ceil(images.length/cols);sheetOptions=null;
+  const w=cfg.width||Math.max(...images.map(i=>i.width)),h=cfg.height||Math.max(...images.map(i=>i.height)),gap=cfg.gap||0;
+  const extent=n=>cfg.pot?2**Math.ceil(Math.log2(n)):n,sw=extent(cols*w+(cols-1)*gap),sh=extent(rows*h+(rows-1)*gap);
+  if(sw>8192||sh>8192)throw Error('한 변이 8192px를 넘습니다. 입력 크기를 줄이세요.');
+  const c=document.createElement('canvas');c.width=sw;c.height=sh;
   const layout=images.map((image,i)=>{
-    const x=i%cols*w,y=Math.floor(i/cols)*h;c.getContext('2d').drawImage(image,x,y);
-    return {name:files[i].name,x,y,width:image.width,height:image.height};
+    const x=i%cols*(w+gap),y=Math.floor(i/cols)*(h+gap),width=cfg.width?w:image.width,height=cfg.height?h:image.height;c.getContext('2d').drawImage(image,x,y,width,height);
+    return {name:files[i].name,x,y,width,height};
   });
-  download('ember-atlas.zip',zip({'atlas.png':new Uint8Array(await (await png(c)).arrayBuffer()),'atlas.json':jsonBytes({columns:cols,rows,layout})}));
+  const tga=cfg.format==='tga',bytes=tga?await encodeImage(c.getContext('2d').getImageData(0,0,sw,sh).data,sw,'tga',sh):new Uint8Array(await (await png(c)).arrayBuffer());
+  download('ember-atlas.zip',zip({[tga?'atlas.tga':'atlas.png']:bytes,'atlas.json':jsonBytes({columns:cols,rows,layout})}));
 });
 $('splitFile').onchange=e=>imageFiles(e.target,async([image])=>{
-  const cols=Math.min(s.frames,s.columns||Math.ceil(Math.sqrt(s.frames))),rows=Math.ceil(s.frames/cols);
+  const cfg=sheetOptions?.split?sheetOptions:{},cols=cfg.cols||Math.min(s.frames,s.columns||Math.ceil(Math.sqrt(s.frames))),rows=cfg.rows||Math.ceil(s.frames/cols),count=cfg.rows?rows*cols:s.frames;sheetOptions=null;
+  if(count>1024)throw Error('최대 1024프레임까지 분할할 수 있습니다.');
   if(image.width%cols||image.height%rows)throw Error('시트 크기를 열·행 수로 균등하게 나눌 수 없습니다.');
   const c=document.createElement('canvas');c.width=image.width/cols;c.height=image.height/rows;
   const ctx=c.getContext('2d'),files={};
-  for(let i=0;i<s.frames;i++){ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(image,(i%cols)*c.width,Math.floor(i/cols)*c.height,c.width,c.height,0,0,c.width,c.height);files['frame-'+String(i).padStart(3,'0')+'.png']=new Uint8Array(await (await png(c)).arrayBuffer());}
+  for(let i=0;i<count;i++){ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(image,(i%cols)*c.width,Math.floor(i/cols)*c.height,c.width,c.height,0,0,c.width,c.height);files['frame-'+String(i).padStart(3,'0')+'.png']=new Uint8Array(await (await png(c)).arrayBuffer());}
   download('ember-frames.zip',zip(files));
 });
-$('batch').onclick=async()=>{
+async function exportBatch(selection){
   if(busy)return;busy=true;setPlay(false);
   const panels=document.querySelectorAll('main,nav,header');panels.forEach(p=>p.inert=true);
   try{
-    const project=projectData(),files={'project.json':jsonBytes(project)};
+    const all=projectData(),picked=all.assets.filter((_,i)=>selection.includes(i));
+    const project=picked.length===all.assets.length?all:{...all,active:0,assets:picked.map(a=>({...a,nativeRef:undefined})),nativeBase:undefined,snapshots:[]};
+    const files={'project.json':jsonBytes(project)};
     for(let i=0;i<project.assets.length;i++){
       const a=project.assets[i],settings=a.state,w=settings.size,h=settings.outputHeight||w;
       const dir=String(i+1).padStart(2,'0')+'-'+a.name.replace(/[^\p{L}\p{N}_-]+/gu,'_')+'/';
@@ -651,7 +678,7 @@ function resize(data,sourceSize,w,h){
 }
 async function asset(){
   const format=$('format').value,name='ember-'+mode;
-  const w=s.size,h=mode==='texture'?(s.outputHeight||w):w;
+  const sequence=['sheet','unity','unreal'].includes(format),w=sequence&&s.sequence?.size||s.size,h=mode==='texture'?Math.max(1,Math.round(w*(s.outputHeight||s.size)/s.size)):w;
   function pixels(t,finish=true){
     if(mode==='volume'){return volumeAt(t,false,w).out;}
     return mode==='texture'?finalTexture(s,w,h,t,finish):frame(w,t).getContext('2d').getImageData(0,0,w,h).data;
@@ -705,20 +732,25 @@ async function asset(){
   if(['sheet','unity','unreal'].includes(format)){
     const cols=Math.min(s.frames,s.columns||Math.ceil(Math.sqrt(s.frames))),rows=Math.ceil(s.frames/cols),sw=cols*w,sh=rows*h;
     if(sw>8192||sh>8192)throw Error('시트 한 변은 최대 8192px입니다.');
-    const sheet=new Uint8Array(sw*sh*4);
+    const sheet=new Uint8Array(sw*sh*4),extras={},motion=s.sequence?.motion?new Uint8Array(sw*sh*4):null;let prior;
+    if(motion)prior=pixels((s.frames-1)/s.frames);
     for(let i=0;i<s.frames;i++){const src=pixels(i/s.frames),x=i%cols*w,y=Math.floor(i/cols)*h;
+      if(s.sequence?.individual)extras['frames/frame-'+String(i).padStart(3,'0')+'.png']=pngBytes(src,w,h);
       for(let j=0;j<h;j++)sheet.set(src.subarray(j*w*4,(j+1)*w*4),((y+j)*sw+x)*4);
+      if(motion){const velocity=frameMotion(prior,src,w,h);for(let j=0;j<h;j++)motion.set(velocity.subarray(j*w*4,(j+1)*w*4),((y+j)*sw+x)*4);prior=src;}
       tell((i+1)+' / '+s.frames+' 프레임');await new Promise(ok=>setTimeout(ok,0));}
-    const files={'sheet.png':pngBytes(sheet,sw,sh),'sheet.json':jsonBytes({columns:cols,rows,frames:s.frames,frameWidth:w,frameHeight:h,fps:s.frames/s.seconds,order:'left-to-right, top-to-bottom',seconds:s.seconds,count:s.count,seed:s.seed,spread:s.spread,size:s.dot,blend:s.material})};
+    if(motion)extras['motion.png']=pngBytes(motion,sw,sh);
+    const files={...extras,'sheet.png':pngBytes(sheet,sw,sh),'sheet.json':jsonBytes({columns:cols,rows,frames:s.frames,frameWidth:w,frameHeight:h,fps:s.frames/s.seconds,order:'left-to-right, top-to-bottom',...(motion?{motion:'motion.png',motionEncoding:'RG: 128 + pixels/frame * 16; +Y down'}:{}),seconds:s.seconds,count:s.count,seed:s.seed,spread:s.spread,size:s.dot,blend:s.material})};
     if(format==='unity')files['Editor/EmberSheetImporter.cs']=new TextEncoder().encode(unityImporter);
     if(format==='unreal')files['import_sheet.py']=new TextEncoder().encode(unrealImporter);
+    if(['unity','unreal'].includes(format)&&await writePackage(format,files))return;
     download(name+'-'+format+'.zip',zip(files));return;
   }
   const result=pixels(time),crop=mode==='texture'&&s.advanced.image.trim?cropAlpha(result,w,h,s.advanced.image.threshold):{data:result,w,h};
   if(format==='dds'){download(name+'.dds',encodeDDS(crop.data,crop.w,crop.h,s.advanced.image.dds,s.advanced.image.mips));return;}
   download(name+'.'+format,format==='png'?pngBytes(crop.data,crop.w,crop.h):await encodeImage(crop.data,crop.w,format,crop.h));
 }
-$('saveAsset').onclick=async()=>{if(busy)return;busy=true;setPlay(false);document.querySelector('main').inert=true;document.querySelector('nav').inert=true;document.querySelector('header').inert=true;
+$('saveAsset').onclick=async()=>{if(busy)return;busy=true;setPlay(false);document.querySelector('main').inert=true;document.querySelector('header').inert=true;
   try{await asset();tell('내보내기 파일을 생성했습니다.');}catch(e){tell('출력 실패 · '+e.message);}
   finally{busy=false;document.querySelectorAll('main,nav,header').forEach(e=>e.inert=false);dirty=true;}
 };
@@ -734,5 +766,63 @@ const syncSettings=settingsUI(document,(group,id,value)=>{
   if(group==='emit')setEmitter();if(group==='source')prepareImage(s).catch(e=>tell(e.message));
   statusStats();
 });
-sync();assetList();let last=performance.now(),lastTexture=0;requestAnimationFrame(update);
+function addAssets(newItems){
+  if(!newItems.length)return;
+  if(assets.length+newItems.length>32){tell('프로젝트당 최대 32개 자산입니다.');return;}
+  record();active=assets.length;
+  assets.push(...newItems.map(a=>({...a,nativeRef:undefined})));s=assets[active].state;
+  chromeUI.reset();sync();openAssetView();assetList();queueDraft();
+}
+async function externalAsset(file,mesh){
+  const a=makeAsset(file.name.replace(/\.[^.]+$/,''),mesh?'mesh:import':'image');
+  if(mesh){const g=await loadMesh(file);try{if(g.attributes.position.count>600000)throw Error('정점 60만 개 이하 메시를 선택하세요.');a.state.imported=meshArrays(g);}finally{g.dispose();}}
+  else{a.state.inputImage=await imageURI(file);await prepareImage(a.state);}
+  return a;
+}
+const opName=op=>ops[operations.indexOf(op)]||op;
+chromeUI=editorUI({
+  get:()=>({items:assets,active,mode,name:projectName,state:s,
+    get visible(){return Array.from($('assetList').options,o=>Number(o.value));}}),
+  select:i=>{$('assetList').value=i;$('assetList').onchange();},
+  sources:()=>operations.filter(op=>!compositeOps.has(op)).map(op=>[opName(op),op]),opName,
+  mode:m=>{if(!assets.length)return;if(!['surface','particle'].includes(m))assets[active].view=m;switchMode(m);assetList();queueDraft();},
+  fresh:id=>{record();applyProject({type:'ember-workspace',version:1,active:0,name:'Untitled',assets:templateAssets(id)});queueDraft();},
+  sheet:cfg=>{sheetOptions=cfg;$(cfg.split?'splitFile':'packFiles').click();},exportBatch,read:readProject,load:data=>{record();applyProject(data);queueDraft();},merge:addAssets,add:a=>addAssets([a]),
+  layer:(op,blend)=>{if(s.nodes.length>30)return tell('레이어에는 빈 노드 두 개가 필요합니다.');record();const i=s.nodes.length;s.nodes.push({op,value:1,a:0,b:0,keys:[],nativeTarget:'layer:editor'},{op:blend,value:1,a:i-1,b:i,keys:[]});nodeRows();dirty=true;queueDraft();},
+  stage:(stage,enabled)=>{
+    if(enabled){if(s.nodes.length>(stage==='grade'?31:30))return tell('노드 개수 한도를 초과했습니다.');record();const last=s.nodes.length-1;
+      if(stage==='grade')s.nodes.push({op:'gamma',value:1,a:last,b:last,keys:[],nativeTarget:stage});
+      else s.nodes.push({op:'noise',value:4,a:0,b:0,keys:[],nativeTarget:'editor-mask'},{op:'dissolve',value:.5,a:last,b:last+1,keys:[],nativeTarget:stage});
+    }else{
+      const at=s.nodes.findIndex(n=>n.nativeTarget===stage);if(at<0)return;record();
+      const source=s.nodes[at].a,mask=s.nodes[at].b;
+      const drop=new Set([at]);if(stage==='dissolve'&&s.nodes[mask]?.nativeTarget==='editor-mask'&&!s.nodes.some((n,i)=>i!==at&&compositeOps.has(n.op)&&(n.a===mask||n.b===mask)))drop.add(mask);
+      const indexes=new Map();s.nodes.forEach((_,i)=>{if(!drop.has(i))indexes.set(i,indexes.size);});
+      s.nodes=s.nodes.filter((_,i)=>!drop.has(i)).map(n=>({...n,a:indexes.get(n.a===at?source:n.a)??0,b:indexes.get(n.b===at?source:n.b)??0}));
+    }
+    nodeRows();dirty=true;queueDraft();
+  },
+  graph:()=>{const a=assets[active];if(a&&!a.graphView){addAssets([{...structuredClone(a),graphView:true,name:a.name+'_Graph'}]);}},
+  history:()=>past.map((v,i)=>{const p=JSON.parse(v);return [i,(i+1)+' · '+(p.name||'Untitled')+' · '+(p.assets?.[p.active]?.name||'빈 프로젝트')];}).reverse(),
+  rewind:index=>{if(!past[index])return;const selected=past[index];future.push(JSON.stringify(projectData()),...past.slice(index+1).reverse());past.splice(index);applyProject(JSON.parse(selected));historyButton();queueDraft();},
+  saveAs:async name=>{
+    let handle=null;
+    if(window.showSaveFilePicker){try{handle=await window.showSaveFilePicker({suggestedName:name+'.mvfx',types:[{description:'maxVFX 프로젝트',accept:{'application/json':['.mvfx']}}]});}catch(err){if(err.name==='AbortError')return;if(err.name!=='SecurityError'){tell(err.message);return;}}}
+    record();projectName=(handle?handle.name.replace(/\.mvfx$/i,''):name).slice(0,120);assetList();queueDraft();await saveProjectFile(handle);
+  },
+  replaceState:state=>{const valid=readState(state);record();s=assets[active].state=valid;sync();assetList();queueDraft();},
+  paste:a=>addAssets([{...assetMeta(a),name:String(a.name||'자산')+' 사본',state:readState(a.state)}]),
+  drop:async files=>{
+    if(files.length===1&&/\.(mvfx|json)$/i.test(files[0].name)){await loadProjectFile(files[0],null);return;}
+    if(files.length+assets.length>32)throw Error('프로젝트당 최대 32개 자산입니다.');
+    const imported=[];for(const f of files){const mesh=/\.(obj|glb|gltf|stl|fbx)$/i.test(f.name);if(!mesh&&!/\.(png|tga|jpe?g|webp)$/i.test(f.name))throw Error('지원하지 않는 파일 · '+f.name);imported.push(await externalAsset(f,mesh));}addAssets(imported);
+  },
+  redraw:()=>{dirty=true;},fileAsset:mesh=>{const f=$('libraryFile');f.accept=mesh?$('meshFile').accept:$('sourceImage').accept;f.onchange=async()=>{
+    const file=f.files[0];f.value='';if(!file)return;
+    try{addAssets([await externalAsset(file,mesh)]);
+    }catch(err){tell(err.message);}
+  };f.click();},record,tell,edited:()=>{dirty=true;nodeRows();queueDraft();},painting:()=>painting
+});
+document.addEventListener('change',e=>{if(['frames','seconds','fps','columns','size','outputHeight','tiles','channel','recipe'].includes(e.target.id))chromeUI.refresh();});
+sync();assetList();chromeUI.start();let last=performance.now(),lastTexture=0;requestAnimationFrame(update);
 

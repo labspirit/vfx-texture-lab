@@ -17,6 +17,8 @@ export function readState(raw){
   }
   if(raw.inputImage){if(typeof raw.inputImage!=='string'||raw.inputImage.length>8e6||!/^data:image\/(png|jpeg|webp);base64,/.test(raw.inputImage))fail();s.inputImage=raw.inputImage;}
   if(raw.keyColor){if(!/^#[0-9a-f]{6}$/i.test(raw.keyColor))fail();s.keyColor=raw.keyColor;}
+  if(raw.wrap===true)s.wrap=true;
+  if(raw.sequence){const q=raw.sequence;if(![0,64,128,256,512,1024,2048].includes(q.size)||typeof q.individual!=='boolean'||typeof q.motion!=='boolean')fail();s.sequence={size:q.size,individual:q.individual,motion:q.motion};}
   s.metallic=raw.metallic??0;if(!finite(s.metallic,0,1))fail();
   s.budget=raw.budget??10000;
   if(!Number.isInteger(s.budget)||!finite(s.budget,1,1000000))fail();

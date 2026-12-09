@@ -33,7 +33,7 @@ function bc7(block,bytes,off){
   write(64,7);for(let c=0;c<4;c++){write(a[c]>>1,7);write(b[c]>>1,7);}write(a[0]&1,1);write(b[0]&1,1);
   idx.forEach((v,i)=>write(v,i===0?3:4));
 }
-function down(data,w,h){
+export function downsampleMip(data,w,h){
   const nw=Math.max(1,w>>1),nh=Math.max(1,h>>1),out=new Uint8Array(nw*nh*4);
   for(let y=0;y<nh;y++)for(let x=0;x<nw;x++)for(let c=0;c<4;c++){
     let sum=0;for(let j=0;j<2;j++)for(let i=0;i<2;i++)sum+=data[(Math.min(h-1,2*y+j)*w+Math.min(w-1,2*x+i))*4+c];
@@ -53,7 +53,7 @@ export function encodeDDS(data,w,h,fmt,mips){
       }
     }
     levels.push(level);if(!mips||(width===1&&height===1))break;
-    data=down(data,width,height);width=Math.max(1,width>>1);height=Math.max(1,height>>1);
+    data=downsampleMip(data,width,height);width=Math.max(1,width>>1);height=Math.max(1,height>>1);
   }
   const offset=dx10?148:128,out=new Uint8Array(offset+levels.reduce((a,v)=>a+v.length,0)),H=new Uint32Array(out.buffer,0,32);
   H[0]=0x20534444;H[1]=124;H[2]=0x1007|(compressed?0x80000:8)|(mips?0x20000:0);H[3]=h;H[4]=w;H[5]=compressed?levels[0].length:w*4;H[7]=levels.length;H[19]=32;

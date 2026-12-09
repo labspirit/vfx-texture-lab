@@ -1,3 +1,4 @@
+import {inspectTexture} from './preview-inspection.mjs';
 import {colorAt} from './curves.mjs';
 import {renderTexture} from './texture.mjs';
 import {flowMap} from './fields.mjs';
@@ -19,6 +20,7 @@ self.onmessage=({data})=>{
     }else{
       pixels=renderTexture(state,w,time,h);if(paint)pixels=flowMap(pixels,w,h,state.advanced.flow,state.strokes);
     }
+    if(mode==='texture'&&!paint&&(data.mip||data.compression!=='rgba'))({pixels,width,height}=inspectTexture(pixels,width,height,data.mip,data.compression));
     self.postMessage({id,pixels,width,height,elapsed:performance.now()-start},[pixels.buffer]);
   }catch(e){self.postMessage({id,error:e.message});}
 };

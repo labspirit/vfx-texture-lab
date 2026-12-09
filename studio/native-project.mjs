@@ -1,16 +1,18 @@
+import {trailFields} from './trail.mjs';
 import {assetGeometry,meshGraph} from './combine.mjs';
 import {readEmbeddedMesh} from './native-mesh.mjs';
 import {defaults,readState} from './state.mjs';
 import {applyTracks,decodeFilter,readSpline,fingerprint,blendModes} from './native-fields.mjs';
 export const tex={
  image:'image',flowmap:'advection',fluid:'smoke',liquid:'caustics',normal:'fbm',caustics:'caustics',saber:'saber',sigil:'sigil',glyphs:'glyphs',vshape:'chevron',bolt:'bolt',emitter:'spray',pathEmitter:'pathSpray',splash:'splash',lensflare:'lens',material:'marble',digital:'digital',pyramidGrid:'pyramidGrid',voronoiFacet:'facet',auraBeam:'auraBeam',smokeRamp:'smokeRamp',perlin:'fbm',ring:'bandRing',glow:'flare',voronoi:'voronoi',cells:'cracks',gradient:'gradient',shape:'polygon',pattern:'checker',flare:'flare',rays:'rays',solid:'solid',
- aura:'portal',beam:'beam',trail:'slash',lightning:'lightning',smoke:'smoke',fire:'flame',grain:'stripes',weave:'weave',smokeWarp:'advection',warpLines:'marble',smokeWisp:'wisp',streakFlow:'streak'
+ aura:'portal',beam:'beam',trail:'trail',lightning:'lightning',smoke:'smoke',fire:'flame',grain:'stripes',weave:'weave',smokeWarp:'advection',warpLines:'marble',smokeWisp:'wisp',streakFlow:'streak'
 };
 export const mesh={gimmick:'rock',imported:'import',tube:'cylinder',sphere:'sphere',torus:'torus',box:'box',plane:'plane',slash:'arc',ribbon:'loft',ring:'torus',disc:'disc',helix:'helix',sweep:'spline',uiRect:'panel',uiBar:'bar',uiRing:'progress',uiRadial:'radial',uiPolygon:'ngon',uiOutline:'outline',fragments:'chips',cross:'cross'};
 const number=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
 function generatorTracks(id,params){
   const tracks={};
   const fields=[['stretchX','stretchX',.05,16],['stretchY','stretchY',.05,16],['phase','phase',-1,1]];
+  if(id==='trail')for(const [key,[,min,max,,nativeKey]] of Object.entries(trailFields))fields.push([nativeKey,key,min,max]);
   if(id==='ring')fields.push(['radius','radius',0,1.5],['thickness','width',.002,1],['softInner','softInner',.001,1],['softOuter','softOuter',.001,1]);
   if(id==='smokeWarp')fields.push(['flowScale','flow',.1,12],['octaves','octaves',1,8],['advect','warp',0,5]);
   for(const [src,dst,min,max] of fields)if(number(params[src],min,max))tracks[dst]={value:params[src],keys:[]};
@@ -61,7 +63,7 @@ export function importNative(data){
     const ref={index,ordinal};
     if(original?.emberWorkspace&&ordinal===0){
       const {emberWorkspace:ext,...body}=original;
-      if(ext.signature===fingerprint(body)){try{assets.push({name:String(original.name||'자산'),state:readState(ext.state),view:ext.view,preferredFormat:ext.preferredFormat,nativeRef:ref});partial.push(original.name);continue;}catch{}}
+      if(ext.signature===fingerprint(body)){try{assets.push({name:String(original.name||'자산'),state:readState(ext.state),view:ext.view,graphView:ext.graphView??original.generator==='graph.texture',layerView:ext.layerView??original.generator?.startsWith('tex.'),preferredFormat:ext.preferredFormat,nativeRef:ref});partial.push(original.name);continue;}catch{}}
     }
     if(original?.emberWorkspace&&ordinal>0){const {emberWorkspace:ext,...body}=original;if(ext.signature===fingerprint(body))continue;}
     if(!item||typeof item.generator!=='string'){skipped.push('형식 불명');continue;}
@@ -86,7 +88,7 @@ export function importNative(data){
       }
       if(id==='normal')preferredFormat='normal';
       const amount=(id==='rays'?p.count:undefined)??p.scale??p.scaleX??p.frequency??(id==='ring'||id==='image'?1:4);
-      s.nodes=[{op:id==='normal'?({ridged:'ridged',cells:'voronoi',crack:'cracks'})[p.source]||'fbm':tex[id],value:number(amount,0,64)?amount:4,a:0,b:0,keys:[],tracks:generatorTracks(id,p)}];
+      s.nodes=[{op:id==='normal'?({ridged:'ridged',cells:'voronoi',crack:'cracks'})[p.source]||'fbm':tex[id],value:number(amount,0,64)?amount:id==='trail'?1:4,a:0,b:0,keys:[],tracks:generatorTracks(id,p)}];
       if(item.graph){
         try{s.nodes=textureGraph(item.graph);}
         catch(e){if(isGraph){skipped.push(name+' ('+e.message+')');continue;}}
@@ -141,7 +143,7 @@ export function importNative(data){
     if(number(p.seed,0,999999))s.seed=Math.round(p.seed);
     const tint=p.out_colorB||p.glowColor||p.color||item.material?.color;if(/^#[0-9a-f]{6}$/i.test(tint||''))s.color=tint;
     try{readState(s);}catch{skipped.push(name+' (설정 범위)');continue;}
-    partial.push(name);assets.push({name,state:s,view,preferredFormat,nativeRef:ref});
+    partial.push(name);assets.push({name,state:s,view,graphView:isGraph,layerView:!isGraph&&kind==='tex',preferredFormat,nativeRef:ref});
   }
   if(!assets.length)throw Error('변환 가능한 생성기가 없습니다. '+skipped.slice(0,8).join(', '));
   if(Array.isArray(data.snapshots))for(const snapshot of data.snapshots.slice(-8)){

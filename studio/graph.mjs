@@ -34,9 +34,12 @@ export function drawGraph(root,nodes,names,onConnect,onMove,focus,ports=n=>compo
   }});
   nodes.forEach((n,i)=>{
     const [x,y]=coords[i],g=add(svg,'g',{transform:'translate('+x+' '+y+')'});
-    const body=add(g,'rect',{width:104,height:44,rx:5,fill:'#303030',stroke:'#777'});
-    const title=add(g,'text',{x:12,y:26,fill:'#eee','font-size':12,'pointer-events':'none'});title.textContent=(i+1)+' '+names(n.op);
-    const pin=add(g,'circle',{cx:104,cy:20,r:6,fill:'#ddd',tabindex:0,role:'button','aria-label':(i+1)+'번 출력'});
+    const body=add(g,'rect',{width:104,height:44,rx:5,fill:'#23272e',stroke:'#414853'});
+    const tint=n.op==='output'||n.op==='m.output'?'#ff8a2a':n.op.startsWith('m.')?'#b58cff':compositeOps.has(n.op)?'#86b99d':'#4fb3ff';
+    add(g,'rect',{x:1,y:1,width:102,height:3,rx:2,fill:tint,'pointer-events':'none'});
+    const detail=add(g,'text',{x:12,y:36,fill:'#8a919d','font-size':9,'pointer-events':'none'});detail.textContent=n.op;
+    const title=add(g,'text',{x:12,y:21,fill:'#eee','font-size':12,'pointer-events':'none'});title.textContent=(i+1)+' '+names(n.op);
+    const pin=add(g,'circle',{cx:104,cy:20,r:6,fill:tint,tabindex:0,role:'button','aria-label':(i+1)+'번 출력'});
     const pick=()=>{svg.querySelectorAll('circle[data-out]').forEach(e=>e.setAttribute('stroke','none'));selected=i;pin.setAttribute('stroke','#fff');pin.setAttribute('stroke-width','4');};if(['output','out','m.output'].includes(n.op))pin.setAttribute('visibility','hidden');pin.dataset.out=i;pin.onclick=pick;
     let wire=null;
     pin.onpointerdown=e=>{e.stopPropagation();pick();pin.setPointerCapture(e.pointerId);wire=add(svg,'path',{fill:'none',stroke:'#ddd','stroke-width':2,'pointer-events':'none'});};
@@ -44,7 +47,7 @@ export function drawGraph(root,nodes,names,onConnect,onMove,focus,ports=n=>compo
     pin.onpointerup=e=>{wire?.remove();wire=null;const dest=document.elementFromPoint(e.clientX,e.clientY);if(dest?.dataset.port&&svg.contains(dest))onConnect(i,Number(dest.dataset.target),dest.dataset.port);};
     pin.onpointercancel=()=>{wire?.remove();wire=null;};pin.onkeydown=e=>{if(e.key==='Enter')pick();};
     for(const [k,id] of ports(n).entries()){
-      const input=add(g,'circle',{cx:0,cy:12+20*k,r:6,fill:'#888',tabindex:0,role:'button','aria-label':(i+1)+'번 입력 '+id});
+      const input=add(g,'circle',{cx:0,cy:12+20*k,r:6,fill:'#858d9c',tabindex:0,role:'button','aria-label':(i+1)+'번 입력 '+id});
       input.dataset.port=id;input.dataset.target=i;input.onclick=()=>{if(selected>=0)onConnect(selected,i,id);};input.onkeydown=e=>{if(e.key==='Enter')input.onclick();};
     }
     let start=null;body.style.cursor='move';body.onpointerdown=e=>{body.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY];};

@@ -1,3 +1,11 @@
+# 2026-12-09 · maxVFX Gen 0.77.3 화면 대조
+
+- 실행 파일은 `Ember Workbench.exe`, 편집기 배포본은 `Workbench.html`이다. 실행기와 HTML을 같은 폴더에 둔다. 브랜치는 `feature/vfx-study-studio`다. 저장소 주소, 클론 명령, 실행·빌드·검증 및 `CHROME_PATH` 설정은 README.md에 있다.
+- `studio/editor-ui.mjs`, `editor.css`, `templates.mjs`가 시작 화면·툴바·에셋 목록·인스펙터·뷰포트·타임라인 UI를 담당한다. `trail.mjs`는 검기 매개변수, `preview-inspection.mjs`는 압축과 밉 미리보기, `engine-folder.mjs`는 사용자가 고른 출력 폴더를 다룬다.
+- 설치본의 웹 화면을 격리된 Chromium에서 표시해 좌표와 캡처를 대조했다. 1280×800, 1440×960, 1920×1080에서 기본 편집기의 여섯 영역이 일치한다. 1440×960에서 시작 창은 (250,175)에 놓이며 940×611px이다. 원본 이미지와 구현 이미지, 재현 명령, 검증 범위는 [비교 기록](studio/COMPARISON.md)에 있다.
+- 단위·포맷 검증은 `npm test`, 오프라인 UI와 파일 검증은 `npm run test:browser`, 설치본 대조는 `node studio/compare-screen.mjs`로 진행한다. 브라우저 테스트는 파일 핸들을 대역으로 공급해 같은 파일에 쓰는 경로를 검사한다.
+- 남은 검증은 원본과 독립 렌더러의 재질·유체 프레임 대조, 복잡한 상용 프로젝트의 모든 매개변수 왕복, Unity/Unreal 편집기 내부 재생이다. 그래프·시트 도구와 세부 대화상자도 기본 편집기처럼 원본 상태별 좌표 표본을 추가하는 것이 다음 작업이다.
+
 # 2026-12-09 · 작업창과 .mvfx 왕복
 
 - 현재 브랜치는 feature/vfx-study-studio다. 실행, 클론, 도구 버전, 빌드·테스트, 선택적 CHROME_PATH는 README.md에 있다. 필수 환경 변수는 없다.

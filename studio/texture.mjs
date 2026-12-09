@@ -1,3 +1,4 @@
+import {trailFields} from './trail.mjs';
 import {coordinateFilters,resample} from './resample.mjs';
 import {evaluate as valueAt,colorAt} from './curves.mjs';
 export {valueAt};
@@ -25,7 +26,7 @@ function noise(x,y,seed){
   let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);
   return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v;
 }
-Object.assign(controls,{radius:['링 반경',0,1.5,.6],width:['두께',.002,1,.09],softInner:['안쪽 페더',.001,1,.04],softOuter:['바깥 페더',.001,1,.09],stretchX:['가로 배율',.05,16,1],stretchY:['세로 배율',.05,16,1],gain:['명암 대비',.05,8,1],bias:['밝기 오프셋',-1,1,0],phase:['시간 위상',-1,1,0],nodeSeed:['시드 오프셋',0,99999,0],octaves:['옥타브',1,8,5],flow:['흐름 주파수',.1,12,3],warp:['이류 강도',0,5,1.1]});
+Object.assign(controls,{...Object.fromEntries(Object.entries(trailFields).map(([k,v])=>[k,v.slice(0,4)])),radius:['링 반경',0,1.5,.6],width:['두께',.002,1,.09],softInner:['안쪽 페더',.001,1,.04],softOuter:['바깥 페더',.001,1,.09],stretchX:['가로 배율',.05,16,1],stretchY:['세로 배율',.05,16,1],gain:['명암 대비',.05,8,1],bias:['밝기 오프셋',-1,1,0],phase:['시간 위상',-1,1,0],nodeSeed:['시드 오프셋',0,99999,0],octaves:['옥타브',1,8,5],flow:['흐름 주파수',.1,12,3],warp:['이류 강도',0,5,1.1]});
 function advect(x,y,t,frequency,octaves,flow,warp,seed){
   const bendX=noise(x*flow+Math.cos(t)*.35,y*flow+Math.sin(t)*.35,seed)-.5;
   const bendY=noise(x*flow-Math.sin(t)*.35+13,y*flow+Math.cos(t)*.35,seed+19)-.5;
@@ -70,14 +71,16 @@ function renderBase(s,size,t,height,start,rows,depth){
   const transforms=s.nodes.map(n=>{
     const val=k=>n.tracks?.[k]?valueAt(n.tracks[k],t):controls[k][3];
     const turn=val('angle')*Math.PI/180,scale=val('scale');
-    return [Math.cos(turn)/scale,Math.sin(turn)/scale,val('offsetX'),val('offsetY'),val('opacity'),Math.round(val('octaves')),val('flow'),val('warp'),val('stretchX'),val('stretchY'),val('gain'),val('bias'),val('phase')*2*Math.PI,s.seed+Math.round(val('nodeSeed')),val('radius'),val('width'),val('softInner'),val('softOuter')];
+    return [Math.cos(turn)/scale,Math.sin(turn)/scale,val('offsetX'),val('offsetY'),val('opacity'),Math.round(val('octaves')),val('flow'),val('warp'),val('stretchX'),val('stretchY'),val('gain'),val('bias'),val('phase')*2*Math.PI,s.seed+Math.round(val('nodeSeed')),val('radius'),val('width'),val('softInner'),val('softOuter'),...Object.keys(trailFields).map(val)];
   });
   const clock=2*Math.PI*t;const source=s.imagePixels,finalImage=source&&s.nodes.at(-1).op==='image'&&s.advanced?.source.output==='color';
   for(let j=0;j<rows;j++)for(let i=0;i<size;i++){
     let sourceOffset=-1;const u=(i+.5)/size*2-1,vv=(start+j+.5)/height*2-1;
     for(let k=0;k<s.nodes.length;k++){
       const n=s.nodes[k],p=params[k],a=values[n.a],b=values[n.b];
-      const tr=transforms[k],[c,sn,dx,dy,alpha]=tr,x=((u-dx)*c-(vv-dy)*sn)/tr[8],y=((u-dx)*sn+(vv-dy)*c)/tr[9],angle=clock+tr[12],seed=tr[13];
+      const tr=transforms[k],[c,sn,dx,dy,alpha]=tr,angle=clock+tr[12],seed=tr[13];
+      let x=((u-dx)*c-(vv-dy)*sn)/tr[8],y=((u-dx)*sn+(vv-dy)*c)/tr[9];
+      if(s.wrap){x-=2*Math.floor((x+1)/2);y-=2*Math.floor((y+1)/2);}
       let v;
       switch(n.op){
         case 'image':{
@@ -85,6 +88,16 @@ function renderBase(s,size,t,height,start,rows,depth){
           const ix=Math.min(source.width-1,Math.max(0,Math.floor((x+1)*.5*source.width))),iy=Math.min(source.height-1,Math.max(0,Math.floor((y+1)*.5*source.height))),j=(ix+iy*source.width)*4;
           if(finalImage&&k===s.nodes.length-1)sourceOffset=j;
           v=source.data[j+3]/255*(.2126*source.data[j]+.7152*source.data[j+1]+.0722*source.data[j+2])/255*p;break;
+        }
+        case 'trail':{
+          const u=(x+1)*.5,edge=(1-y)*.5-tr[18],thick=tr[19];
+          const core=Math.exp(-Math.pow(edge/thick,2)),tail=edge<0?Math.exp(edge/tr[20]):0;
+          const grain=noise(u*3+angle*.06,y*46,seed),streak=1-tr[25]*.5*(1-grain);
+          const outside=edge>=0?Math.exp(-edge/Math.max(.001,tr[22]*.5))*.1:0;
+          const head=Math.min(1,Math.max(0,(1-u)/tr[24]));
+          const onset=Math.min(.85,tr[26]*(.82+Math.max(0,-edge)*1.65));
+          const strength=Math.pow(Math.max(0,(u-onset)/(1-onset)),tr[23]);
+          v=Math.max(core,outside,tr[21]*tail*streak)*strength*head*p;break;
         }
         case 'bandRing':{const d=Math.hypot(x,y)-tr[14],edge=Math.max(0,Math.abs(d)-tr[15]/2)/(d<0?tr[16]:tr[17]);v=Math.exp(-edge*edge)*p;break;}
         case 'ring':{const r=Math.hypot(x,y);v=Math.pow(.5+.5*Math.cos(r*p*9),18)*Math.max(0,1-r**6);break;}
@@ -112,7 +125,7 @@ function renderBase(s,size,t,height,start,rows,depth){
       continue;
     }
     for(let c=0;c<3;c++)image[offset+c]=Math.round(rgb[c]*(max/255)*(.35+.65*v));
-    image[offset+3]=Math.round(v*max);
+    if(s.nodes.length===1&&s.nodes[0].op==='trail'){for(let c=0;c<3;c++)image[offset+c]=Math.round(rgb[c]/255*v*max);image[offset+3]=max;}else image[offset+3]=Math.round(v*max);
   }
   return image;
 }

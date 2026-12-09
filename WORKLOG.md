@@ -15,3 +15,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-09T13:13:48.331Z — Expand gray VFX workbench with volume baking, mesh tools and native project import
 
 - 2026-12-09T13:54:23.415Z — Add editable VFX graphs, spline handles, native project saving and high-resolution previews
+
+- 2026-12-09T14:51:46.472Z — Match maxVFX Gen editor geometry and restore the start, asset, viewport and timeline workflows

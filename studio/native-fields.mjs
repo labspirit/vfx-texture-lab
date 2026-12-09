@@ -1,3 +1,4 @@
+import {trailFields} from './trail.mjs';
 import {eases} from './curves.mjs';
 import {controls} from './texture.mjs';
 export const blendModes=['mix','multiply','add','subtract','screen','overlay','softLight','hardLight','difference','min','max','divide','dodge','burn','exclude','linearBurn','linearLight'];
@@ -13,7 +14,7 @@ export function decodeFilter(op,p){
   const tracks={};for(const [key,to] of [['b_angle','angle'],['rot','angle'],['offX','offsetX'],['offY','offsetY']])if(Number.isFinite(p[key]))tracks[to]={value:p[key],keys:[]};return {op:id,value:Math.min(64,Math.max(0,value)),tracks};
 }
 export function fieldMap(op){
-  return {value:op==='dissolve'?'dis_amount':filterFields[op]?.[1]||(blendModes.includes(op)?'opacity':op==='rays'?'count':op==='flare'?'size':'scale'),radius:'radius',width:'thickness',softInner:'softInner',softOuter:'softOuter',stretchX:'stretchX',stretchY:'stretchY',phase:'phase',flow:'flowScale',warp:'advect',octaves:'octaves',nodeSeed:'seed',gain:'out_contrast',bias:'out_bright',angle:filterFields[op]?.[0]==='blur'?'b_angle':'rot',offsetX:'offX',offsetY:'offY',opacity:'out_alphaGain'};
+  return {...(op==='trail'?Object.fromEntries(Object.entries(trailFields).map(([k,v])=>[k,v[4]])):{}),value:op==='dissolve'?'dis_amount':filterFields[op]?.[1]||(blendModes.includes(op)?'opacity':op==='rays'?'count':op==='flare'?'size':'scale'),radius:'radius',width:'thickness',softInner:'softInner',softOuter:'softOuter',stretchX:'stretchX',stretchY:'stretchY',phase:'phase',flow:'flowScale',warp:'advect',octaves:'octaves',nodeSeed:'seed',gain:'out_contrast',bias:'out_bright',angle:filterFields[op]?.[0]==='blur'?'b_angle':'rot',offsetX:'offX',offsetY:'offY',opacity:'out_alphaGain'};
 }
 export function applyTracks(s,anim){
   for(const tr of Array.isArray(anim?.tracks)?anim.tracks:[]){

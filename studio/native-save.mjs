@@ -125,12 +125,19 @@ function projectAsset(root,a,raw,prior){
       if(!raw||!same('inputImage')||!patchTexture(record,s,orig))Object.assign(record,textureAsset(root,s,raw));
     }
   }
+  if(record.generator==='graph.texture'&&a.layerView&&!a.graphView&&s.nodes.length===1&&record.graph?.nodes.length===2){
+    const generator=record.graph.nodes.find(n=>n.op==='gen');
+    if(generator){record.generator=generator.gen;record.params={...generator.params};delete record.graph;
+      if(record.anim?.tracks)record.anim.tracks=record.anim.tracks.map(tr=>tr.target==='node:'+generator.id?{...tr,target:'base'}:tr);
+    }
+  }
   if(record.kind==='texture'){record.texExport={...raw?.texExport,...textureOptions(s)};record.flipbook={...raw?.flipbook,...flipbook(s)};}
-  record.emberWorkspace={signature:fingerprint(record),state:s,view,preferredFormat:a.preferredFormat};
+  record.emberWorkspace={signature:fingerprint(record),state:s,view,graphView:!!a.graphView,layerView:!!a.layerView,preferredFormat:a.preferredFormat};
   return record;
 }
 export function saveNative(project){
   const original=project.nativeBase,root=original?structuredClone(original):{format:'maxvfx-project',version:7,name:'Ember Workbench',assets:[]};
+  if(project.name)root.name=project.name;
   function convert(assets,source){
     let old=[];if(source?.assets?.length){try{old=importNative({...source,snapshots:[]}).assets;}catch{}}
     const result=[],handled=new Set();
