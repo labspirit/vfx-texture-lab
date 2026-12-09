@@ -1,0 +1,20 @@
+{
+  "name": "ember-vfx-workbench",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "node build.mjs && node studio/build.mjs",
+    "test": "node verify.mjs && node studio/check.mjs",
+    "test:browser": "node studio/browser-check.mjs"
+  },
+  "dependencies": {
+    "cannon-es": "0.20.0",
+    "fast-png": "8.0.0",
+    "three": "0.187.0",
+    "three-bvh-csg": "0.0.19"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.65.2"
+  }
+}

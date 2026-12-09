@@ -1,3 +1,29 @@
+# Ember VFX Workbench
+
+Windows에서는 **Ember Workbench.exe**를 두 번 클릭한다. 같은 폴더에 Workbench.html과 Ember.html을 둔다. Workbench.html을 Chrome 또는 Edge로 직접 열어도 된다. 편집과 출력은 로컬에서 수행하며 3D에는 WebGL 2가 필요하다.
+
+**시작하기** · 텍스처 그래프에서 Flux를 선택해 흐름 난류를 조절한다. 노드에서 계수·크기·회전·위치·불투명도 등 원하는 항목을 고르고 시간 막대를 옮겨 키를 추가한다. 메시 제작에서 레시피와 제어점을 편집한다. 파괴 탭의 **메시 절단 및 재생**으로 조각을 만들고 FBX, GLB 또는 VAT를 내보낸다. 재질·파티클 탭에서는 현재 그래프나 가져온 이미지를 사용한다. 프로젝트 저장은 자산 목록·메시·그래프·키를 JSON에 보관한다. 전체 내보내기는 자산별 첫 프레임 PNG와 정적 메시 GLB, 프로젝트 JSON을 ZIP으로 묶는다.
+
+Unity에서는 Unity 출력 ZIP을 프로젝트 Assets 아래에 풀고 sheet.png를 선택한 뒤 Assets → Ember → Create Particle Prefab을 실행한다. Unreal의 Python Editor Script Plugin을 활성화한 후 ZIP의 import_sheet.py를 Execute Python Script로 실행한다. 생성된 재질과 sheet.json의 SubUV 열·행을 Niagara 스프라이트 렌더러에 지정한다.
+
+## 다른 PC에서 개발
+
+저장소는 [labspirit/vfx-texture-lab](https://github.com/labspirit/vfx-texture-lab), 개발 브랜치는 feature/vfx-study-studio다. 읽기 권한이 있는 계정으로 다음을 실행한다.
+
+```powershell
+git clone --branch feature/vfx-study-studio --single-branch https://github.com/labspirit/vfx-texture-lab.git
+cd vfx-texture-lab
+npm ci
+npm run build
+npm test
+npm run test:browser
+.\studio\build-windows.ps1
+```
+
+검증 환경은 Windows x64, Node.js 24.17.0, npm 11.13.0, Chrome이다. 라이브러리 버전은 package-lock.json에 고정한다. Windows 실행기 빌드에는 Windows .NET Framework 4.x의 64비트 C# 컴파일러가 필요하다. 필수 환경 변수는 없다. 다른 위치에 설치된 Chromium으로 테스트하려면 PowerShell에서 `$env:CHROME_PATH = 'C:\경로\chrome.exe'`를 설정한다. 배포 파일 실행에는 Node.js가 필요 없다.
+
+[원본 분석·기능 비교·미검증 항목](studio/COMPARISON.md) · [인수인계](HANDOFF.md)
+
 # Ember · Texture Studio
 
 `Ember.html`을 더블클릭해 Chrome 또는 Edge로 열면 됩니다. 파일 하나만 다른 폴더로 옮겨도 작동합니다. 설치, 서버, 인터넷, 계정, API 키가 필요 없습니다.

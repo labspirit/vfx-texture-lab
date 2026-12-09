@@ -1,3 +1,11 @@
+# 2026-12-09 · VFX Workbench
+
+feature/vfx-study-studio 브랜치에 설치본 0.77.3을 분석한 독립 편집기를 추가했다. 실행 진입점은 Ember Workbench.exe 또는 Workbench.html이고 기존 Ember.html과 상호 이동할 수 있다. 정확한 클론·실행·테스트 방법과 필요한 도구는 README.md에 있다.
+
+- studio/geometry.mjs는 절차 메시·가져오기·CSG·강체 베이크, texture.mjs와 maps.mjs는 그래프·거리장·PBR, exports.mjs는 GLB·FBX·VAT, workbench.mjs는 UI·미리보기·파일 흐름을 담당한다.
+- 최종 검증은 npm run build, npm test, npm run test:browser와 Windows 실행기 빌드 및 --check다. 브라우저 테스트는 파일 URL로 실행해 내려받은 ZIP과 GLB를 읽고 GLB를 다시 가져온다. 비교용 화면은 .qa/workbench-texture.png와 .qa/workbench-fracture.png다.
+- 다음 검증은 원본의 추가 메뉴·프리셋 대조, 기준 파일을 이용한 난류 및 메시 출력 비교, Unity·Unreal에서 FBX·VAT·엔진 패키지를 재생하는 것이다. 전체 동일성·원본 네이티브 프로젝트 호환은 확인되지 않았다. 세부 범위는 studio/COMPARISON.md를 참조한다.
+
 # VFX Texture Lab 인수인계
 
 이 파일을 읽고 기존 소스에서 작업을 계속한다. 기본 실행 파일은 **Ember.html**이며, 프로젝트 폴더 전체가 개발 원본이다.

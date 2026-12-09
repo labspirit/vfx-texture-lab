@@ -1,0 +1,54 @@
+import {recipe,operations,controls} from './texture.mjs';
+export function defaults(){return {version:1,budget:10000,columns:0,outputHeight:0,padding:0,sdf:0,aa:1,metallic:0,nodes:recipe('Flux'),color:'#77ffc1',seed:21,form:'lathe',points:[[.3,-1,0],[.85,-.45,.3],[.65,.35,-.4],[.22,1,0]],segments:32,radius:.32,pieces:8,count:180,spread:1.4,dot:.24,material:'add',size:256,frames:16,seconds:2,modifiers:[],imported:null,sprite:null};}
+export const ranges={seed:[0,999999,1],segments:[6,96,1],pieces:[2,32,1],radius:[.03,2],count:[1,2000,1],spread:[.1,5],dot:[.02,2],frames:[2,64,1],seconds:[.2,8]};
+export function readState(raw){
+  const fail=()=>{throw Error('프로젝트 데이터 형식 또는 값이 올바르지 않습니다.');};
+  const finite=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
+  if(!raw||raw.version!==1)fail();
+  const s=defaults();
+  for(const [key,allowed] of Object.entries({columns:[0,1,2,4,8],outputHeight:[0,128,256,512,1024],padding:[0,2,4,8],sdf:[0,4,8,16],aa:[1,2]})){
+    s[key]=raw[key]??s[key];if(!allowed.includes(s[key]))fail();
+  }
+  s.metallic=raw.metallic??0;if(!finite(s.metallic,0,1))fail();
+  s.budget=raw.budget??10000;
+  if(!Number.isInteger(s.budget)||!finite(s.budget,1,1000000))fail();
+  for(const [key,[min,max,int]] of Object.entries(ranges)){
+    if(!finite(raw[key],min,max)||(int&&!Number.isInteger(raw[key])))fail();s[key]=raw[key];
+  }
+  for(const [key,choices] of Object.entries({form:['lathe','loft','spline','box','import'],material:['add','flow','dissolve'],size:[128,256,512,1024]})){
+    if(!choices.includes(raw[key]))fail();s[key]=raw[key];
+  }
+  if(!/^#[0-9a-f]{6}$/i.test(raw.color))fail();s.color=raw.color;
+  if(!Array.isArray(raw.nodes)||raw.nodes.length<1||raw.nodes.length>32)fail();
+  s.nodes=raw.nodes.map((n,i)=>{
+    if(!operations.includes(n.op)||!finite(n.value,0,64)||!Array.isArray(n.keys)||n.keys.length>128)fail();
+    const composite=operations.indexOf(n.op)>=7;
+    for(const id of [n.a,n.b])if(!Number.isInteger(id)||id<0||id>Math.max(i-1,0)||(i===0&&composite))fail();
+    let prior=-1;for(const k of n.keys){if(!Array.isArray(k)||k.length!==2||!finite(k[0],0,1)||k[0]<=prior||!finite(k[1],0,64))fail();prior=k[0];}
+    const node={op:n.op,value:n.value,a:n.a,b:n.b,keys:n.keys};
+    if(n.tracks){
+      node.tracks={};
+      for(const [key,track] of Object.entries(n.tracks)){
+        if(!Object.hasOwn(controls,key)||key==='value')fail();
+        const [,lo,hi]=controls[key];let last=-1;
+        if(!finite(track.value,lo,hi)||!Array.isArray(track.keys)||track.keys.length>128)fail();
+        for(const k of track.keys){if(!Array.isArray(k)||k.length!==2||!finite(k[0],0,1)||k[0]<=last||!finite(k[1],lo,hi))fail();last=k[0];}
+        node.tracks[key]={value:track.value,keys:track.keys};
+      }
+    }
+    return node;
+  });
+  if(!Array.isArray(raw.points)||raw.points.length<2||raw.points.length>32||raw.points.some(p=>!Array.isArray(p)||p.length!==3||p.some(n=>!finite(n,-16,16))))fail();
+  s.points=raw.points;
+  s.modifiers=raw.modifiers??[];
+  if(!Array.isArray(s.modifiers)||s.modifiers.length>12||s.modifiers.some(m=>!['twist','taper','bend','height'].includes(m.type)||!finite(m.amount,-4,4)))fail();
+  if(raw.imported){
+    const {pos,uv,normal}=raw.imported;
+    if(!Array.isArray(pos)||!pos.length||pos.length>1800000||pos.length%9||!Array.isArray(uv)||uv.length!==pos.length/3*2||!Array.isArray(normal)||normal.length!==pos.length||[pos,uv,normal].some(a=>a.some(x=>!finite(x,-1e7,1e7))))fail();
+    s.imported={pos,uv,normal};
+  }
+  if(s.form==='import'&&!s.imported)fail();
+  if(raw.sprite){if(typeof raw.sprite!=='string'||!/^data:image\/(png|jpeg|webp);base64,/.test(raw.sprite)||raw.sprite.length>8e6)fail();s.sprite=raw.sprite;}
+  return s;
+}
+
