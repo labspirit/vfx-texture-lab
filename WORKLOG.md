@@ -9,3 +9,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-11-13T00:39:58.558Z — Confirm remote sync and portable ZIP restore verification
 
 - 2026-12-09T12:34:44.613Z — Add offline VFX workbench for texture, mesh, fracture and animation studies
+
+- 2026-12-09T12:36:33.873Z — Record GitHub sign-in needed for handoff

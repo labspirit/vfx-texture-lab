@@ -1,5 +1,7 @@
 # 2026-12-09 · VFX Workbench
 
+첫 푸시 시점에 이 PC의 Git Credential Manager에 GitHub 계정이 등록되어 있지 않았다. 로그인 전에는 로컬 커밋과 `_backups/` ZIP에서 복구할 수 있다. 쓰기 권한이 있는 계정으로 로그인한 뒤 `git push -u origin feature/vfx-study-studio`를 실행하고 `git ls-remote --heads origin feature/vfx-study-studio` 결과를 로컬 HEAD와 비교한다.
+
 feature/vfx-study-studio 브랜치에 설치본 0.77.3을 분석한 독립 편집기를 추가했다. 실행 진입점은 Ember Workbench.exe 또는 Workbench.html이고 기존 Ember.html과 상호 이동할 수 있다. 정확한 클론·실행·테스트 방법과 필요한 도구는 README.md에 있다.
 
 - studio/geometry.mjs는 절차 메시·가져오기·CSG·강체 베이크, texture.mjs와 maps.mjs는 그래프·거리장·PBR, exports.mjs는 GLB·FBX·VAT, workbench.mjs는 UI·미리보기·파일 흐름을 담당한다.
