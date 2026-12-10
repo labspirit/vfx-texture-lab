@@ -1,9 +1,16 @@
+import {animatedFields} from './animated-effects.mjs';
 import {compositeOps} from './texture.mjs';
 import {eases,evaluate} from './curves.mjs';
 export function trackEditor(root,state,controls,labels,now,seek,save,changed){
   const previous=root.querySelector('select')?.value,choices=[{id:'color',name:'소재 색상',color:true,get(){return state.colorTrack||{keys:[]};},create(){return state.colorTrack??={keys:[]};},value:state.color}];
   state.nodes.forEach((node,i)=>{
     const name=(i+1)+' '+labels(node.op);
+    const fields=animatedFields(node.op);
+    if(fields.length){for(const f of fields){
+      const value=node.multiSettings?.[f.key]??f.initial;
+      choices.push({id:i+'/fx/'+f.key,name:name+' · '+f.label,min:f.min,max:f.max,color:typeof value==='string',value,
+        get:()=>node.effectTracks?.[f.key]||{keys:[]},create:()=>((node.effectTracks??={})[f.key]??={value,keys:[]})});
+    }return;}
     if(!compositeOps.has(node.op))choices.push({id:i+'/tint',name:name+' · 노드 색상',color:true,value:node.tint||state.color,get:()=>node.tintTrack||{keys:[]},create:()=>node.tintTrack??={keys:[]}});
     for(const key of ['value',...Object.keys(controls).filter(k=>k!=='value')]){
       const [label,min,max,base]=controls[key];

@@ -1,3 +1,5 @@
+import {loadVolume} from './native-volume.mjs';
+import {materialSettings} from './natural-material.mjs';
 import {multiOps,multiSettings} from './multi-texture.mjs';
 import {mapFilters,mapSettings} from './map-filters.mjs';
 import {trailFields} from './trail.mjs';
@@ -6,7 +8,7 @@ import {readEmbeddedMesh} from './native-mesh.mjs';
 import {defaults,readState} from './state.mjs';
 import {applyTracks,decodeFilter,readSpline,fingerprint,blendModes} from './native-fields.mjs';
 export const tex={
- image:'image',flowmap:'advection',fluid:'smoke',liquid:'caustics',normal:'fbm',caustics:'caustics',saber:'saber',sigil:'sigil',glyphs:'glyphs',vshape:'chevron',bolt:'bolt',emitter:'spray',pathEmitter:'pathSpray',splash:'splash',lensflare:'lens',material:'marble',digital:'digital',pyramidGrid:'pyramidGrid',voronoiFacet:'facet',auraBeam:'auraBeam',smokeRamp:'smokeRamp',perlin:'fbm',ring:'bandRing',glow:'flare',voronoi:'voronoi',cells:'cracks',gradient:'gradient',shape:'polygon',pattern:'checker',flare:'flare',rays:'rays',solid:'solid',
+ image:'image',flowmap:'advection',fluid:'smoke',liquid:'caustics',normal:'fbm',caustics:'caustics',saber:'saber',sigil:'sigil',glyphs:'glyphs',vshape:'chevron',bolt:'bolt',emitter:'spray',pathEmitter:'pathSpray',splash:'splash',lensflare:'lens',material:'naturalMaterial',digital:'digital',pyramidGrid:'pyramidGrid',voronoiFacet:'facet',auraBeam:'auraBeam',smokeRamp:'smokeRamp',perlin:'fbm',ring:'bandRing',glow:'flare',voronoi:'voronoi',cells:'cracks',gradient:'gradient',shape:'polygon',pattern:'checker',flare:'flare',rays:'rays',solid:'solid',
  aura:'portal',beam:'beam',trail:'trail',lightning:'lightning',smoke:'smoke',fire:'flame',grain:'stripes',weave:'weave',smokeWarp:'advection',warpLines:'marble',smokeWisp:'wisp',streakFlow:'streak'
 };
 export const mesh={gimmick:'rock',imported:'import',tube:'cylinder',sphere:'sphere',torus:'torus',box:'box',plane:'plane',slash:'arc',ribbon:'loft',ring:'torus',disc:'disc',helix:'helix',sweep:'spline',uiRect:'panel',uiBar:'bar',uiRing:'progress',uiRadial:'radial',uiPolygon:'ngon',uiOutline:'outline',fragments:'chips',cross:'cross'};
@@ -46,7 +48,7 @@ function textureGraph(graph){
       a=visit(upstream(node,'a'));b=visit(upstream(node,'b'));value=number(node.params?.opacity,0,1)?node.params.opacity:1;
     }else{const filter=decodeFilter(node.op,node.params||{});if(!filter)throw Error(String(node.op));({op,value,tracks}=filter);a=visit(upstream(node,'in'));b=a;}
     const index=nodes.length;if(index>=32)throw Error('노드 수');
-    nodes.push({op,value,a,b,tracks,...multi,keys:[],nativeId:node.id,...(Object.hasOwn(mapFilters,op)?{mapSettings:mapSettings(op,node.params)}:{}),...(op==='distortRG'?{distort:node.params?.distort??.05}:{}),...(/^#[0-9a-f]{6}$/i.test(node.params?.out_colorB)?{tint:node.params.out_colorB}:{}),...(Number.isFinite(node.x)&&Number.isFinite(node.y)?{xy:[node.x-originX+12,node.y-originY+12].map(v=>Math.max(0,Math.min(2400,v)))}:{})});indices.set(id,index);visiting.delete(id);return index;
+    nodes.push({op,value,a,b,tracks,...multi,keys:[],nativeId:node.id,...(op==='naturalMaterial'?{materialParams:materialSettings(node.params)}:{}),...(Object.hasOwn(mapFilters,op)?{mapSettings:mapSettings(op,node.params)}:{}),...(op==='distortRG'?{distort:node.params?.distort??.05}:{}),...(/^#[0-9a-f]{6}$/i.test(node.params?.out_colorB)?{tint:node.params.out_colorB}:{}),...(Number.isFinite(node.x)&&Number.isFinite(node.y)?{xy:[node.x-originX+12,node.y-originY+12].map(v=>Math.max(0,Math.min(2400,v)))}:{})});indices.set(id,index);visiting.delete(id);return index;
   }
   if(!output)throw Error('메인 출력 없음');visit(upstream(output,'in'));return nodes;
 }
@@ -83,9 +85,7 @@ export function importNative(data){
         if(!image||!['image/png','image/jpeg','image/webp'].includes(image.mime)||typeof image.data!=='string'||image.data.length>6.7e6||!image.data.length){skipped.push(name+' (내장 이미지 형식)');continue;}
         s.inputImage='data:'+image.mime+';base64,'+image.data;preferredFormat='sourcePng';
       }
-      if(id==='fluid'||id==='liquid'){view='volume';s.advanced.volume.type=id==='liquid'?'liquid':'smoke';s.advanced.volume.sourceY=id==='liquid'?.76:.16;const cfg=s.advanced.volume;
-        for(const [from,to] of [['ex','sourceX'],['ey','sourceY']])if(Number.isFinite(p[from]))cfg[to]=Math.min(.9,Math.max(.1,.5+p[from]/2));
-        if(p.style==='fire')cfg.type='fire';if(Number.isFinite(p.eRadius))cfg.radius=Math.max(.04,Math.min(.25,p.eRadius/2));
+      if(id==='fluid'||id==='liquid'){view='volume';const cfg=s.advanced.volume;loadVolume(id,p,cfg);
         cfg.emission=p.move==='orbit'?'orbit':p.pulse==='burst'?'burst':'continuous';
         for(let i=1;i<Math.min(8,p.count||1);i++){const a=i*2*Math.PI/p.count,r=(p.spread??.4)/2;cfg.sources.push({x:Math.min(1,Math.max(0,cfg.sourceX+r*Math.cos(a))),y:Math.min(1,Math.max(0,cfg.sourceY+r*Math.sin(a))),z:.5,radius:cfg.radius,amount:1,start:0,end:1,mode:cfg.emission});}}
       if(id==='flowmap'){
@@ -95,6 +95,7 @@ export function importNative(data){
       if(id==='normal')preferredFormat='normal';
       const amount=(id==='rays'?p.count:undefined)??p.scale??p.scaleX??p.frequency??(id==='ring'||id==='image'?1:4);
       s.nodes=[{op:id==='normal'?({ridged:'ridged',cells:'voronoi',crack:'cracks'})[p.source]||'fbm':tex[id],value:number(amount,0,64)?amount:id==='trail'?1:4,a:0,b:0,keys:[],tracks:generatorTracks(id,p)}];
+      if(id==='material')s.nodes[0].materialParams=materialSettings(p);
       if(item.graph){
         try{s.nodes=textureGraph(item.graph);}
         catch(e){if(isGraph){skipped.push(name+' ('+e.message+')');continue;}}
@@ -112,7 +113,7 @@ export function importNative(data){
           const key=layer?.generator?.split('.')[1],op=tex[key],blend=blendModes[layer?.blend??0];
           if(!op||!blend||s.nodes.length>29||['image','fluid','liquid'].includes(key))continue;
           const params=layer.params||{},i=s.nodes.length;
-          s.nodes.push({op,value:number(params.scale,0,64)?params.scale:1,a:0,b:0,keys:[],tracks:generatorTracks(key,params),nativeTarget:'layer:'+layer.id,...(layer.name?{layerName:layer.name}:{}),...(/^#[0-9a-f]{6}$/i.test(params.out_colorB)?{tint:params.out_colorB}:{})},
+          s.nodes.push({op,value:number(params.scale,0,64)?params.scale:1,a:0,b:0,keys:[],tracks:generatorTracks(key,params),nativeTarget:'layer:'+layer.id,...(key==='material'?{materialParams:materialSettings(params)}:{}),...(layer.name?{layerName:layer.name}:{}),...(/^#[0-9a-f]{6}$/i.test(params.out_colorB)?{tint:params.out_colorB}:{})},
             {op:blend,value:number(layer.opacity,0,1)?layer.opacity:1,a:i-1,b:i,keys:[],nativeTarget:'blend:'+layer.id,...(blend==='distortRG'?{distort:Math.max(0,Math.min(.5,Number.isFinite(layer.distort)?layer.distort:.05))}:{}),...(layer.enabled===false?{layerDisabled:true}:{})});
         }
         const grade=item.grade?.params||{};

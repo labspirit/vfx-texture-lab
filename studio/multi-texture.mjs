@@ -1,9 +1,11 @@
+import {effectOps,effectSettings,effectControls,scatterImage,shineImage} from './animated-effects.mjs';
 import {blend} from './patterns.mjs';
 
 export const blendModes=['mix','multiply','add','subtract','screen','overlay','softLight','hardLight','difference','min','max','divide','dodge','burn','exclude','linearBurn','linearLight','distortRG','alphaMask'];
 const rgba=Array.from('rgba'),layers=Array.from({length:8},(_,i)=>'l'+(i+1)),channels=['l','r','g','b','a'];
 const modeList=blendModes.map((_,i)=>String(i)),mask={maskCh:['auto',...channels],maskInv:false};
 export const multiOps={
+  ...effectOps,
   channels:{label:'채널 합치기 (RGBA)',ports:rgba,settings:Object.fromEntries(rgba.flatMap(c=>[[c+'Ch',channels],[c+'Inv',false],[c+'Const',Number(c==='a')]]))},
   stack:{label:'레이어 쌓기 (최대 8장)',ports:layers,settings:{mode:['2',...modeList.slice(0,17).filter(n=>n!=='2')],...Object.fromEntries(layers.map((_,i)=>['op'+(i+1),1]))}},
   mask:{label:'마스크 적용',ports:['in','mask'],settings:{...mask,target:['both','alpha','rgb'],amount:1}},
@@ -12,6 +14,7 @@ export const multiOps={
 };
 const clamp=v=>Math.max(0,Math.min(1,v));
 export function multiSettings(op,p={}){
+  if(Object.hasOwn(effectOps,op))return effectSettings(op,p);
   const out={};for(const [k,def] of Object.entries(multiOps[op].settings)){
     const v=p?.[k];out[k]=Array.isArray(def)?(def.includes(String(v))?String(v):def[0]):typeof def==='boolean'?(v??def)===true:typeof def==='number'?(Number.isFinite(v)?clamp(v):def):/^#[0-9a-f]{6}$/i.test(v)?v:def;
   }return out;
@@ -25,7 +28,12 @@ function channel(img,i,ch,max){
 function mixValue(mode,x,y){
   return mode==='add'?clamp(x+y):mode==='subtract'?clamp(x-y):mode==='multiply'?x*y:blend(mode,x,y,1);
 }
-export function multiImage(op,images,size,w,max,settings){
+export function multiImage(op,images,size,w,max,settings,time=0){
+  if(Object.hasOwn(effectOps,op)){
+    if(!images.in)return max===255?new Uint8ClampedArray(size):new Uint16Array(size);
+    const cfg=effectSettings(op,settings),h=size/(4*w);
+    return op==='scatter'?scatterImage(images.in,w,h,cfg,max):op==='shine'?shineImage(images,w,h,cfg,time,max):images.in;
+  }
   const p=multiSettings(op,settings),out=max===255?new Uint8ClampedArray(size):new Uint16Array(size);
   const maskValue=i=>{const n=channel(images.mask,i,p.maskCh,max);return p.maskInv?1-n:n;};
   if(op==='channels'){
@@ -69,6 +77,7 @@ export function multiImage(op,images,size,w,max,settings){
 }
 const fieldLabels={mode:'블렌드 방식',maskCh:'마스크 채널',maskInv:'마스크 반전',alpha:'알파 합성',amount:'세기',target:'적용 대상',opacity:'불투명도',distort:'왜곡량',color:'배경색'};
 export function multiControls(root,node,onEdit){
+  if(Object.hasOwn(effectOps,node.op))return effectControls(root,node,onEdit);
   const settings=multiSettings(node.op,node.multiSettings);
   for(const [k,def] of Object.entries(multiOps[node.op].settings)){
     const label=document.createElement('label'),input=document.createElement(Array.isArray(def)?'select':'input');

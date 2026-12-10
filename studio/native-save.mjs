@@ -1,3 +1,5 @@
+import {saveVolume} from './native-volume.mjs';
+import {materialSettings} from './natural-material.mjs';
 import {multiOps,multiSettings} from './multi-texture.mjs';
 import {mapFilters,mapSettings} from './map-filters.mjs';
 import {nativeLayerAsset} from './layer-native.mjs';
@@ -62,7 +64,9 @@ function textureAsset(root,s,raw){
         p.image=imageId(root,'data:image/png;base64,'+base64(encode({width:w,height:h,channels:4,data:new Uint8Array(pixels.buffer)})),w,h);p.out_color='original';
       }
       if(native)p[fieldMap(key).value]=entry.value;
+      if(key==='naturalMaterial')Object.assign(p,materialSettings(entry.materialParams));
     }
+    for(const [k,tr] of Object.entries(entry.effectTracks||{}))track(target,k,tr);
     const mapping=fieldMap(key);track(target,mapping.value,entry);
     for(const [field,tr] of Object.entries(entry.tracks||{})){if(!mapping[field])continue;p[mapping[field]]=tr.value;track(target,mapping[field],tr);}
     nodes.push(node);
@@ -92,6 +96,7 @@ function patchTexture(record,s,old){
     if(target.startsWith('blend:')){if(layer)layer.opacity=n.value;continue;}
     const holder=rawNode||layer||(target==='grade'?record.grade:target==='dissolve'?record.dissolve:record);
     if(!holder)return false;const params={...holder.params},mapping=fieldMap(n.op);
+    if(n.op==='naturalMaterial')Object.assign(params,materialSettings(n.materialParams));
     if(Object.hasOwn(multiOps,n.op))Object.assign(params,multiSettings(n.op,n.multiSettings));
     if(Object.hasOwn(mapFilters,n.op))Object.assign(params,mapSettings(n.op,n.mapSettings));
     if(n.value!==before.value&&n.op!=='equalize')params[mapping.value]=n.value;
@@ -99,6 +104,7 @@ function patchTexture(record,s,old){
     if(s.color!==old.color)params.out_colorB=s.color;
     if(n.tint!==before.tint&&n.tint)params.out_colorB=n.tint;if(n.tintTrack||before.tintTrack)updateTrack(target,'out_colorB',n.tintTrack,before.tintTrack);
     if(i===0)updateTrack(target,'out_colorB',s.colorTrack,old.colorTrack);
+    for(const k of new Set([...Object.keys(n.effectTracks||{}),...Object.keys(before.effectTracks||{})]))updateTrack(target,k,n.effectTracks?.[k],before.effectTracks?.[k]);
     updateTrack(target,mapping.value,n,before);
     for(const field of new Set([...Object.keys(n.tracks||{}),...Object.keys(before.tracks||{})])){
       const key=mapping[field],tr=n.tracks?.[field],was=before.tracks?.[field];if(!key)continue;
@@ -119,7 +125,7 @@ function projectAsset(root,a,raw,prior){
   const view=a.view||'texture',isMesh=['mesh','fracture'].includes(view);
   if(view==='volume'){
     const v=s.advanced.volume;record.kind='texture';record.generator=v.type==='liquid'?'tex.liquid':'tex.fluid';
-    record.params={...record.params,style:v.type,ex:v.sourceX*2-1,ey:v.sourceY*2-1,eRadius:2*v.radius,amount:v.density,buoyancy:v.lift,windX:v.wind,turb:v.curl,count:1+v.sources.length,pulse:v.emission==='burst'?'burst':'continuous',move:v.emission==='orbit'?'orbit':'none',out_colorB:s.color};
+    record.params=saveVolume(v,record.params,s.color);
     if(v.sources.length)record.params.spread=2*Math.hypot(v.sources[0].x-v.sourceX,v.sources[0].y-v.sourceY);
   }else if(isMesh){
     record.kind='mesh';

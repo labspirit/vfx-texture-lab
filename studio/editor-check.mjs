@@ -40,7 +40,7 @@ try{
   await page.locator('#bladeFields button').first().click();assert.equal(await page.inputValue('#trackTarget'),'0/blade');
   await page.click('#keepPreset');await page.locator('#modalFoot').getByRole('button',{name:'저장',exact:true}).click();
   await page.click('#presets');await page.getByRole('dialog').getByRole('button',{name:'T_Trail_01',exact:true}).click();assert.equal(await page.locator('.assetEntry').count(),4);
-  await page.click('#variation');assert.equal(await page.locator('.variantGrid canvas').count(),6);await page.click('#dismiss');
+  await page.click('#variation');assert.equal(await page.locator('.variantGrid canvas').count(),12);await page.click('#dismiss');
   await page.click('#palette');await page.locator('.swatches button').last().click();await page.getByRole('button',{name:'에셋에 적용'}).click();assert.equal(await page.inputValue('#color'),'#77ffc1');
   await page.click('#toggleDock');assert.equal(await page.locator('.assetEntry').count(),5);assert.ok(await page.locator('#nodeGraph').isVisible());
   await page.click('#atlasPack');assert.ok(await page.getByRole('dialog').getByLabel('간격 (px)').isVisible());await page.click('#dismiss');

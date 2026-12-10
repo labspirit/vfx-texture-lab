@@ -1,7 +1,9 @@
+import {materialSettings} from './natural-material.mjs';
 import {checkMeshLinks} from './mesh-ops.mjs';
 import {validateHandles} from './spline.mjs';
 import {eases} from './curves.mjs';
 import {multiOps,multiSettings} from './multi-texture.mjs';
+import {animatedFields} from './animated-effects.mjs';
 import {mapFilters,mapSettings} from './map-filters.mjs';
 import {recipe,operations,compositeOps,controls} from './texture.mjs';
 import {trackMeta} from './timeline.mjs';
@@ -44,6 +46,15 @@ export function readState(raw){
       node.multiSettings=multiSettings(n.op,n.multiSettings);
     }
     if(Object.hasOwn(mapFilters,n.op))node.mapSettings=mapSettings(n.op,n.mapSettings);
+    if(n.op==='naturalMaterial')node.materialParams=materialSettings(n.materialParams);
+    if(n.effectTracks){
+      node.effectTracks={};for(const [key,tr] of Object.entries(n.effectTracks)){
+        const f=animatedFields(n.op).find(f=>f.key===key);if(!f||!Array.isArray(tr.keys)||tr.keys.length>128)fail();
+        if(typeof f.initial==='string'){node.effectTracks[key]={...colorTrack(tr),value:node.multiSettings[key]};continue;}
+        if(tr.keys.some((k,j)=>!Array.isArray(k)||!finite(k[0],0,1)||j&&k[0]<=tr.keys[j-1][0]||!finite(k[1],f.min,f.max)||k[2]&&!Object.hasOwn(eases,k[2])))fail();
+        node.effectTracks[key]={value:node.multiSettings[key],keys:tr.keys,...trackMeta(tr)};
+      }
+    }
     if(n.distort!=null){if(!finite(n.distort,0,.5))fail();node.distort=n.distort;}
     if(n.layerDisabled===true)node.layerDisabled=true;
     if(typeof n.layerName==='string')node.layerName=n.layerName.slice(0,80);

@@ -87,7 +87,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('strip.tga'));const repacked=decode(await save('sourcePng'));assert.deepEqual(Array.from(repacked.data),[255,0,0,255,0,0,255,255]);
   await page.click('#views');await page.click('[data-mode=volume]');const lightPack=unzipSync(await save('six'));assert.ok(lightPack['negative.png']&&lightPack['positive.png']);
   const vectors=unzipSync(await save('motion'));assert.ok(vectors['velocity.png']);
-  await page.locator('#volumePanel summary').click();await page.selectOption('#volume-type','liquid');const liquid=decode(await save('png'));assert.ok(liquid.data.some((v,i)=>i%4===3&&v>0));
+  await page.locator('#volumePanel').getByText('볼륨 베이크',{exact:true}).click();await page.selectOption('#volume-type','liquid');const liquid=decode(await save('png'));assert.ok(liquid.data.some((v,i)=>i%4===3&&v>0));
   await page.click('#addSource');assert.equal(await page.locator('#sources details').count(),1);
   await page.click('#views');await page.click('[data-mode=mesh]');await page.selectOption('#form','spline');
   await page.locator('#points select').first().selectOption('k');await page.selectOption('#plane','XZ');await page.check('#splineClosed');await page.uncheck('#splineClosed');

@@ -1,3 +1,4 @@
+import {liquidBurst,waterLooks} from './native-volume.mjs';
 import {sourcesAt} from './fluid-sources.mjs';
 import {createLiquid} from './liquid.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -8,7 +9,8 @@ function sample(a,n,x,y,z){
   return xy(idx)*(1-dz)+xy(idx+plane)*dz;
 }
 export function createVolume(cfg,seed){
-  if(cfg.type==='liquid')return createLiquid(cfg,seed);
+  if(cfg.type==='liquid')return cfg.nativeVolume?liquidBurst(cfg,seed):createLiquid(cfg,seed);
+  const native=cfg.nativeVolume;
   const n=Number(cfg.grid),nn=n*n,len=n**3;
   let current=Array.from({length:5},()=>new Float32Array(len)),next=current.map(()=>new Float32Array(len)),tick=0;
   const divergence=new Float32Array(len),pressure=new Float32Array(len),temp=new Float32Array(len);
@@ -28,7 +30,7 @@ export function createVolume(cfg,seed){
       D[i]=Math.min(4,sample(d,n,px,py,pz)*(cfg.type==='fire'?.94:.976)+feed*cfg.density*.35);
       const curl=cfg.curl*Math.min(1,D[i]);
       U[i]=sample(u,n,px,py,pz)*.96+.11*curl*Math.sin(y*.55+z*.4+phase)+.025*cfg.wind;
-      V[i]=sample(v,n,px,py,pz)*.96+.14*cfg.lift*D[i]+feed*.3+.12*H[i];
+      V[i]=sample(v,n,px,py,pz)*.96+(native ? .035 : .14)*cfg.lift*D[i]+feed*(native ? .12 : .3)+.12*H[i];
       W[i]=sample(w,n,px,py,pz)*.96+.11*curl*Math.cos(x*.55-y*.3+phase*.85);
     }
     pressure.fill(0);
@@ -46,8 +48,18 @@ export function createVolume(cfg,seed){
     }
     [current,next]=[next,current];tick++;
   }
-  const frames=[];for(let i=0;i<8;i++)advance();
-  return {at(t){const index=clamp(Math.floor(t*31),0,31);while(frames.length<=index){advance();advance();frames.push({n,d:current[0].slice(),u:current[1].slice(),v:current[2].slice(),w:current[3].slice(),type:cfg.type,heat:cfg.type==='fire'?current[4].slice():null});}return frames[index];}};
+  const frames=[];for(let i=0;i<(native?Math.round(native.warmup*9):8);i++)advance();
+  function frameAt(t){const index=clamp(Math.floor(t*31),0,31);while(frames.length<=index){
+      const steps=native?Math.round((frames.length+1)*native.duration*27/32)-Math.round(frames.length*native.duration*27/32):2;
+      for(let k=0;k<steps;k++)advance();frames.push({n,nativeVolume:native,d:current[0].slice(),u:current[1].slice(),v:current[2].slice(),w:current[3].slice(),type:cfg.type,heat:cfg.type==='fire'?current[4].slice():null});}return frames[index];}
+  return {at(t){
+    if(!native)return frameAt(t);
+    const phase=native.loop?(t+native.phase)%1:Math.min(1,t+native.phase),frame=frameAt(phase);
+    if(!native.loop||!native.loopBlend||phase<=1-native.loopBlend)return frame;
+    const f=(phase-1+native.loopBlend)/native.loopBlend,smooth=f*f*(3-2*f),first=frameAt(0),mixed={...frame};
+    for(const field of ['d','u','v','w','heat'])if(frame[field])mixed[field]=Float32Array.from(frame[field],(v,i)=>v+(first[field][i]-v)*smooth);
+    return mixed;
+  }};
 }
 export function projectVolume(frame,angle,color,extra=false,direction="studio",resolution=frame.n*2,shading='material'){
   const {n,d,u,v}=frame,nn=n*n;
@@ -64,29 +76,56 @@ export function projectVolume(frame,angle,color,extra=false,direction="studio",r
   }
   const res=resolution,out=new Uint8ClampedArray(res*res*4),planes=extra?Array.from({length:3},()=>new Uint8ClampedArray(out.length)):[];
   const theta=angle*Math.PI/180,c=Math.cos(theta),sn=Math.sin(theta);
-  const pigment=shading==='tint'?color:frame.type==='liquid'?'#55a8df':'#c5ccd3';
+  const native=frame.nativeVolume,pigment=shading==='tint'?color:frame.type==='liquid'?(waterLooks[native?.look]||'#55a8df'):(native?.smokeColor||'#c5ccd3');
   const rgb=[1,3,5].map(i=>parseInt(pigment.slice(i,i+2),16)/255);const side=['left','right','bottom','top','front','back'].indexOf(direction);
+  const waterDepth=native&&frame.type==='liquid'?new Float32Array(res*res):null;
   const brightness=side<0?Float32Array.from(light[0],(v,i)=>light[3][i]*.55+v*.25+light[4][i]*.2):light[side],shades=new Float32Array(6);
   for(let y=0;y<res;y++)for(let x=0;x<res;x++){
-    let opacity=0,mx=0,my=0,emission=0,luminance=0;shades.fill(0);
+    let opacity=0,mx=0,my=0,emission=0,luminance=0,depthMoment=0;shades.fill(0);
     for(let z=0;z<n;z++){
       const px=(x+.5)/res*n-n/2,pz=z-n/2,xx=n/2+c*px-sn*pz,zz=n/2+sn*px+c*pz,yy=(1-(y+.5)/res)*(n-1);
       if(xx<0||zz<0||xx>=n-1||zz>=n-1)continue;
       const density=sample(d,n,xx,yy,zz);if(density<.001)continue;
-      const i=(xx|0)+n*(yy|0)+nn*(zz|0),w=(1-opacity)*(1-Math.exp(-density*.34*28/n));opacity+=w;
+      const i=(xx|0)+n*(yy|0)+nn*(zz|0),w=(1-opacity)*(1-Math.exp(-density*(native&&frame.type!=='liquid'?.54:.34)*28/n));opacity+=w;
+      if(waterDepth)depthMoment+=w*z/n;
       luminance+=sample(brightness,n,xx,yy,zz)*w;
-      if(extra)for(let k=0;k<6;k++)shades[k]+=sample(light[k],n,xx,yy,zz)*w;
+      if(extra||native?.output==='sixPos'||native?.output==='sixNeg')for(let k=0;k<6;k++)shades[k]+=sample(light[k],n,xx,yy,zz)*w;
       emission+=(frame.heat?.[i]||0)*w;mx+=(c*u[i]+sn*(frame.w?.[i]||0))*w;my+=v[i]*w;
     }
     const i=(x+y*res)*4,alpha=255*opacity,inv=1/Math.max(.0001,opacity);
 
+    if(waterDepth)waterDepth[i/4]=depthMoment*inv;
     const lit=.16+.84*luminance*inv;
     const heat=shading==='material'&&frame.heat?Math.min(1,emission*inv*1.8):0;
-    for(let k=0;k<3;k++){const fire=k===0?1:k===1?.19+.76*heat:.05+.54*heat**3;out[i+k]=255*((1-heat)*rgb[k]*Math.min(1,lit+emission*inv)+heat*fire);}out[i+3]=alpha;
+    for(let k=0;k<3;k++){const fire=k===0?1:k===1?(native ? .12+.65*heat : .19+.76*heat):(native ? .015+.28*heat**3 : .05+.54*heat**3);out[i+k]=255*(native?.exposure??1)*((1-heat)*rgb[k]*Math.min(1,lit+emission*inv)+heat*fire);}out[i+3]=alpha;
+    if(native&&shading==='material'&&['gradient','energy'].includes(native.style)&&frame.type==='fire'){
+      const level=Math.min(1,emission*inv),palette=native.style==='energy'?[.27+.7*level,.29+.64*level,1]:[.92,level*.72+.12,.2+.45*(1-level)];
+      for(let k=0;k<3;k++)out[i+k]=255*native.exposure*palette[k]*Math.min(1,.35+level);
+    }
+    if(native&&opacity<.002)out.fill(0,i,i+4);
+    if(native&&['alpha','density','temperature','emission'].includes(native.output)){
+      const level=native.output==='temperature'||native.output==='emission'?Math.min(1,emission):opacity;out.fill(255*level,i,i+3);out[i+3]=255;
+    }else if(native?.output==='flow'){out[i]=128+32*mx*inv;out[i+1]=128-32*my*inv;out[i+2]=0;}
+    if(native?.output==='sixPos'||native?.output==='sixNeg')for(let k=0;k<3;k++)out[i+k]=255*shades[k*2+Number(native.output==='sixNeg')]*inv;
     if(extra){
       for(let k=0;k<3;k++){planes[0][i+k]=255*shades[k*2]*inv;planes[1][i+k]=255*shades[k*2+1]*inv;}
       planes[0][i+3]=planes[1][i+3]=alpha;planes[2].set([128+32*mx*inv,128-32*my*inv,0,alpha],i);
     }
+  }
+  if(waterDepth&&native.output==='color'&&shading==='material'){
+    const a=native.lightAngle*Math.PI/180,lx=Math.cos(a)*.55,ly=-.63,lz=.55;
+    for(let y=1;y<res-1;y++)for(let x=1;x<res-1;x++){
+      const i=y*res+x,j=i*4,alpha=out[j+3]/255;if(alpha<.01)continue;
+      const depth=(k)=>out[4*k+3]>8?waterDepth[k]:waterDepth[i];
+      const nx=(depth(i-1)-depth(i+1))*res*.45,ny=(depth(i-res)-depth(i+res))*res*.45,len=Math.hypot(nx,ny,1);
+      const facing=1/len,dot=Math.max(0,(nx*lx+ny*ly+lz)/len),fresnel=(1-facing)**3;
+      const highlight=native.reflect*(.7*fresnel+1.8*dot**10)+native.foam*.12*(1-alpha)*dot;
+      for(let k=0;k<3;k++)out[j+k]=out[j+k]*(.82+.2*dot+.2*native.refraction*facing)+255*highlight*native.exposure;
+    }
+  }
+  if(native?.output==='normal'){
+    const height=(x,y)=>out[4*(Math.max(0,Math.min(res-1,y))*res+Math.max(0,Math.min(res-1,x)))+3]/255;
+    for(let y=0;y<res;y++)for(let x=0;x<res;x++){const i=4*(y*res+x),dx=(height(x-1,y)-height(x+1,y))*2,dy=(height(x,y+1)-height(x,y-1))*2,z=Math.hypot(1,dx,dy);out[i]=127.5*(1+dx/z);out[i+1]=127.5*(1+(native.normalDX?-dy:dy)/z);out[i+2]=127.5*(1+1/z);}
   }
   return {res,out,planes};
 }

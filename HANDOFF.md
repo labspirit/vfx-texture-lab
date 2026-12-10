@@ -1,3 +1,10 @@
+# 2026-12-10 · 효과 노드, 재질·유체 출력, 세부 창
+
+- 실행기는 `Ember Workbench.exe`이며 편집 화면은 함께 배포하는 `Workbench.html`이다. 저장소 주소, 클론, 도구 버전, 실행·빌드 방법과 선택 환경 변수 `CHROME_PATH`는 README에 있다.
+- `animated-effects.mjs`, `effect-fields.mjs`와 네이티브 프로젝트 입출력에서 scatter·shine·time을 처리한다. `natural-material.mjs`는 자연 재질 11종을 생성하고 `native-volume.mjs`와 `volume-inspector.mjs`는 유체의 원본 단위와 렌더링 설정을 다룬다.
+- `npm run build`, `npm test`, `npm run test:browser`로 개발본을 검사한다. 설치본 대조는 `node studio/compare-effects.mjs`와 `node studio/compare-details.mjs`로 재현한다. 수정한 파일을 0.77.3 판독기가 경고 없이 읽었으며, 세 해상도에서 세부 창 11개의 경계와 제목줄을 대조했다. 자세한 조건은 [비교 기록](studio/COMPARISON.md)에 있다.
+- 후속 작업은 자연 재질의 세부 무늬, 유체 시퀀스와 복합 광택의 픽셀 차이를 줄이고 실제 프로젝트의 조합 및 대화상자 내부 상태를 추가 대조하는 것이다.
+
 # 2026-12-10 · 그래프 편집과 에셋 왕복
 
 - 실행 파일은 `Ember Workbench.exe`다. 같은 폴더의 `Workbench.html`을 읽는다. 저장소·브랜치·다른 PC에서의 클론·도구 버전·빌드·테스트 방법은 README에 있다. 신규 필수 환경 변수는 없다.

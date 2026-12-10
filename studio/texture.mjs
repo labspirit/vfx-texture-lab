@@ -1,3 +1,5 @@
+import {materialImage} from './natural-material.mjs';
+import {remapTime,effectSettings,effectAt} from './animated-effects.mjs';
 import {multiOps,multiImage} from './multi-texture.mjs';
 import {mapFilters,renderMap} from './map-filters.mjs';
 import {trailFields} from './trail.mjs';
@@ -37,35 +39,54 @@ function advect(x,y,t,frequency,octaves,flow,warp,seed){
   return Math.min(1,Math.max(0,.5+(.5-sum/total)*1.6+.28*Math.cos(18*sum/total+warp*bendX*4)));
 }
 export function renderTexture(s,size,t,height=size,start=0,rows=height,depth=8){
-  if(s.nodes.some(n=>Object.hasOwn(multiOps,n.op)||n.op==='distortRG'||n.op==='alphaMask'||n.nativeTarget?.startsWith('blend:')||n.tint||n.tintTrack||Object.hasOwn(filters,n.op)))return renderFiltered(s,size,t,height,start,rows,depth);
+  if(s.nodes.some(n=>n.op==='time'))return renderFiltered({...s,nodes:timedBranches(s.nodes,t)},size,t,height,start,rows,depth);
+  if(s.nodes.some(n=>n.op==='naturalMaterial'||Object.hasOwn(multiOps,n.op)||n.op==='distortRG'||n.op==='alphaMask'||n.nativeTarget?.startsWith('blend:')||n.tint||n.tintTrack||Object.hasOwn(filters,n.op)))return renderFiltered(s,size,t,height,start,rows,depth);
   return renderBase(s,size,t,height,start,rows,depth);
+}
+// A shared input can feed two branches at different times. Only duplicate work for distinct clocks.
+function timedBranches(nodes,time){
+  const plan=[],memo=new Map();
+  function at(index,t){
+    const key=index+'@'+t;if(memo.has(key))return memo.get(key);
+    const src=nodes[index],n={...src,sampleTime:t,a:0,b:0};
+    if(src.op==='time'&&src.inputs?.in!=null){
+      const id=at(src.inputs.in,remapTime(t,effectSettings('time',effectAt(src,t))));memo.set(key,id);return id;
+    }
+    if(plan.length>1024)throw Error('한 프레임의 서로 다른 시간 분기가 너무 많습니다.');
+    if(Object.hasOwn(multiOps,src.op))n.inputs=Object.fromEntries(Object.entries(src.inputs||{}).map(([port,idx])=>[port,at(idx,t)]));
+    else if(compositeOps.has(src.op)){n.a=at(src.a,t);n.b=Object.hasOwn(filters,src.op)?n.a:at(src.b,t);}
+    const id=plan.push(n)-1;memo.set(key,id);return id;
+  }
+  at(nodes.length-1,time);return plan;
 }
 function renderFiltered(s,w,t,h,start,rows,depth){
   const max=depth===16?65535:255,Type=depth===16?Uint16Array:Uint8ClampedArray,result=new Type(w*rows*4);
-  const values=s.nodes.map(n=>valueAt(n,t)),halo=s.nodes.reduce((v,n,i)=>v+filterRadius(n.op,values[i]),0);
-  const global=s.nodes.some(n=>n.op==='maskedBlend'&&Number(n.multiSettings?.mode)===17||Object.hasOwn(mapFilters,n.op)||n.op==='distortRG'||Object.hasOwn(coordinateFilters,n.op)),step=global?h:64;
+  const values=s.nodes.map(n=>valueAt(n,n.sampleTime??t)),halo=s.nodes.reduce((v,n,i)=>v+filterRadius(n.op,values[i]),0);
+  const global=s.nodes.some(n=>n.op==='scatter'||n.op==='shine'||n.op==='maskedBlend'&&Number(n.multiSettings?.mode)===17||Object.hasOwn(mapFilters,n.op)||n.op==='distortRG'||Object.hasOwn(coordinateFilters,n.op)),step=global?h:64;
   if(global&&w*h>16777216)throw Error('좌표 필터의 중간 이미지는 최대 4096² 픽셀입니다. 슈퍼샘플링을 줄이세요.');
   for(let top=start;top<start+rows;top+=step){
     const count=Math.min(step,start+rows-top),y=global?0:Math.max(0,top-halo),total=global?h:Math.min(h,top+count+halo)-y,buffers=[];
     const lastUse=new Map();for(const [i,n] of s.nodes.entries())if(Object.hasOwn(multiOps,n.op)){for(const k of Object.values(n.inputs||{}))lastUse.set(k,i);}else if(compositeOps.has(n.op)){lastUse.set(n.a,i);if(!Object.hasOwn(filters,n.op))lastUse.set(n.b,i);}
     for(const [i,n] of s.nodes.entries()){
+      const clock=n.sampleTime??t;
       if(Object.hasOwn(multiOps,n.op)){
         const inputs=Object.fromEntries(Object.entries(n.inputs||{}).map(([k,v])=>[k,buffers[v]]));
-        buffers.push(multiImage(n.op,inputs,w*total*4,w,max,n.multiSettings));
+        buffers.push(multiImage(n.op,inputs,w*total*4,w,max,effectAt(n,clock),clock));
         for(const v of Object.values(n.inputs||{}))if(lastUse.get(v)===i)buffers[v]=null;
         continue;
       }
       const a=buffers[n.a],b=buffers[n.b],v=values[i];
       if(lastUse.get(n.a)===i)buffers[n.a]=null;if(lastUse.get(n.b)===i)buffers[n.b]=null;
       if(n.layerDisabled){buffers.push(a||new Type(w*total*4));continue;}
+      if(n.op==='naturalMaterial'){buffers.push(materialImage(n,w,h,y,total,depth,v,s.seed,n.tracks?.opacity?valueAt(n.tracks.opacity,clock):1));continue;}
       if(Object.hasOwn(coordinateFilters,n.op)){
-        const p=Object.fromEntries(['angle','offsetX','offsetY'].map(k=>[k,n.tracks?.[k]?valueAt(n.tracks[k],t):0]));
+        const p=Object.fromEntries(['angle','offsetX','offsetY'].map(k=>[k,n.tracks?.[k]?valueAt(n.tracks[k],clock):0]));
         buffers.push(resample(n.op,a,w,total,v,p));continue;
       }
       if(Object.hasOwn(mapFilters,n.op)){buffers.push(renderMap(n.op,a,w,total,v,max,n.mapSettings));continue;}
-      if(Object.hasOwn(filters,n.op)){buffers.push(filterImage(n.op,a,w,total,v,max,n.tracks?.angle?valueAt(n.tracks.angle,t):0));continue;}
-      if(!compositeOps.has(n.op)){buffers.push(renderBase({...s,color:n.tint||colorAt(s,t),colorTrack:n.tintTrack||null,imagePixels:s.imagePixels,nodes:[n]},w,t,h,y,total,depth));continue;}
-      const out=new Type(a.length),opacity=n.tracks?.opacity?valueAt(n.tracks.opacity,t):1;
+      if(Object.hasOwn(filters,n.op)){buffers.push(filterImage(n.op,a,w,total,v,max,n.tracks?.angle?valueAt(n.tracks.angle,clock):0));continue;}
+      if(!compositeOps.has(n.op)){buffers.push(renderBase({...s,color:n.tint||colorAt(s,clock),colorTrack:n.tintTrack||null,imagePixels:s.imagePixels,nodes:[n]},w,clock,h,y,total,depth));continue;}
+      const out=new Type(a.length),opacity=n.tracks?.opacity?valueAt(n.tracks.opacity,clock):1;
       if(n.op==='alphaMask'||n.op==='distortRG'){
         const weight=Math.max(0,Math.min(1,v)),amount=n.distort??.05;
         for(let k=0;k<a.length;k+=4){

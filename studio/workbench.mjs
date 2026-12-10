@@ -1,3 +1,4 @@
+import {materialControls} from './natural-material.mjs';
 import {multiOps,multiSettings,multiControls} from './multi-texture.mjs';
 import {mapControls,mapFilters} from './map-filters.mjs';
 import {readRecipe,embedRecipe,recipeFor,importRecipe,mergeRecipe} from './png-recipe.mjs';
@@ -294,7 +295,7 @@ function nodeRows(){
   $('nodes').replaceChildren(...s.nodes.map((node,i)=>{
     const row=element('div',{className:'node'}),head=element('div',{className:'line'}),op=element('select');
     options(op,operations.map((x,k)=>[x,ops[k]]).filter(([id])=>i||!compositeOps.has(id)));op.value=node.op;
-    op.onchange=()=>{record();node.op=op.value;delete node.mapSettings;delete node.inputs;delete node.multiSettings;if(Object.hasOwn(multiOps,node.op))node.inputs={[multiOps[node.op].ports[0]]:Math.max(0,i-1)};if(Object.hasOwn(mapFilters,node.op))node.value=mapFilters[node.op].value;nodeRows();dirty=true;queueDraft();};
+    op.onchange=()=>{record();node.op=op.value;delete node.mapSettings;delete node.inputs;delete node.multiSettings;delete node.effectTracks;if(Object.hasOwn(multiOps,node.op))node.inputs={[multiOps[node.op].ports[0]]:Math.max(0,i-1)};if(Object.hasOwn(mapFilters,node.op))node.value=mapFilters[node.op].value;nodeRows();dirty=true;queueDraft();};
     head.append(element('strong',{textContent:String(i+1)}),op);row.append(head);
     const param=element('select',{title:'키프레임 매개변수'});
     const fields=Object.hasOwn(coordinateFilters,node.op)?['value','angle','offsetX','offsetY']:Object.hasOwn(filters,node.op)?(node.op==='motionBlur'||node.op==='rgbSplit'?['value','angle']:['value']):compositeOps.has(node.op)?['value','opacity','gain','bias']:Object.keys(nodeControls).filter(k=>{
@@ -307,6 +308,7 @@ function nodeRows(){
     const number=element('input',{type:'number',min,max,step:.05,value:track.value,title:'매개변수 값'});
     number.onchange=()=>{track.value=Math.min(max,Math.max(min,Number(number.value)||0));number.value=track.value;dirty=true;};
     param.onchange=()=>{selectedFields.set(node,param.value);nodeRows();};if(node.op!=='equalize'&&!Object.hasOwn(multiOps,node.op))row.append(param,number);
+    if(node.op==='naturalMaterial')materialControls(row,node,params=>{record();node.materialParams=params;node.tint=params.out_colorB;dirty=true;queueDraft();});
     if(Object.hasOwn(mapFilters,node.op))mapControls(row,node,settings=>{record();node.mapSettings=settings;dirty=true;queueDraft();});
     if(Object.hasOwn(multiOps,node.op)){
       for(const port of multiOps[node.op].ports){
@@ -316,7 +318,7 @@ function nodeRows(){
         input.onchange=()=>{record();node.inputs??={};if(input.value==='')delete node.inputs[port];else node.inputs[port]=Number(input.value);nodeRows();dirty=true;queueDraft();};
         label.append(input);row.append(label);
       }
-      multiControls(row,node,settings=>{record();node.multiSettings=multiSettings(node.op,settings);dirty=true;queueDraft();});
+      multiControls(row,node,settings=>{record();node.multiSettings=multiSettings(node.op,settings);nodeRows();dirty=true;queueDraft();});
     }else if(compositeOps.has(node.op)){
       const links=element('div',{className:'line'});
       for(const key of (Object.hasOwn(filters,node.op)?['a']:['a','b'])){
@@ -773,7 +775,7 @@ const syncSettings=settingsUI(document,(group,id,value)=>{
   if(group==='volume'&&id==='type'){
     const v=s.advanced.volume;if(value==='liquid'&&v.sourceY===.16)v.sourceY=.76;else if(value!=='liquid'&&v.sourceY===.76)v.sourceY=.16;
   }
-  s.advanced[group][id]=value;dirty=true;if(group==='volume'&&id==='type')syncSettings(s.advanced);
+  s.advanced[group][id]=value;dirty=true;if(group==='volume'&&['type','nativeVolume'].includes(id))syncSettings(s.advanced);
   if(group==='physics'&&activeShape==='fracture')replaceMesh(true);
   if(group==='uv'||group==='dimensions')replaceMesh(activeShape==='fracture');
   if(group==='emit')setEmitter();if(group==='source')prepareImage(s).catch(e=>tell(e.message));
@@ -818,7 +820,8 @@ chromeUI=editorUI({
   sources:()=>operations.filter(op=>!compositeOps.has(op)).map(op=>[opName(op),op]),opName,
   mode:m=>{if(!assets.length)return;if(!['surface','particle'].includes(m))assets[active].view=m;switchMode(m);assetList();queueDraft();},
   fresh:id=>{record();applyProject({type:'ember-workspace',version:1,active:0,name:'Untitled',assets:templateAssets(id)});queueDraft();},
-  sheet:cfg=>{sheetOptions=cfg;$(cfg.split?'splitFile':'packFiles').click();},exportBatch,read:readProject,load:data=>{record();applyProject(data);queueDraft();},merge:addAssets,add:a=>addAssets([a]),
+  sheet:(cfg,files)=>{sheetOptions=cfg;const target=$(cfg.split?'splitFile':'packFiles');
+    if(!files){target.click();return;}const list=new DataTransfer();for(const f of files)list.items.add(f);target.files=list.files;target.dispatchEvent(new Event('change'));},exportBatch,read:readProject,load:data=>{record();applyProject(data);queueDraft();},merge:addAssets,add:a=>addAssets([a]),
   layer:(op,blend)=>changeLayers('add',0,{op,blend}),editLayer:changeLayers,
   stage:(stage,enabled)=>{
     if(enabled){if(s.nodes.length>(stage==='grade'?31:30))return tell('노드 개수 한도를 초과했습니다.');record();const last=s.nodes.length-1;
@@ -833,6 +836,7 @@ chromeUI=editorUI({
     }
     nodeRows();dirty=true;queueDraft();
   },
+  nativeGenerator:(generator,name)=>{const project=importNative({format:'maxvfx-project',version:7,assets:[{id:crypto.randomUUID(),generator,name,params:{}}]});addAssets(project.assets);},
   newMeshGraph:()=>{
     const a=makeAsset('Mesh Graph','mesh:import'),graph={nodes:[
       {id:'shape',op:'m.rect',x:12,y:24,params:{}},{id:'body',op:'m.extrude',x:172,y:24,params:{}},{id:'out',op:'m.output',x:332,y:24,params:{}}

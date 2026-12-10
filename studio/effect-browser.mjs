@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import fs from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright-core';
+import {fixtureGraph} from './effect-fixture.mjs';
+import {encode} from 'fast-png';
+
+const executablePath=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&existsSync(p));
+const browser=await chromium.launch({executablePath,args:['--enable-unsafe-swiftshader']});
+try{
+  const page=await browser.newPage({viewport:{width:1440,height:960}});page.setDefaultTimeout(8000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(new URL('../Workbench.html',import.meta.url).href);await page.click('#dismiss');
+  const open=doc=>page.setInputFiles('#projectFile',{name:'Authoring.mvfx',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});
+  const field=key=>page.locator('#nodes [data-effect-field="'+key+'"]');
+  const node=(op)=>page.locator('#nodes .node').filter({has:page.locator('select option:checked[value="'+op+'"]')});
+  await open(fixtureGraph());await field('layout').selectOption('random');
+  await field('spacing').fill('1.25');await field('spacing').press('Tab');
+  await field('profile').selectOption('streaks');await field('output').selectOption('whiteAdd');
+  await node('time').locator('[data-effect-field=mode]').selectOption('hold');
+  await field('offset').fill('.37');await field('offset').press('Tab');
+  await node('shine').locator('[data-texture-port=after]').selectOption('0');
+  if (!await page.locator('#trackTarget').isVisible()) await page.click('#editTracks');
+  await page.locator('#trackTarget').selectOption('2/fx/intensity');
+  const [download]=await Promise.all([page.waitForEvent('download'),page.click('#saveNative')]);const saved=JSON.parse(await fs.readFile(await download.path(),'utf8'));
+  const asset=saved.assets[0],byOp=Object.fromEntries(asset.graph.nodes.map(n=>[n.op,n]));assert.equal(byOp.scatter.params.spacing,1.25);assert.equal(byOp.shine.params.output,'whiteAdd');assert.equal(byOp.time.params.offset,.37);assert.ok(asset.graph.links.some(l=>l.to===byOp.shine.id&&l.input==='after'));
+  delete asset.emberWorkspace;asset.name='Native Reload';await open(saved);await page.locator('.assetEntry').filter({hasText:'Native Reload'}).waitFor();
+  assert.equal(await field('profile').inputValue(),'streaks');assert.equal(await field('offset').inputValue(),'0.37');
+  await page.screenshot({path:fileURLToPath(new URL('../.qa/effect-node-editor.png',import.meta.url))});
+  await page.click('#atlasPack');const png=Buffer.from(encode({width:3,height:2,channels:4,data:new Uint8Array(24).fill(211)}));
+  await page.locator('#modalBody input[type=file]').setInputFiles(['A','B'].map(name=>({name:name+'.png',mimeType:'image/png',buffer:png})));
+  await page.locator('.sheetPreview canvas').waitFor();assert.equal(await page.locator('.sheetStrip button').count(),2);
+  const [sheet]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'시트 저장',exact:true}).click()]);assert.match(sheet.suggestedFilename(),/zip$/);
+  await page.locator('#assetGroups .assetHead').first().getByRole('button',{name:'+ 추가'}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'3D 액체',exact:true}).click();
+  await page.locator('#volumePanel').getByText('유체 렌더링',{exact:true}).click();
+  const exposure=page.locator('[data-volume-field=exposure]');await exposure.fill('1.35');await exposure.press('Tab');
+  const [liquidFile]=await Promise.all([page.waitForEvent('download'),page.click('#saveNative')]);
+  const volume=JSON.parse(await fs.readFile(await liquidFile.path(),'utf8')).assets.find(a=>a.generator==='tex.liquid');
+  assert.equal(volume.params.exposure,1.35);
+  assert.deepEqual(errors,[]);console.log('PASS scatter/shine/time inspectors, native save and reopen, four-input shine, staged sheet preview and export');
+}finally{await browser.close();}
