@@ -56,3 +56,9 @@ dialog.home{width:940px}.modalHeader{padding:10px 14px;border-bottom:1px solid v
 .galleryDialog{width:720px}.variantGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.variantGrid canvas{display:block;width:100%;background:var(--bg)}.variantGrid button{padding:5px}.swatches{display:flex;flex-wrap:wrap;gap:6px}.swatches button{width:35px;height:30px;border-radius:4px}
 
 #modalTitle:focus{outline:0}header{padding-inline:8px}
+
+.meshCoords{display:grid;grid-template-columns:1fr repeat(3,minmax(0,1fr));gap:3px;align-items:center}.meshCoords input{min-width:0;width:100%}
+
+#layerBox{max-height:29vh;overflow:auto}.stackLayer{display:grid;grid-template-columns:20px 1fr 1fr 54px;gap:3px;padding:4px 0;border-top:1px solid var(--line)}.stackLayer input,.stackLayer select{min-width:0;width:100%}.stackLayer button{font-size:11px;padding:2px 4px}.stackLayer button:nth-child(5){grid-column:span 2}
+
+.recipeCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.recipeCards img{display:block;width:100%;height:80px;object-fit:contain;background:var(--bg)}.recipeCards span{overflow-wrap:anywhere}

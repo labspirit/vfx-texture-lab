@@ -1,3 +1,6 @@
+import {multiOps,multiSettings} from './multi-texture.mjs';
+import {mapFilters,mapSettings} from './map-filters.mjs';
+import {nativeLayerAsset} from './layer-native.mjs';
 import {encode} from 'fast-png';
 import {tex,mesh,importNative} from './native-project.mjs';
 import {fieldMap,filterFields,blendModes,fingerprint} from './native-fields.mjs';
@@ -13,9 +16,11 @@ function flipbook(s){const cols=Math.min(s.frames,s.columns||Math.ceil(Math.sqrt
 function link(from,to,input){return {id:id('l'),from,to,input};}
 export function addMesh(root,s){
   const g=assetGeometry(s);let arrays;try{arrays=meshArrays(g);}finally{g.dispose();}
-  const {pos,uv}=arrays,n=pos.length/3,buffer=new ArrayBuffer(16+24*n),view=new DataView(buffer);
+  const {pos,uv,color}=arrays,n=pos.length/3,buffer=new ArrayBuffer(16+(color?28:24)*n),view=new DataView(buffer);
   view.setUint32(0,0x4d564d31);view.setUint32(4,n,true);view.setUint32(8,n,true);
+  if(color)view.setUint32(12,1,true);
   let p=16;for(const attr of [pos,uv])for(const v of attr){view.setFloat32(p,v,true);p+=4;}
+  if(color)for(const c of color)view.setUint8(p++,Math.max(0,Math.min(255,Math.round(255*c))));
   for(let i=0;i<n;i++,p+=4)view.setUint32(p,i,true);
   const data=base64(new Uint8Array(buffer)),key='msh_'+fingerprint(data);(root.meshes??={})[key]={name:'Mesh',data};return key;
 }
@@ -40,11 +45,14 @@ function textureAsset(root,s,raw){
     const node={...prior,id:ids[i],x:entry.xy?.[0]??prior?.x??(i%4)*180,y:entry.xy?.[1]??prior?.y??Math.floor(i/4)*90,params:{...prior?.params}};
     const p=node.params,target='node:'+node.id;
     if(key==='output'){node.op='output';links.push(link(ids[entry.a],node.id,'in'));}
-    else if(filter){
-      node.op=filter[0];if(filter[2])p.b_type=filter[2];p[filter[1]]=key==='invert'?true:key==='extract'?'rgba'[Math.min(3,Math.round(entry.value))]:entry.value;
+    else if(Object.hasOwn(multiOps,key)){
+      node.op=key==='maskedBlend'?'blend':key;Object.assign(p,multiSettings(key,entry.multiSettings));
+      for(const [port,idx] of Object.entries(entry.inputs||{}))links.push(link(ids[idx],node.id,port));
+    }else if(filter){
+      node.op=filter[0];if(Object.hasOwn(mapFilters,key))Object.assign(p,mapSettings(key,entry.mapSettings));if(filter[2])p.b_type=filter[2];if(filter[1])p[filter[1]]=key==='invert'?true:key==='extract'?'rgba'[Math.min(3,Math.round(entry.value))]:entry.value;
       links.push(link(ids[entry.a],node.id,'in'));
     }else if(mode>=0||key==='dissolve'){
-      node.op=key==='dissolve'?'dissolve':'blend';p.mode=String(mode);p.opacity=entry.value;if(key==='dissolve')p.dis_amount=entry.value;
+      node.op=key==='dissolve'?'dissolve':'blend';p.mode=String(mode);p.opacity=entry.layerDisabled?0:entry.value;if(key==='distortRG')p.distort=entry.distort??.05;if(key==='dissolve')p.dis_amount=entry.value;
       links.push(link(ids[entry.a],node.id,key==='dissolve'?'in':'a'),link(ids[entry.b],node.id,key==='dissolve'?'erosion':'b'));
     }else{
       const native=prior?.gen&&tex[prior.gen.split('.')[1]]===key?prior.gen.split('.')[1]:reverse(tex,key);
@@ -66,7 +74,7 @@ function textureAsset(root,s,raw){
 }
 // Patch supported fields on the original nodes to retain unrelated layers, parameters and tracks.
 function patchTexture(record,s,old){
-  if(!old||s.nodes.length!==old.nodes.length||s.nodes.some((n,i)=>{const p=old.nodes[i];return n.op!==p.op||n.a!==p.a||n.b!==p.b||n.nativeId!==p.nativeId;}))return false;
+  if(!old||s.nodes.length!==old.nodes.length||s.nodes.some((n,i)=>{const p=old.nodes[i];return n.op!==p.op||n.a!==p.a||n.b!==p.b||n.nativeId!==p.nativeId||fingerprint(n.inputs??{})!==fingerprint(p.inputs??{});}))return false;
   const graph=record.graph?structuredClone(record.graph):null;
   if(record.layers)record.layers=structuredClone(record.layers);if(record.grade)record.grade=structuredClone(record.grade);if(record.dissolve)record.dissolve=structuredClone(record.dissolve);
   const anim=structuredClone(record.anim||{tracks:[]});anim.tracks??=[];
@@ -84,7 +92,9 @@ function patchTexture(record,s,old){
     if(target.startsWith('blend:')){if(layer)layer.opacity=n.value;continue;}
     const holder=rawNode||layer||(target==='grade'?record.grade:target==='dissolve'?record.dissolve:record);
     if(!holder)return false;const params={...holder.params},mapping=fieldMap(n.op);
-    if(n.value!==before.value)params[mapping.value]=n.value;
+    if(Object.hasOwn(multiOps,n.op))Object.assign(params,multiSettings(n.op,n.multiSettings));
+    if(Object.hasOwn(mapFilters,n.op))Object.assign(params,mapSettings(n.op,n.mapSettings));
+    if(n.value!==before.value&&n.op!=='equalize')params[mapping.value]=n.value;
     if(s.seed!==old.seed)params.seed=s.seed;
     if(s.color!==old.color)params.out_colorB=s.color;
     if(n.tint!==before.tint&&n.tint)params.out_colorB=n.tint;if(n.tintTrack||before.tintTrack)updateTrack(target,'out_colorB',n.tintTrack,before.tintTrack);
@@ -122,7 +132,9 @@ function projectAsset(root,a,raw,prior){
   }else{
     record.kind='texture';
     if(!same('nodes','color','colorTrack','seed','inputImage')||raw?.kind==='mesh'||!raw){
-      if(!raw||!same('inputImage')||!patchTexture(record,s,orig))Object.assign(record,textureAsset(root,s,raw));
+      const layers=a.layerView&&!a.graphView?nativeLayerAsset(s,orig,raw,()=>textureAsset(root,s,raw)):null;
+      if(layers){Object.assign(record,layers);delete record.graph;}
+      else if(!raw||!same('inputImage')||!patchTexture(record,s,orig))Object.assign(record,textureAsset(root,s,raw));
     }
   }
   if(record.generator==='graph.texture'&&a.layerView&&!a.graphView&&s.nodes.length===1&&record.graph?.nodes.length===2){

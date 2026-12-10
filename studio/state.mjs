@@ -1,5 +1,8 @@
+import {checkMeshLinks} from './mesh-ops.mjs';
 import {validateHandles} from './spline.mjs';
 import {eases} from './curves.mjs';
+import {multiOps,multiSettings} from './multi-texture.mjs';
+import {mapFilters,mapSettings} from './map-filters.mjs';
 import {recipe,operations,compositeOps,controls} from './texture.mjs';
 import {trackMeta} from './timeline.mjs';
 import {primitives} from './mesh-tools.mjs';
@@ -33,9 +36,18 @@ export function readState(raw){
   s.nodes=raw.nodes.map((n,i)=>{
     if(!operations.includes(n.op)||!finite(n.value,0,64)||!Array.isArray(n.keys)||n.keys.length>128)fail();
     const composite=compositeOps.has(n.op);
-    for(const id of [n.a,n.b])if(!Number.isInteger(id)||id<0||id>Math.max(i-1,0)||(i===0&&composite))fail();
+    for(const id of [n.a,n.b])if(!Number.isInteger(id)||id<0||id>Math.max(i-1,0)||(i===0&&composite&&!Object.hasOwn(multiOps,n.op)))fail();
     let prior=-1;for(const k of n.keys){if(!Array.isArray(k)||(k.length!==2&&(k.length!==3||!Object.hasOwn(eases,k[2])))||!finite(k[0],0,1)||k[0]<=prior||!finite(k[1],0,64))fail();prior=k[0];}
     const node={op:n.op,value:n.value,a:n.a,b:n.b,keys:n.keys,...trackMeta(n)};
+    if(Object.hasOwn(multiOps,n.op)){
+      node.inputs={};for(const [port,idx] of Object.entries(n.inputs||{})){if(!multiOps[n.op].ports.includes(port)||!Number.isInteger(idx)||idx<0||idx>=i)fail();node.inputs[port]=idx;}
+      node.multiSettings=multiSettings(n.op,n.multiSettings);
+    }
+    if(Object.hasOwn(mapFilters,n.op))node.mapSettings=mapSettings(n.op,n.mapSettings);
+    if(n.distort!=null){if(!finite(n.distort,0,.5))fail();node.distort=n.distort;}
+    if(n.layerDisabled===true)node.layerDisabled=true;
+    if(typeof n.layerName==='string')node.layerName=n.layerName.slice(0,80);
+    if(typeof n.layerOrigin==='string')node.layerOrigin=n.layerOrigin.slice(0,160);
     if(typeof n.nativeTarget==='string')node.nativeTarget=n.nativeTarget.slice(0,180);
     if(n.tintTrack)node.tintTrack=colorTrack(n.tintTrack);
     if(n.tint){if(!/^#[0-9a-f]{6}$/i.test(n.tint))fail();node.tint=n.tint;}
@@ -53,6 +65,14 @@ export function readState(raw){
     }
     return node;
   });
+  const occupied=new Set(s.nodes.map(n=>n.nativeTarget)),usedLayers=new Set();
+  for(let i=1;i<s.nodes.length-1;i++){
+    const src=s.nodes[i],mix=s.nodes[i+1],id=src.nativeTarget?.slice(6);
+    if(!src.nativeTarget?.startsWith('layer:')||mix.nativeTarget!=='blend:'+id)continue;
+    if(usedLayers.has(id)){let unique=id+'-'+i;while(occupied.has('layer:'+unique))unique+='-';
+      src.nativeTarget='layer:'+unique;mix.nativeTarget='blend:'+unique;occupied.add(src.nativeTarget);}
+    usedLayers.add(id);
+  }
   if(!Array.isArray(raw.points)||raw.points.length<2||raw.points.length>32||raw.points.some(p=>!Array.isArray(p)||p.length!==3||p.some(n=>!finite(n,-16,16))))fail();
   if(raw.colorTrack)s.colorTrack=colorTrack(raw.colorTrack);
   s.points=raw.points;s.handles=raw.handles?validateHandles(s.points,raw.handles):null;s.closed=raw.closed===true;
@@ -62,13 +82,13 @@ export function readState(raw){
   if(raw.meshOutput!=null){if(!Number.isInteger(raw.meshOutput)||raw.meshOutput<0||raw.meshOutput>s.modifiers.length)fail();s.meshOutput=raw.meshOutput;}
   for(const [id,xy] of Object.entries(raw.meshLayout||{})){if(!/^([0-9]{1,2}|out)$/.test(id)||!Array.isArray(xy)||xy.length!==2||xy.some(v=>!finite(v,0,2400)))fail();s.meshLayout[id]=xy;}
   if(raw.meshNetwork){
-    const n=raw.meshNetwork.graph;if(!n||!Array.isArray(n.nodes)||!n.nodes.length||n.nodes.length>64||!Array.isArray(n.links)||n.links.length>256||n.nodes.some(v=>!v||typeof v.id!=='string'||!['m.gen','m.xform','m.merge','m.boolean','m.output'].includes(v.op)))fail();
+    checkMeshLinks(raw.meshNetwork.graph);
     s.meshNetwork=raw.meshNetwork;
   }
   if(raw.imported){
     const {pos,uv,normal}=raw.imported;
     if(!Array.isArray(pos)||!pos.length||pos.length>1800000||pos.length%9||!Array.isArray(uv)||uv.length!==pos.length/3*2||!Array.isArray(normal)||normal.length!==pos.length||[pos,uv,normal].some(a=>a.some(x=>!finite(x,-1e7,1e7))))fail();
-    s.imported={pos,uv,normal};
+    s.imported={pos,uv,normal};if(raw.imported.color){const color=raw.imported.color;if(!Array.isArray(color)||color.length!==pos.length/3*4||color.some(x=>!finite(x,0,1)))fail();s.imported.color=color;}
   }
   if(s.form==='import'&&!s.imported)fail();
   if(raw.sprite){if(typeof raw.sprite!=='string'||!/^data:image\/(png|jpeg|webp);base64,/.test(raw.sprite)||raw.sprite.length>8e6)fail();s.sprite=raw.sprite;}

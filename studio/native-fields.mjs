@@ -1,13 +1,17 @@
+import {mapFilters} from './map-filters.mjs';
 import {trailFields} from './trail.mjs';
 import {eases} from './curves.mjs';
 import {controls} from './texture.mjs';
-export const blendModes=['mix','multiply','add','subtract','screen','overlay','softLight','hardLight','difference','min','max','divide','dodge','burn','exclude','linearBurn','linearLight'];
+import {blendModes} from './multi-texture.mjs';
+export {blendModes};
 export const filterFields={
+  ...Object.fromEntries(Object.entries(mapFilters).map(([op,s])=>[op,[op,s.field]])),
   transform:['transform','scale'],polar:['polar','outer'],swirl:['swirl','twist'],zoomBlur:['blur','b_radius','zoom'],spinBlur:['blur','b_radius','spin'],
   gaussian:['blur','b_radius','gaussian'],boxBlur:['blur','b_radius','box'],motionBlur:['blur','b_radius','motion'],bloom:['blur','b_radius','bloom'],dilate:['blur','b_radius','dilate'],erode:['blur','b_radius','erode'],rgbSplit:['blur','b_radius','rgbsplit'],
   edge:['outline','width'],emboss:['emboss','strength'],threshold:['threshold','level'],gamma:['levels','out_gamma'],invert:['levels','out_invert'],posterize:['levels','out_posterize'],extract:['extract','ch']
 };
 export function decodeFilter(op,p){
+  if(Object.hasOwn(mapFilters,op)){const spec=mapFilters[op],v=p[spec.field];return {op,value:Number.isFinite(v)?Math.max(0,Math.min(64,v)):spec.value,tracks:{}};}
   const id=Object.keys(filterFields).find(k=>{const [n,,kind]=filterFields[k];return n===op&&(kind?p.b_type===kind:op==='levels'?k===(p.out_invert?'invert':p.out_posterize>1?'posterize':'gamma'):true);});
   if(!id)return null;
   const key=filterFields[id][1],value=id==='extract'?Math.max(0,'rgba'.indexOf(p.ch)):id==='invert'?1:Number(p[key]??(id==='threshold'?.5:1));
@@ -45,7 +49,11 @@ export function readSpline(asset,state){
   const body=upstream(output,'in'),line=upstream(body,'in');
   if(!['m.lathe','m.renderable'].includes(body?.op)||line?.op!=='m.line')return false;
   const paths=JSON.parse(line.params.spline);if(paths.length!==1)return false;
-  const [closed,knots]=paths[0];state.points=knots.map(k=>k.slice(0,3));
+  const [closed,knots]=paths[0];
+  // The simplified profile editor has a limited coordinate range and a round cross-section.
+  if(line.params.plane&&line.params.plane!=='xy'||Object.keys(body.params||{}).some(k=>!['segments','thickness'].includes(k)))return false;
+  if(knots.length<2||knots.length>32||knots.some(k=>!['c','s','k','b'].includes(k[3])||k.slice(0,3).some(v=>!Number.isFinite(v)||Math.abs(v)>16)||k.slice(4).some(v=>!Number.isFinite(v)||Math.abs(v)>64)))return false;
+  state.points=knots.map(k=>k.slice(0,3));
   state.handles=knots.map(k=>({type:k[3],i:['b','k'].includes(k[3])?k.slice(4,7):[0,0,0],o:['b','k'].includes(k[3])?k.slice(7,10):[0,0,0]}));state.closed=!!closed;
   state.form=body.op==='m.lathe'?'lathe':'spline';state.segments=Math.max(6,Math.min(96,Math.round(body.params?.segments||line.params.steps||32)));
   if(Number.isFinite(body.params?.thickness))state.radius=Math.max(.03,Math.min(2,body.params.thickness/2));return true;

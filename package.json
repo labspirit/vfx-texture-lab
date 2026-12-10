@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "scripts": {
     "build": "node build.mjs && node studio/build.mjs",
-    "test": "node verify.mjs && node studio/check.mjs && node studio/parity-check.mjs && node studio/workspace-check.mjs",
-    "test:browser": "node studio/editor-check.mjs && node studio/browser-check.mjs"
+    "test": "node verify.mjs && node studio/check.mjs && node studio/parity-check.mjs && node studio/workspace-check.mjs && node studio/authoring-check.mjs",
+    "test:browser": "node studio/editor-check.mjs && node studio/browser-check.mjs && node studio/authoring-browser.mjs"
   },
   "dependencies": {
     "cannon-es": "0.20.0",

@@ -1,4 +1,4 @@
-function distances(alpha,w,h,foreground){
+export function distances(alpha,w,h,foreground){
   const d=new Float32Array(w*h);
   for(let i=0;i<d.length;i++)d[i]=(alpha[i*4+3]>=(alpha instanceof Uint16Array?32768:128))===foreground?0:w+h;
   function relax(i,x,y,step){

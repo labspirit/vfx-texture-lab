@@ -1,3 +1,10 @@
+import {multiOps,multiSettings,multiControls} from './multi-texture.mjs';
+import {mapControls,mapFilters} from './map-filters.mjs';
+import {readRecipe,embedRecipe,recipeFor,importRecipe,mergeRecipe} from './png-recipe.mjs';
+import {previewAsset} from './variations.mjs';
+import {editLayers} from './layer-stack.mjs';
+import {insertMeshNode} from './network-edit.mjs';
+import {meshOps} from './mesh-ops.mjs';
 import {frameMotion} from './frame-motion.mjs';
 import {writePackage} from './engine-folder.mjs';
 import {editorUI} from './editor-ui.mjs';
@@ -77,7 +84,7 @@ function historyMove(from,to){
   if(from.length){to.push(current);applyProject(JSON.parse(from.pop()));queueDraft();}historyButton();
 }
 const labels={volume:'볼륨 시뮬레이션',texture:'텍스처 그래프',mesh:'메시 제작',fracture:'파괴 시뮬레이션',surface:'재질 미리보기',particle:'파티클 미리보기'};
-const ops=['링','플레어','노이즈','슬래시','광선','나선','흐름 난류','더하기','곱하기','빼기','디졸브',...Object.values(generators),...Object.values(blends),...Object.values(filters)];
+const ops=['링','플레어','노이즈','슬래시','광선','나선','흐름 난류','더하기','곱하기','빼기','디졸브',...Object.values(generators),...Object.values(blends),...Object.values(multiOps).map(spec=>spec.label),...Object.values(filters)];
 const options=(el,entries)=>el.replaceChildren(...entries.map(([v,name])=>new Option(name,v)));
 const fileFormats={volume:['png','sheet','six','motion'],texture:['png','normal','sourcePng','png16','flow','pbr','sheet','unity','unreal','tga','dds','exr'],mesh:['obj','glb','fbx','lod'],fracture:['glb','fbx','vat','obj'],surface:['png','sheet'],particle:['png','sheet','unity','unreal','settings']};
 const formatNames={normal:'노멀맵 PNG',sourcePng:'입력 이미지 · RGBA 재패킹 PNG',png16:'PNG · 16비트 RGBA',lod:'LOD 0–2 · GLB ZIP',flow:'플로맵 PNG',six:'6방향 조명맵 ZIP',motion:'모션 벡터 시트 ZIP',pbr:'PBR 맵 세트 (ZIP)',unity:'Unity 파티클 프리팹 패키지 (ZIP)',unreal:'Unreal SubUV 재질 패키지 (ZIP)',sheet:'플립북 PNG + JSON (ZIP)',vat:'정점 애니메이션 VAT (ZIP)',settings:'방출기 설정 JSON'};
@@ -160,6 +167,7 @@ function replaceMesh(breakIt=false){
   catch(err){source.dispose();throw err;}
   if(breakIt)source.dispose();
   parts.forEach(p=>p.geometry.dispose());meshGroup.clear();
+  solid.vertexColors=next.some(p=>p.geometry.hasAttribute('color'));solid.transparent=solid.vertexColors;solid.needsUpdate=true;
   parts=next;if(breakIt)bake(parts,s.seconds,s.seed,s.advanced.physics);activeShape=breakIt?'fracture':'mesh';
   parts.forEach((p,i)=>{
     p.animated=breakIt;p.geometry.computeBoundingBox();
@@ -286,7 +294,7 @@ function nodeRows(){
   $('nodes').replaceChildren(...s.nodes.map((node,i)=>{
     const row=element('div',{className:'node'}),head=element('div',{className:'line'}),op=element('select');
     options(op,operations.map((x,k)=>[x,ops[k]]).filter(([id])=>i||!compositeOps.has(id)));op.value=node.op;
-    op.onchange=()=>{node.op=op.value;nodeRows();dirty=true;};
+    op.onchange=()=>{record();node.op=op.value;delete node.mapSettings;delete node.inputs;delete node.multiSettings;if(Object.hasOwn(multiOps,node.op))node.inputs={[multiOps[node.op].ports[0]]:Math.max(0,i-1)};if(Object.hasOwn(mapFilters,node.op))node.value=mapFilters[node.op].value;nodeRows();dirty=true;queueDraft();};
     head.append(element('strong',{textContent:String(i+1)}),op);row.append(head);
     const param=element('select',{title:'키프레임 매개변수'});
     const fields=Object.hasOwn(coordinateFilters,node.op)?['value','angle','offsetX','offsetY']:Object.hasOwn(filters,node.op)?(node.op==='motionBlur'||node.op==='rgbSplit'?['value','angle']:['value']):compositeOps.has(node.op)?['value','opacity','gain','bias']:Object.keys(nodeControls).filter(k=>{
@@ -298,8 +306,18 @@ function nodeRows(){
     const track=field==='value'?node:((node.tracks??={})[field]??={value:fallback,keys:[]});
     const number=element('input',{type:'number',min,max,step:.05,value:track.value,title:'매개변수 값'});
     number.onchange=()=>{track.value=Math.min(max,Math.max(min,Number(number.value)||0));number.value=track.value;dirty=true;};
-    param.onchange=()=>{selectedFields.set(node,param.value);nodeRows();};row.append(param,number);
-    if(compositeOps.has(node.op)){
+    param.onchange=()=>{selectedFields.set(node,param.value);nodeRows();};if(node.op!=='equalize'&&!Object.hasOwn(multiOps,node.op))row.append(param,number);
+    if(Object.hasOwn(mapFilters,node.op))mapControls(row,node,settings=>{record();node.mapSettings=settings;dirty=true;queueDraft();});
+    if(Object.hasOwn(multiOps,node.op)){
+      for(const port of multiOps[node.op].ports){
+        const label=element('label',{textContent:port.toUpperCase()+' 입력'}),input=element('select');input.dataset.texturePort=port;
+        options(input,[['','연결 없음'],...s.nodes.slice(0,i).map((n,j)=>[j,(j+1)+' '+ops[operations.indexOf(n.op)]])]);
+        input.value=node.inputs?.[port]??'';
+        input.onchange=()=>{record();node.inputs??={};if(input.value==='')delete node.inputs[port];else node.inputs[port]=Number(input.value);nodeRows();dirty=true;queueDraft();};
+        label.append(input);row.append(label);
+      }
+      multiControls(row,node,settings=>{record();node.multiSettings=multiSettings(node.op,settings);dirty=true;queueDraft();});
+    }else if(compositeOps.has(node.op)){
       const links=element('div',{className:'line'});
       for(const key of (Object.hasOwn(filters,node.op)?['a']:['a','b'])){
         const sel=element('select');options(sel,s.nodes.slice(0,i).map((n,j)=>[j,(j+1)+' '+ops[operations.indexOf(n.op)]]));sel.value=node[key];
@@ -309,9 +327,9 @@ function nodeRows(){
     }
     const key=element('button',{textContent:'키 추가 ('+track.keys.length+')',title:'현재 시간에 입력한 값을 기록합니다'});
     key.onclick=()=>{const t=Number(time.toFixed(3));if(track.keys.length>=128&&!track.keys.some(k=>k[0]===t))return tell('트랙당 최대 128개 키입니다.');track.keys=track.keys.filter(k=>k[0]!==t);track.keys.push([t,track.value]);track.keys.sort((a,b)=>a[0]-b[0]);nodeRows();dirty=true;};
-    row.append(key);if(track.keys.length)row.append(editKeys(document,track,rebuild=>{if(rebuild)nodeRows();dirty=true;},t=>{time=t;$('time').value=t;setPlay(false);dirty=true;}));
+    if(node.op!=='equalize'&&!Object.hasOwn(multiOps,node.op))row.append(key);if(track.keys.length)row.append(editKeys(document,track,rebuild=>{if(rebuild)nodeRows();dirty=true;},t=>{time=t;$('time').value=t;setPlay(false);dirty=true;}));
     if(track.keys.length){const clear=element('button',{textContent:'키 지우기',title:track.keys.map(k=>k.join(' → ')).join(', ')});clear.onclick=()=>{track.keys=[];nodeRows();dirty=true;};row.append(clear);}
-    if(s.nodes.length>1){const del=element('button',{textContent:'삭제'});del.onclick=()=>{if(!i&&compositeOps.has(s.nodes[1].op))return tell('다음 노드를 생성기로 바꾼 뒤 삭제하세요.');const fallback=i?Math.min(i-1,node.a):0;s.nodes.splice(i,1);for(const n of s.nodes){for(const port of ['a','b'])n[port]=n[port]===i?fallback:n[port]>i?n[port]-1:n[port];}nodeRows();dirty=true;statusStats();queueDraft();};row.append(del);}
+    if(s.nodes.length>1){const del=element('button',{textContent:'삭제'});del.onclick=()=>{if(!i&&compositeOps.has(s.nodes[1].op))return tell('다음 노드를 생성기로 바꾼 뒤 삭제하세요.');const fallback=i?Math.min(i-1,node.a):0;s.nodes.splice(i,1);for(const n of s.nodes){if(n.inputs)for(const [port,v] of Object.entries(n.inputs)){if(v===i)delete n.inputs[port];else if(v>i)n.inputs[port]=v-1;}for(const port of ['a','b'])n[port]=n[port]===i?fallback:n[port]>i?n[port]-1:n[port];}nodeRows();dirty=true;statusStats();queueDraft();};row.append(del);}
     return row;
   }));if(mode==='texture')timeline();
 }
@@ -321,9 +339,13 @@ function timeline(){
 }
 let networkSelection='';
 function changeNetwork(edit){
-  const old=s.meshNetwork.graph;try{
-    const next=structuredClone(old);edit(next);record();s.meshNetwork.graph=next;bakeNetwork(s);replaceMesh();meshDock();queueDraft();statusStats();
-  }catch(e){s.meshNetwork.graph=old;tell(e.message);meshDock();}
+  const graph=structuredClone(s.meshNetwork.graph),previousSelection=networkSelection;
+  try{
+    edit(graph);
+    const next={...s,meshNetwork:{...s.meshNetwork,graph}};
+    bakeNetwork(next);
+    record();Object.assign(s,{meshNetwork:next.meshNetwork,imported:next.imported,form:next.form});replaceMesh();meshDock();queueDraft();statusStats();
+  }catch(e){networkSelection=previousSelection;tell(e.message);meshDock();}
 }
 function meshDock(){
   $('networkFields').hidden=!s.meshNetwork;
@@ -340,7 +362,7 @@ function meshDock(){
 function dockControls(){
   if(mode==='texture'){
     options($('nodeKind'),operations.map((op,i)=>[op,ops[i]]));nodeRows();timeline();
-  }else if(['mesh','fracture'].includes(mode)){options($('nodeKind'),s.meshNetwork?[['m.gen','메시 생성'],['m.xform','이동·회전·크기'],['m.merge','메시 합치기'],['m.boolean','불리언']]:Object.entries(modifierNames));meshDock();}
+  }else if(['mesh','fracture'].includes(mode)){options($('nodeKind'),s.meshNetwork?Object.entries(meshOps).filter(([id])=>id!=='m.output').map(([id,spec])=>[id,spec.label]):Object.entries(modifierNames));meshDock();}
 }
 $('startNetwork').onclick=()=>{
   if(s.meshNetwork)return;
@@ -353,25 +375,14 @@ $('insertNode').onclick=()=>{
   const op=$('nodeKind').value;
   if(mode!=='texture'){
     if(s.meshNetwork){
-      changeNetwork(graph=>{
-        if(graph.nodes.length>=64)throw Error('메시 그래프는 64개 노드까지 지원합니다.');
-        const output=graph.nodes.find(n=>n.op==='m.output'),old=graph.links.find(l=>l.to===output.id),id=crypto.randomUUID();
-        const n={id,op,x:30+(graph.nodes.length%4)*138,y:30+Math.floor(graph.nodes.length/4)*70,params:{}};
-        if(op==='m.gen')n.gen='mesh.sphere';
-        else if(old){
-          const parent=old.from;graph.links.push({id:crypto.randomUUID(),from:parent,to:id,input:op==='m.xform'?'in':'a'});
-          if(op==='m.boolean'){if(graph.nodes.length>62)throw Error('빈 노드가 두 개 필요합니다.');const tool={id:crypto.randomUUID(),op:'m.gen',gen:'mesh.box',x:n.x,y:n.y+70,params:{width:.65,height:.65,depth:.65}};graph.nodes.push(tool);graph.links.push({id:crypto.randomUUID(),from:tool.id,to:id,input:'b'});}
-          old.from=id;
-        }
-        graph.nodes.push(n);networkSelection=id;
-      });return;
+      changeNetwork(graph=>{networkSelection=insertMeshNode(graph,op,networkSelection);});return;
     }
     if(s.modifiers.length>=12)return tell('최대 12개 변형 노드입니다.');
     record();s.modifiers.push({type:op,amount:.8,from:s.meshOutput??s.modifiers.length});s.meshOutput=null;modifierRows();replaceMesh();meshDock();
   }else{
     if(s.nodes.length>=32)return tell('최대 32개 노드입니다.');
     record();const terminal=s.nodes.at(-1).op==='output'&&op!=='output'?s.nodes.pop():null,input=terminal?terminal.a:s.nodes.length-1;
-    s.nodes.push({op,value:op==='threshold'?.5:Object.hasOwn(filters,op)?2:1,a:Math.max(0,input),b:0,keys:[]});
+    s.nodes.push({op,value:mapFilters[op]?.value??(op==='threshold'?.5:Object.hasOwn(filters,op)?2:1),a:Math.max(0,input),b:0,keys:[],...(Object.hasOwn(multiOps,op)?{inputs:{[multiOps[op].ports[0]]:Math.max(0,input)}}:{})});
     if(terminal){terminal.a=s.nodes.length-1;terminal.b=terminal.a;s.nodes.push(terminal);}nodeRows();timeline();
   }
   dirty=true;queueDraft();statusStats();
@@ -660,7 +671,7 @@ function frame(size,t){
 }
 function finalTexture(settings,w,h,t,finish,depth=8){
   const aa=settings.aa,ArrayType=depth===16?Uint16Array:Uint8ClampedArray,result=new ArrayType(w*h*4);
-  const global=settings.nodes.some(n=>Object.hasOwn(coordinateFilters,n.op));
+  const global=settings.nodes.some(n=>n.op==='distortRG'||Object.hasOwn(coordinateFilters,n.op));
   const frame=global?renderTexture(settings,w*aa,t,h*aa,0,h*aa,depth):null;
   // Render in horizontal bands to bound memory even for 4x sampling.
   for(let top=0;top<h;top+=8){
@@ -748,7 +759,9 @@ async function asset(){
   }
   const result=pixels(time),crop=mode==='texture'&&s.advanced.image.trim?cropAlpha(result,w,h,s.advanced.image.threshold):{data:result,w,h};
   if(format==='dds'){download(name+'.dds',encodeDDS(crop.data,crop.w,crop.h,s.advanced.image.dds,s.advanced.image.mips));return;}
-  download(name+'.'+format,format==='png'?pngBytes(crop.data,crop.w,crop.h):await encodeImage(crop.data,crop.w,format,crop.h));
+  let data=format==='png'?pngBytes(crop.data,crop.w,crop.h):await encodeImage(crop.data,crop.w,format,crop.h);
+  if(format==='png'&&chromeUI.embedRecipe())data=embedRecipe(data,recipeFor(projectData()));
+  download(name+'.'+format,data);
 }
 $('saveAsset').onclick=async()=>{if(busy)return;busy=true;setPlay(false);document.querySelector('main').inert=true;document.querySelector('header').inert=true;
   try{await asset();tell('내보내기 파일을 생성했습니다.');}catch(e){tell('출력 실패 · '+e.message);}
@@ -766,12 +779,29 @@ const syncSettings=settingsUI(document,(group,id,value)=>{
   if(group==='emit')setEmitter();if(group==='source')prepareImage(s).catch(e=>tell(e.message));
   statusStats();
 });
+const pngOrigin=Symbol('PNG 레시피');
 function addAssets(newItems){
   if(!newItems.length)return;
   if(assets.length+newItems.length>32){tell('프로젝트당 최대 32개 자산입니다.');return;}
-  record();active=assets.length;
-  assets.push(...newItems.map(a=>({...a,nativeRef:undefined})));s=assets[active].state;
+  let nextBase=nativeBase;const adopted=new Set(),incoming=[];
+  for(const item of newItems){
+    const origin=item[pngOrigin];
+    if(!origin){incoming.push({...item,nativeRef:undefined});continue;}
+    if(adopted.has(origin))continue;
+    const merged=mergeRecipe(nextBase,origin);nextBase=merged.base;adopted.add(origin);incoming.push(...merged.items);
+  }
+  record();active=assets.length;nativeBase=nextBase;
+  assets.push(...incoming);s=assets[active].state;
   chromeUI.reset();sync();openAssetView();assetList();queueDraft();
+}
+async function externalAssets(file,mesh,requireRecipe=false){
+  if(!mesh&&/\.png$/i.test(file.name)){
+    if(file.size>96e6)throw Error('PNG 파일이 너무 큽니다.');
+    const payload=await readRecipe(new Uint8Array(await file.arrayBuffer()));
+    if(payload)return importRecipe(payload).map(a=>({...a,[pngOrigin]:payload}));
+  }
+  if(requireRecipe)throw Error('이 PNG에는 maxVFX 레시피가 없습니다.');
+  return [await externalAsset(file,mesh)];
 }
 async function externalAsset(file,mesh){
   const a=makeAsset(file.name.replace(/\.[^.]+$/,''),mesh?'mesh:import':'image');
@@ -779,6 +809,7 @@ async function externalAsset(file,mesh){
   else{a.state.inputImage=await imageURI(file);await prepareImage(a.state);}
   return a;
 }
+function changeLayers(action,index,options){try{const nodes=editLayers(structuredClone(s.nodes),action,index,options);record();s.nodes=nodes;nodeRows();dirty=true;chromeUI.refresh();queueDraft();statusStats();}catch(err){tell(err.message);}}
 const opName=op=>ops[operations.indexOf(op)]||op;
 chromeUI=editorUI({
   get:()=>({items:assets,active,mode,name:projectName,state:s,
@@ -788,7 +819,7 @@ chromeUI=editorUI({
   mode:m=>{if(!assets.length)return;if(!['surface','particle'].includes(m))assets[active].view=m;switchMode(m);assetList();queueDraft();},
   fresh:id=>{record();applyProject({type:'ember-workspace',version:1,active:0,name:'Untitled',assets:templateAssets(id)});queueDraft();},
   sheet:cfg=>{sheetOptions=cfg;$(cfg.split?'splitFile':'packFiles').click();},exportBatch,read:readProject,load:data=>{record();applyProject(data);queueDraft();},merge:addAssets,add:a=>addAssets([a]),
-  layer:(op,blend)=>{if(s.nodes.length>30)return tell('레이어에는 빈 노드 두 개가 필요합니다.');record();const i=s.nodes.length;s.nodes.push({op,value:1,a:0,b:0,keys:[],nativeTarget:'layer:editor'},{op:blend,value:1,a:i-1,b:i,keys:[]});nodeRows();dirty=true;queueDraft();},
+  layer:(op,blend)=>changeLayers('add',0,{op,blend}),editLayer:changeLayers,
   stage:(stage,enabled)=>{
     if(enabled){if(s.nodes.length>(stage==='grade'?31:30))return tell('노드 개수 한도를 초과했습니다.');record();const last=s.nodes.length-1;
       if(stage==='grade')s.nodes.push({op:'gamma',value:1,a:last,b:last,keys:[],nativeTarget:stage});
@@ -802,6 +833,12 @@ chromeUI=editorUI({
     }
     nodeRows();dirty=true;queueDraft();
   },
+  newMeshGraph:()=>{
+    const a=makeAsset('Mesh Graph','mesh:import'),graph={nodes:[
+      {id:'shape',op:'m.rect',x:12,y:24,params:{}},{id:'body',op:'m.extrude',x:172,y:24,params:{}},{id:'out',op:'m.output',x:332,y:24,params:{}}
+    ],links:[{id:'section',from:'shape',to:'body',input:'in'},{id:'result',from:'body',to:'out',input:'in'}]};
+    a.state.meshNetwork={graph,meshes:{}};bakeNetwork(a.state);networkSelection='body';addAssets([a]);
+  },
   graph:()=>{const a=assets[active];if(a&&!a.graphView){addAssets([{...structuredClone(a),graphView:true,name:a.name+'_Graph'}]);}},
   history:()=>past.map((v,i)=>{const p=JSON.parse(v);return [i,(i+1)+' · '+(p.name||'Untitled')+' · '+(p.assets?.[p.active]?.name||'빈 프로젝트')];}).reverse(),
   rewind:index=>{if(!past[index])return;const selected=past[index];future.push(JSON.stringify(projectData()),...past.slice(index+1).reverse());past.splice(index);applyProject(JSON.parse(selected));historyButton();queueDraft();},
@@ -811,15 +848,21 @@ chromeUI=editorUI({
     record();projectName=(handle?handle.name.replace(/\.mvfx$/i,''):name).slice(0,120);assetList();queueDraft();await saveProjectFile(handle);
   },
   replaceState:state=>{const valid=readState(state);record();s=assets[active].state=valid;sync();assetList();queueDraft();},
+  importPng:async file=>{const items=await externalAssets(file,false,true);if(items.length+assets.length>32)throw Error('프로젝트당 최대 32개 에셋입니다.');addAssets(items);},
+  saveRecipe:async()=>{const a=assets[active];if(!a)throw Error('에셋을 선택하세요.');await prepareImage(a.state);
+    const c=document.createElement('canvas');const ratio=(a.state.outputHeight||a.state.size)/a.state.size;c.width=Math.max(1,Math.round(256/Math.max(1,ratio)));c.height=Math.max(1,Math.round(256*Math.min(1,ratio)));
+    if(a.view==='volume'){const volume=createVolume(a.state.advanced.volume,a.state.seed),frame=projectVolume(volume.at(.5),a.state.advanced.volume.angle,a.state.color,false,a.state.advanced.volume.light,256,a.state.advanced.volume.shading);c.height=c.width=256;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(frame.out),256,256),0,0);}
+    else previewAsset(c,a);
+    const data=new Uint8Array(await (await png(c)).arrayBuffer());download(a.name+'.png',embedRecipe(data,recipeFor(projectData())));},
   paste:a=>addAssets([{...assetMeta(a),name:String(a.name||'자산')+' 사본',state:readState(a.state)}]),
   drop:async files=>{
     if(files.length===1&&/\.(mvfx|json)$/i.test(files[0].name)){await loadProjectFile(files[0],null);return;}
     if(files.length+assets.length>32)throw Error('프로젝트당 최대 32개 자산입니다.');
-    const imported=[];for(const f of files){const mesh=/\.(obj|glb|gltf|stl|fbx)$/i.test(f.name);if(!mesh&&!/\.(png|tga|jpe?g|webp)$/i.test(f.name))throw Error('지원하지 않는 파일 · '+f.name);imported.push(await externalAsset(f,mesh));}addAssets(imported);
+    const imported=[];for(const f of files){const mesh=/\.(obj|glb|gltf|stl|fbx)$/i.test(f.name);if(!mesh&&!/\.(png|tga|jpe?g|webp)$/i.test(f.name))throw Error('지원하지 않는 파일 · '+f.name);imported.push(...await externalAssets(f,mesh));}addAssets(imported);
   },
   redraw:()=>{dirty=true;},fileAsset:mesh=>{const f=$('libraryFile');f.accept=mesh?$('meshFile').accept:$('sourceImage').accept;f.onchange=async()=>{
     const file=f.files[0];f.value='';if(!file)return;
-    try{addAssets([await externalAsset(file,mesh)]);
+    try{addAssets(await externalAssets(file,mesh));
     }catch(err){tell(err.message);}
   };f.click();},record,tell,edited:()=>{dirty=true;nodeRows();queueDraft();},painting:()=>painting
 });

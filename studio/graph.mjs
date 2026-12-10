@@ -1,26 +1,30 @@
 import {filters} from './filters.mjs';
 import {compositeOps} from './texture.mjs';
+import {multiOps} from './multi-texture.mjs';
+export const texturePorts=n=>multiOps[n.op]?.ports||(compositeOps.has(n.op)?Object.hasOwn(filters,n.op)?['a']:['a','b']:[]);
 export function connect(nodes,source,target,port){
-  if(!['a','b'].includes(port)||!nodes[target]||!nodes[source]||!compositeOps.has(nodes[target].op)||source===target)throw Error('서로 다른 노드의 출력과 연산 입력을 선택하세요.');
+  if(!nodes[source]||!nodes[target]||!texturePorts(nodes[target]).includes(port)||source===target)throw Error('서로 다른 노드의 출력과 연산 입력을 선택하세요.');
   if(source===nodes.length-1)throw Error('최종 출력은 다른 노드의 입력이 될 수 없습니다.');
-  const refs=nodes.map(n=>[n.a,n.b]);refs[target][port==='a'?0:1]=source;
+  const refs=nodes.map(n=>Object.hasOwn(multiOps,n.op)?{...n.inputs}:Object.fromEntries(texturePorts(n).map(k=>[k,n[k]])));
+  refs[target][port]=source;
   const order=[],done=new Set(),visiting=new Set();
   function visit(i){
     if(visiting.has(i))throw Error('이 연결은 순환을 만듭니다.');
-    if(done.has(i))return;visiting.add(i);if(compositeOps.has(nodes[i].op))refs[i].slice(0,Object.hasOwn(filters,nodes[i].op)?1:2).forEach(visit);
+    if(done.has(i))return;visiting.add(i);Object.values(refs[i]).forEach(visit);
     visiting.delete(i);done.add(i);order.push(i);
   }
   nodes.forEach((_,i)=>visit(i));const next=order.map(i=>nodes[i]);
-  for(let j=0;j<order.length;j++){
-    const i=order[j];if(compositeOps.has(next[j].op)){next[j].a=order.indexOf(refs[i][0]);next[j].b=Object.hasOwn(filters,next[j].op)?next[j].a:order.indexOf(refs[i][1]);}
-    else next[j].a=next[j].b=0;
+  for(const i of order){
+    const n=nodes[i],links=Object.fromEntries(Object.entries(refs[i]).map(([k,v])=>[k,order.indexOf(v)]));
+    if(Object.hasOwn(multiOps,n.op))n.inputs=links;
+    else{n.a=links.a??0;n.b=links.b??n.a;}
   }
   nodes.splice(0,nodes.length,...next);
 }
-export function drawGraph(root,nodes,names,onConnect,onMove,focus,ports=n=>compositeOps.has(n.op)?Object.hasOwn(filters,n.op)?['a']:['a','b']:[]){
+export function drawGraph(root,nodes,names,onConnect,onMove,focus,ports=texturePorts){
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
   const coords=nodes.map((n,i)=>n.xy||[12+(i%3)*128,20+Math.floor(i/3)*76]);
-  const width=Math.max(405,...coords.map(p=>p[0]+125)),height=Math.max(136,...coords.map(p=>p[1]+76));
+  const width=Math.max(405,...coords.map(p=>p[0]+125)),height=Math.max(136,...coords.map((p,i)=>p[1]+Math.max(76,ports(nodes[i]).length*20+18)));
   svg.setAttribute('width',width);svg.setAttribute('height',height);root.replaceChildren(svg);
   function add(parent,name,attrs){const el=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);parent.append(el);return el;}
   let selected=-1,scale=Number(root.dataset.scale)||1;
@@ -29,12 +33,12 @@ export function drawGraph(root,nodes,names,onConnect,onMove,focus,ports=n=>compo
   let pan;svg.onpointerdown=e=>{if(e.target!==svg)return;pan=[e.clientX,e.clientY,root.scrollLeft,root.scrollTop];svg.setPointerCapture(e.pointerId);};
   svg.onpointermove=e=>{if(pan){root.scrollLeft=pan[2]+pan[0]-e.clientX;root.scrollTop=pan[3]+pan[1]-e.clientY;}};
   svg.onpointerup=svg.onpointercancel=()=>{pan=null;};
-  nodes.forEach((n,i)=>{for(const [k,port] of ports(n).entries()){const ref=n[port];if(!coords[ref])continue;
+  nodes.forEach((n,i)=>{for(const [k,port] of ports(n).entries()){const ref=Object.hasOwn(multiOps,n.op)?n.inputs?.[port]:n[port];if(!coords[ref])continue;
     const [sx,sy]=coords[ref],[x,y]=coords[i];add(svg,'path',{d:'M '+(sx+104)+' '+(sy+20)+' C '+(sx+138)+' '+(sy+20)+' '+(x-34)+' '+(y+12+20*k)+' '+x+' '+(y+12+20*k),fill:'none',stroke:'#909090','stroke-width':2});
   }});
   nodes.forEach((n,i)=>{
     const [x,y]=coords[i],g=add(svg,'g',{transform:'translate('+x+' '+y+')'});
-    const body=add(g,'rect',{width:104,height:44,rx:5,fill:'#23272e',stroke:'#414853'});
+    const body=add(g,'rect',{width:104,height:Math.max(44,ports(n).length*20+4),rx:5,fill:'#23272e',stroke:'#414853'});
     const tint=n.op==='output'||n.op==='m.output'?'#ff8a2a':n.op.startsWith('m.')?'#b58cff':compositeOps.has(n.op)?'#86b99d':'#4fb3ff';
     add(g,'rect',{x:1,y:1,width:102,height:3,rx:2,fill:tint,'pointer-events':'none'});
     const detail=add(g,'text',{x:12,y:36,fill:'#8a919d','font-size':9,'pointer-events':'none'});detail.textContent=n.op;

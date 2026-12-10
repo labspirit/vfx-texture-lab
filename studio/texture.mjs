@@ -1,3 +1,5 @@
+import {multiOps,multiImage} from './multi-texture.mjs';
+import {mapFilters,renderMap} from './map-filters.mjs';
 import {trailFields} from './trail.mjs';
 import {coordinateFilters,resample} from './resample.mjs';
 import {evaluate as valueAt,colorAt} from './curves.mjs';
@@ -7,8 +9,8 @@ import { EXRExporter } from 'three/addons/exporters/EXRExporter.js';
 
 import {generators,blends,pattern,blend} from './patterns.mjs';
 import {filters,filterImage,radius as filterRadius} from './filters.mjs';
-export const compositeOps=new Set(['add','multiply','subtract','dissolve',...Object.keys(blends),...Object.keys(filters)]);
-export const operations=['ring','flare','noise','slash','rays','spiral','advection','add','multiply','subtract','dissolve',...Object.keys(generators),...Object.keys(blends),...Object.keys(filters)];
+export const compositeOps=new Set(['add','multiply','subtract','dissolve',...Object.keys(blends),...Object.keys(multiOps),...Object.keys(filters)]);
+export const operations=['ring','flare','noise','slash','rays','spiral','advection','add','multiply','subtract','dissolve',...Object.keys(generators),...Object.keys(blends),...Object.keys(multiOps),...Object.keys(filters)];
 export const controls={value:['계수',0,64,1],scale:['크기',.05,8,1],angle:['회전',-360,360,0],offsetX:['X 이동',-2,2,0],offsetY:['Y 이동',-2,2,0],opacity:['불투명도',0,1,1]};
 export const recipes={
   'Storm':[['lightning',5],['fbm',4],['multiply',1,0,1]],
@@ -35,29 +37,51 @@ function advect(x,y,t,frequency,octaves,flow,warp,seed){
   return Math.min(1,Math.max(0,.5+(.5-sum/total)*1.6+.28*Math.cos(18*sum/total+warp*bendX*4)));
 }
 export function renderTexture(s,size,t,height=size,start=0,rows=height,depth=8){
-  if(s.nodes.some(n=>n.tint||n.tintTrack||Object.hasOwn(filters,n.op)))return renderFiltered(s,size,t,height,start,rows,depth);
+  if(s.nodes.some(n=>Object.hasOwn(multiOps,n.op)||n.op==='distortRG'||n.op==='alphaMask'||n.nativeTarget?.startsWith('blend:')||n.tint||n.tintTrack||Object.hasOwn(filters,n.op)))return renderFiltered(s,size,t,height,start,rows,depth);
   return renderBase(s,size,t,height,start,rows,depth);
 }
 function renderFiltered(s,w,t,h,start,rows,depth){
   const max=depth===16?65535:255,Type=depth===16?Uint16Array:Uint8ClampedArray,result=new Type(w*rows*4);
   const values=s.nodes.map(n=>valueAt(n,t)),halo=s.nodes.reduce((v,n,i)=>v+filterRadius(n.op,values[i]),0);
-  const global=s.nodes.some(n=>Object.hasOwn(coordinateFilters,n.op)),step=global?h:64;
+  const global=s.nodes.some(n=>n.op==='maskedBlend'&&Number(n.multiSettings?.mode)===17||Object.hasOwn(mapFilters,n.op)||n.op==='distortRG'||Object.hasOwn(coordinateFilters,n.op)),step=global?h:64;
   if(global&&w*h>16777216)throw Error('좌표 필터의 중간 이미지는 최대 4096² 픽셀입니다. 슈퍼샘플링을 줄이세요.');
   for(let top=start;top<start+rows;top+=step){
     const count=Math.min(step,start+rows-top),y=global?0:Math.max(0,top-halo),total=global?h:Math.min(h,top+count+halo)-y,buffers=[];
-    const lastUse=new Map();for(const [i,n] of s.nodes.entries())if(compositeOps.has(n.op)){lastUse.set(n.a,i);if(!Object.hasOwn(filters,n.op))lastUse.set(n.b,i);}
+    const lastUse=new Map();for(const [i,n] of s.nodes.entries())if(Object.hasOwn(multiOps,n.op)){for(const k of Object.values(n.inputs||{}))lastUse.set(k,i);}else if(compositeOps.has(n.op)){lastUse.set(n.a,i);if(!Object.hasOwn(filters,n.op))lastUse.set(n.b,i);}
     for(const [i,n] of s.nodes.entries()){
+      if(Object.hasOwn(multiOps,n.op)){
+        const inputs=Object.fromEntries(Object.entries(n.inputs||{}).map(([k,v])=>[k,buffers[v]]));
+        buffers.push(multiImage(n.op,inputs,w*total*4,w,max,n.multiSettings));
+        for(const v of Object.values(n.inputs||{}))if(lastUse.get(v)===i)buffers[v]=null;
+        continue;
+      }
       const a=buffers[n.a],b=buffers[n.b],v=values[i];
       if(lastUse.get(n.a)===i)buffers[n.a]=null;if(lastUse.get(n.b)===i)buffers[n.b]=null;
+      if(n.layerDisabled){buffers.push(a||new Type(w*total*4));continue;}
       if(Object.hasOwn(coordinateFilters,n.op)){
         const p=Object.fromEntries(['angle','offsetX','offsetY'].map(k=>[k,n.tracks?.[k]?valueAt(n.tracks[k],t):0]));
         buffers.push(resample(n.op,a,w,total,v,p));continue;
       }
+      if(Object.hasOwn(mapFilters,n.op)){buffers.push(renderMap(n.op,a,w,total,v,max,n.mapSettings));continue;}
       if(Object.hasOwn(filters,n.op)){buffers.push(filterImage(n.op,a,w,total,v,max,n.tracks?.angle?valueAt(n.tracks.angle,t):0));continue;}
       if(!compositeOps.has(n.op)){buffers.push(renderBase({...s,color:n.tint||colorAt(s,t),colorTrack:n.tintTrack||null,imagePixels:s.imagePixels,nodes:[n]},w,t,h,y,total,depth));continue;}
       const out=new Type(a.length),opacity=n.tracks?.opacity?valueAt(n.tracks.opacity,t):1;
+      if(n.op==='alphaMask'||n.op==='distortRG'){
+        const weight=Math.max(0,Math.min(1,v)),amount=n.distort??.05;
+        for(let k=0;k<a.length;k+=4){
+          let j=k;
+          if(n.op==='distortRG'){
+            const u=Math.round(k/4%w+(2*b[k]/max-1)*w*amount),row=Math.round(Math.floor(k/4/w)+(2*b[k+1]/max-1)*total*amount);
+            j=4*(Math.max(0,Math.min(total-1,row))*w+Math.max(0,Math.min(w-1,u)));
+          }
+          for(let c=0;c<4;c++){
+            const target=n.op==='alphaMask'&&c===3?a[k+3]*b[k+3]/max:a[j+c];out[k+c]=(a[k+c]+(target-a[k+c])*weight)*opacity;
+          }
+        }
+        buffers.push(out);continue;
+      }
       for(let k=0;k<a.length;k++){const x=a[k]/max,z=b[k]/max;
-        const value=n.op==='add'?x+v*z:n.op==='multiply'?x*z*v:n.op==='subtract'?x-v*z:n.op==='dissolve'?(b[k-k%4+3]/max>=v?x:0):blend(n.op,x,z,v);
+        const value=n.nativeTarget?.startsWith('blend:')?x+Math.max(0,Math.min(1,v))*((n.op==='add'?Math.min(1,x+z):n.op==='multiply'?x*z:n.op==='subtract'?Math.max(0,x-z):blend(n.op,x,z,1))-x):n.op==='add'?x+v*z:n.op==='multiply'?x*z*v:n.op==='subtract'?x-v*z:n.op==='dissolve'?(b[k-k%4+3]/max>=v?x:0):blend(n.op,x,z,v);
         out[k]=Math.round(max*Math.max(0,Math.min(1,value*opacity)));}
       buffers.push(out);
     }

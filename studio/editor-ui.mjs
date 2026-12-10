@@ -1,3 +1,6 @@
+import {gallery} from './recipe-gallery.mjs';
+import {layerStack,drawLayers} from './layer-stack.mjs';
+import {blendModes} from './native-fields.mjs';
 import {chooseFolder,forgetFolder,linkedFolder} from './engine-folder.mjs';
 import {variation,previewAsset} from './variations.mjs';
 import {trailFields} from './trail.mjs';
@@ -34,11 +37,13 @@ export function editorUI(api){
   function layerMenu(){
     modal('레이어 추가');const src=el('select'),blend=el('select');
     for(const [label,id] of api.sources())src.add(new Option(label,id));
-    for(const id of ['add','multiply','screen','max','subtract'])blend.add(new Option(api.opName(id),id));
+    for(const id of blendModes)blend.add(new Option(api.opName(id),id));
     body.append(row('생성기',src),row('합성',blend));foot.prepend(button('추가',()=>{api.layer(src.value,blend.value);close();refresh();}));
   }
+  function openGallery(){modal('PNG 레시피 갤러리','galleryDialog');gallery(body,async f=>{await api.importPng(f);close();},api.saveRecipe,report);}
   function addMenu(mesh){
-    modal(mesh?'메시 추가':'텍스처 추가');const query=el('input',{className:'dialogField',type:'search',placeholder:'생성기 검색'}),list=el('div',{className:'dialogList'});body.append(query,list);
+    modal(mesh?'메시 추가':'텍스처 추가');const query=el('input',{className:'dialogField',type:'search',placeholder:'생성기 검색'}),list=el('div',{className:'dialogList'});body.append(button('📁 갤러리',openGallery),query,list);
+    if(mesh)query.before(button('새 메시 노드 그래프',()=>{api.newMeshGraph();close();}));
     const choices=mesh?Array.from(by('form').options).filter(o=>o.value!=='import').map(o=>[o.text,'mesh:'+o.value]):api.sources();
     function refresh(){list.replaceChildren();for(const [label,id] of choices.filter(([n,k])=>(n+' '+k).toLowerCase().includes(query.value.toLowerCase())))list.append(button(label,()=>{api.add(makeAsset(label,id));close();}));}
     query.oninput=refresh;refresh();query.focus();
@@ -62,7 +67,7 @@ export function editorUI(api){
   function seek(t){const slider=by('time');slider.value=Math.max(0,Math.min(1,t));slider.oninput();slider.onchange();syncFrame(Number(slider.value));}
   function refresh(){
     const {state,items,active,mode}=api.get(),a=items[active],tex=mode==='texture';
-    const trail=tex&&state.nodes[0].op==='trail',graph=graphVisible||a?.graphView||state.nodes.length>1&&!state.nodes.some(n=>['grade','dissolve','layer:editor'].includes(n.nativeTarget));
+    const trail=tex&&state.nodes[0].op==='trail',stack=layerStack(state.nodes),graph=graphVisible||a?.graphView||!stack;
     by('dock').hidden=tex?!graph:!['mesh','fracture'].includes(mode);
     by('trackDock').hidden=!tex||!tracksVisible;by('animation').classList.toggle('expanded',tex&&tracksVisible);
     for(const id of ['tileButtons','channelButtons','abView','particlesView'])by(id).hidden=!tex;
@@ -82,14 +87,14 @@ export function editorUI(api){
     for(const id of ['wrapView','handleView','edgeStatus'])by(id).hidden=!tex;
     by('inspectCodec').parentElement.hidden=by('inspectMip').parentElement.hidden=!tex;
     const layers=by('layerBox');layers.replaceChildren();layers.hidden=!tex;
-    if(tex){const head=el('div',{className:'assetHead'});head.append(el('b',{textContent:graph?'노드 '+state.nodes.length:'레이어 '+state.nodes.length}),el('small'),button(graph?'+ 노드':'+ 레이어',()=>{if(graph){by('addNode').click();refresh();}else layerMenu();}));layers.append(head);
+    if(tex){const head=el('div',{className:'assetHead'});head.append(el('b',{textContent:graph?'노드 '+state.nodes.length:'레이어 '+(1+(stack?.pairs.length||0))}),el('small'),button(graph?'+ 노드':'+ 레이어',()=>{if(graph){by('addNode').click();refresh();}else layerMenu();}));layers.append(head);
       if(!graph){
         for(const [stageName,label] of [['dissolve','디졸브'],['grade','최종 보정']]){
           const check=el('input',{type:'checkbox',checked:state.nodes.some(n=>n.nativeTarget===stageName)}),line=el('label',{className:'layerToggle'});check.onchange=()=>{api.stage(stageName,check.checked);refresh();};
           line.append(check,label+(check.checked?' 켜짐':' 꺼짐'));layers.append(line);
         }
       }
-      const selected=button((graph?'◆  ':'☑  베이스 · ')+api.opName(state.nodes[0].op),()=>by(trail?'bladeFields':'nodes').scrollIntoView({block:'nearest'}));selected.className='layerRow';layers.append(selected);}
+      const selected=button((graph?'◆  ':'☑  베이스 · ')+api.opName(state.nodes[0].op),()=>by(trail?'bladeFields':'nodes').scrollIntoView({block:'nearest'}));selected.className='layerRow';layers.append(selected);if(!graph)drawLayers(layers,stack,blendModes,api.opName,api.editLayer,i=>{const editor=by('nodes').children[i];editor?.scrollIntoView({block:'center'});editor?.querySelector('select')?.focus();});}
     const summary=by('keySummary');summary.replaceChildren();if(tex&&!tracksVisible){
       const tracks=[];for(const [i,n] of state.nodes.entries()){if(n.keys?.length)tracks.push([i+'/value',api.opName(n.op),n]);for(const [k,v] of Object.entries(n.tracks||{}))if(v.keys?.length)tracks.push([i+'/'+k,controls[k][0],v]);}
       for(const [id,name,track] of tracks){const lane=el('div',{className:'summaryLane'}),marks=el('div');lane.append(el('small',{textContent:name}),marks);for(const [t] of track.keys){const b=button('◆',()=>{seek(t);tracksVisible=true;refresh();change('trackTarget',id);});b.style.left=100*t+'%';marks.append(b);}summary.append(lane);}
@@ -160,7 +165,7 @@ export function editorUI(api){
     try{const items=await localDoc('recent')||[];if(ticket!==token)return;list.replaceChildren(...items.map(p=>button(p.name,()=>{api.load(p.project);close();})));if(!items.length)list.append(el('small',{textContent:'아직 없습니다 — 저장하거나 연 프로젝트가 여기에 쌓입니다'}));}catch(err){list.textContent=err.message;}
   }
   by('home').onclick=home;by('emptyProject').onclick=()=>api.fresh('blank');
-  by('prefs').onclick=()=>{modal('설정');body.append(checkPref());const q=by('quality').cloneNode(true);q.removeAttribute('id');q.value=by('quality').value;q.onchange=()=>{change('quality',q.value);setPref('quality',q.value);};body.append(row('미리보기 품질',q));};
+  by('prefs').onclick=()=>{modal('설정');body.append(checkPref());const meta=el('input',{type:'checkbox',checked:pref('embedRecipe',true)});meta.onchange=()=>setPref('embedRecipe',meta.checked);body.append(row('PNG에 편집 레시피 포함',meta));const q=by('quality').cloneNode(true);q.removeAttribute('id');q.value=by('quality').value;q.onchange=()=>{change('quality',q.value);setPref('quality',q.value);};body.append(row('미리보기 품질',q));};
   by('keys').onclick=()=>{modal('단축키');for(const [k,v] of [['Ctrl+N / O','새로 만들기 / 열기'],['Ctrl+S / Ctrl+Shift+S','저장 / 다른 이름으로 저장'],['Ctrl+Z / Y / H','실행 취소 / 다시 실행 / 기록'],['Space / ← / →','재생 · 정지 / 이전 · 다음 프레임'],['F1 / Esc','단축키 / 닫기']])body.append(row(el('strong',{textContent:v}),el('kbd',{textContent:k})));};
   by('guide').onclick=()=>{modal('제너레이터 · 노드 레퍼런스');const q=el('input',{className:'dialogField',placeholder:'노드 검색'}),list=el('div');const draw=()=>{list.replaceChildren(...operations.filter(k=>(api.opName(k)+k).toLowerCase().includes(q.value.toLowerCase())).map(k=>row(el('strong',{textContent:api.opName(k)}),k)));};q.oninput=draw;body.append(q,list);draw();};
   by('engine').onclick=async()=>{
@@ -229,5 +234,5 @@ export function editorUI(api){
   document.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();by('keys').click();return;}if(dialog.open)return;const edit=e.target.closest('input,textarea,select,[contenteditable=true]');if(e.ctrlKey||e.metaKey){const id={n:'emptyProject',o:'openProject',s:e.shiftKey?'saveAs':'saveNative',h:'history',z:e.shiftKey?'redoEdit':'undoEdit',y:'redoEdit'}[e.key.toLowerCase()];if(id&&(!edit||!['undoEdit','redoEdit'].includes(id))){e.preventDefault();by(id).click();}}else if(!edit&&[' ','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();if(e.key===' ')by('play').click();else step(e.key==='ArrowLeft'?-1:1);}});
   by('format').addEventListener('change',()=>{by('saveAsset').textContent=by('format').selectedOptions[0].text+' 내보내기';});
   by('quality').value=pref('quality','auto');
-  return {library,refresh,syncFrame,recent,close:()=>{if(dialog.open)close();},start:()=>{if(pref('home',true))home();},reset(){graphVisible=false;tracksVisible=false;by('inspectCodec').value='rgba';by('inspectMip').value='0';resetView();}};
+  return {embedRecipe:()=>pref('embedRecipe',true),library,refresh,syncFrame,recent,close:()=>{if(dialog.open)close();},start:()=>{if(pref('home',true))home();},reset(){graphVisible=false;tracksVisible=false;by('inspectCodec').value='rgba';by('inspectMip').value='0';resetView();}};
 }

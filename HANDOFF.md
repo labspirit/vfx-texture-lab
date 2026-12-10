@@ -1,3 +1,12 @@
+# 2026-12-10 · 그래프 편집과 에셋 왕복
+
+- 실행 파일은 `Ember Workbench.exe`다. 같은 폴더의 `Workbench.html`을 읽는다. 저장소·브랜치·다른 PC에서의 클론·도구 버전·빌드·테스트 방법은 README에 있다. 신규 필수 환경 변수는 없다.
+- `mesh-ops.mjs` 및 `network-*.mjs`가 36개 원본 메시 연산의 포트, 곡선·표면 생성, 변형과 파괴, 정점·핸들 편집을 담당한다. `map-filters.mjs`는 높이 기반 노멀·플로우, 거리장, 리맵, 균등화를 처리한다. 기존 출력별 맵 내보내기와 별개로 이 연산들을 텍스처 그래프 안에서 연결할 수 있다.
+- `layer-stack.mjs`, `layer-native.mjs`는 텍스처 레이어 순서와 기본 합성, 원본 레이어 식별자와 외부 필드를 처리한다. `png-recipe.mjs`, `recipe-gallery.mjs`는 PNG 메타데이터 및 에셋 참조 병합을 처리한다.
+- `npm run build`로 배포본을 다시 생성한다. `npm test`에는 36종 그래프 생성, 구멍 있는 단면의 면적, 여섯 파괴 패턴, 8·16비트 맵, 레이어와 PNG 레시피 왕복이 포함된다. `npm run test:browser`에는 별 돌출, 핸들 좌표 편집, 레이어 조작, 갤러리 저장·재가져오기, Ember 확장 데이터 없이 다시 열기가 포함된다. 두 방향 PNG 메타데이터 호환 검사는 0.77.3 설치본의 판독·기록 함수를 별도로 사용했다.
+- `multi-texture.mjs`는 8개 입력의 레이어 스택, RGBA 패킹, 마스크 합성, 배경을 처리한다. 위상 정렬·저장·재가져오기에서 이름 있는 각 입력의 연결을 보존한다.
+- 남은 대조 대상은 텍스처 그래프의 scatter·shine·time 연산과 원본 재질·유체 셰이더 출력이다. 일부 메시 연산도 고급 옵션별 정점·UV 결과를 원본과 대조해야 한다. [확인한 범위와 화면](studio/COMPARISON.md)
+
 # 2026-12-09 · maxVFX Gen 0.77.3 화면 대조
 
 - 실행 파일은 `Ember Workbench.exe`, 편집기 배포본은 `Workbench.html`이다. 실행기와 HTML을 같은 폴더에 둔다. 브랜치는 `feature/vfx-study-studio`다. 저장소 주소, 클론 명령, 실행·빌드·검증 및 `CHROME_PATH` 설정은 README.md에 있다.

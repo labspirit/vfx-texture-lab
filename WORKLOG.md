@@ -17,3 +17,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-09T13:54:23.415Z — Add editable VFX graphs, spline handles, native project saving and high-resolution previews
 
 - 2026-12-09T14:51:46.472Z — Match maxVFX Gen editor geometry and restore the start, asset, viewport and timeline workflows
+
+- 2026-12-10T10:06:04.418Z — Restore editable mesh graphs, layered and multi-input textures, and portable PNG recipes

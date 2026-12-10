@@ -17,7 +17,7 @@ export const generators={
   star:'별',pie:'쿨다운 부채꼴',gauge:'게이지',panel:'패널 테두리',polygon:'다각형',cross:'십자 섬광',
   beam:'빔',lightning:'번개',flame:'화염',smoke:'연기',ripples:'동심 파문',portal:'포털'
 };
-export const blends={softLight:'소프트 라이트',hardLight:'하드 라이트',dodge:'컬러 닷지',burn:'컬러 번',exclude:'제외',linearBurn:'리니어 번',linearLight:'리니어 라이트',min:'어둡게',max:'밝게',screen:'스크린',overlay:'오버레이',difference:'차이',divide:'나누기',power:'거듭제곱',mix:'보간'};
+export const blends={distortRG:'왜곡 (RG)',alphaMask:'알파 마스크',softLight:'소프트 라이트',hardLight:'하드 라이트',dodge:'컬러 닷지',burn:'컬러 번',exclude:'제외',linearBurn:'리니어 번',linearLight:'리니어 라이트',min:'어둡게',max:'밝게',screen:'스크린',overlay:'오버레이',difference:'차이',divide:'나누기',power:'거듭제곱',mix:'보간'};
 export function blend(op,a,b,k){
   const t=sat(k);
   switch(op){

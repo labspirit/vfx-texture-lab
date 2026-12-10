@@ -1,5 +1,6 @@
 import {coordinateFilters} from './resample.mjs';
-export const filters={...coordinateFilters,output:'최종 출력',gaussian:'가우시안 블러',boxBlur:'박스 블러',motionBlur:'방향 블러',bloom:'블룸',dilate:'팽창',erode:'침식',rgbSplit:'RGB 분리',edge:'외곽선',emboss:'엠보스',threshold:'임계값',gamma:'감마',invert:'반전',posterize:'포스터화',extract:'채널 추출'};
+import {mapFilters} from './map-filters.mjs';
+export const filters={...Object.fromEntries(Object.entries(mapFilters).map(([op,s])=>[op,s.label])),...coordinateFilters,output:'최종 출력',gaussian:'가우시안 블러',boxBlur:'박스 블러',motionBlur:'방향 블러',bloom:'블룸',dilate:'팽창',erode:'침식',rgbSplit:'RGB 분리',edge:'외곽선',emboss:'엠보스',threshold:'임계값',gamma:'감마',invert:'반전',posterize:'포스터화',extract:'채널 추출'};
 const spatial=new Set(['gaussian','boxBlur','motionBlur','bloom','dilate','erode','rgbSplit','edge','emboss']);
 export function radius(op,v){return spatial.has(op)?Math.min(32,Math.max(1,Math.round(v))):0;}
 export function filterImage(op,input,w,h,v,max,angle=0){

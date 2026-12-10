@@ -1,3 +1,5 @@
+import {multiOps,multiSettings} from './multi-texture.mjs';
+import {mapFilters,mapSettings} from './map-filters.mjs';
 import {trailFields} from './trail.mjs';
 import {assetGeometry,meshGraph} from './combine.mjs';
 import {readEmbeddedMesh} from './native-mesh.mjs';
@@ -29,18 +31,22 @@ function textureGraph(graph){
   function visit(id){
     if(indices.has(id))return indices.get(id);
     const node=byId.get(id);if(!node||visiting.has(id)||nodes.length>=32)throw Error('그래프 연결 또는 노드 수');
-    visiting.add(id);let op,value,a=0,b=0,tracks={};
+    visiting.add(id);let op,value,a=0,b=0,tracks={},multi={};
     if(node.op==='gen'){
       const key=node.gen?.split('.')[1];op=tex[key];
       if(!op||['fluid','liquid','image','normal','flowmap'].includes(key))throw Error(String(node.gen));
       value=number(node.params?.scale,0,64)?node.params.scale:key==='ring'?1:4;tracks=generatorTracks(key,node.params||{});
+    }else if(Object.hasOwn(multiOps,node.op)||node.op==='blend'&&upstream(node,'mask')){
+      op=node.op==='blend'?'maskedBlend':node.op;value=1;
+      const inputs={};for(const port of multiOps[op].ports){const from=upstream(node,port);if(from!=null)inputs[port]=visit(from);}
+      multi={inputs,multiSettings:multiSettings(op,node.params)};
     }else if(node.op==='dissolve'){op='dissolve';a=visit(upstream(node,'in'));b=upstream(node,'erosion')?visit(upstream(node,'erosion')):a;value=node.params?.dis_amount??0;}else if(node.op==='blend'){
-      const modes=['mix','multiply','add','subtract','screen','overlay','softLight','hardLight','difference','min','max','divide','dodge','burn','exclude','linearBurn','linearLight'];
+      const modes=blendModes;
       op=modes[Number(node.params?.mode||0)];if(!op||upstream(node,'mask'))throw Error('마스크 또는 특수 블렌드');
       a=visit(upstream(node,'a'));b=visit(upstream(node,'b'));value=number(node.params?.opacity,0,1)?node.params.opacity:1;
     }else{const filter=decodeFilter(node.op,node.params||{});if(!filter)throw Error(String(node.op));({op,value,tracks}=filter);a=visit(upstream(node,'in'));b=a;}
     const index=nodes.length;if(index>=32)throw Error('노드 수');
-    nodes.push({op,value,a,b,tracks,keys:[],nativeId:node.id,...(/^#[0-9a-f]{6}$/i.test(node.params?.out_colorB)?{tint:node.params.out_colorB}:{}),...(Number.isFinite(node.x)&&Number.isFinite(node.y)?{xy:[node.x-originX+12,node.y-originY+12].map(v=>Math.max(0,Math.min(2400,v)))}:{})});indices.set(id,index);visiting.delete(id);return index;
+    nodes.push({op,value,a,b,tracks,...multi,keys:[],nativeId:node.id,...(Object.hasOwn(mapFilters,op)?{mapSettings:mapSettings(op,node.params)}:{}),...(op==='distortRG'?{distort:node.params?.distort??.05}:{}),...(/^#[0-9a-f]{6}$/i.test(node.params?.out_colorB)?{tint:node.params.out_colorB}:{}),...(Number.isFinite(node.x)&&Number.isFinite(node.y)?{xy:[node.x-originX+12,node.y-originY+12].map(v=>Math.max(0,Math.min(2400,v)))}:{})});indices.set(id,index);visiting.delete(id);return index;
   }
   if(!output)throw Error('메인 출력 없음');visit(upstream(output,'in'));return nodes;
 }
@@ -104,10 +110,10 @@ export function importNative(data){
       if(!item.graph&&!item.sourceNode&&!isGraph){
         for(const layer of Array.isArray(item.layers)?item.layers:[]){
           const key=layer?.generator?.split('.')[1],op=tex[key],blend=blendModes[layer?.blend??0];
-          if(!op||!blend||layer.enabled===false||s.nodes.length>29||['image','fluid','liquid'].includes(key))continue;
+          if(!op||!blend||s.nodes.length>29||['image','fluid','liquid'].includes(key))continue;
           const params=layer.params||{},i=s.nodes.length;
-          s.nodes.push({op,value:number(params.scale,0,64)?params.scale:1,a:0,b:0,keys:[],tracks:generatorTracks(key,params),nativeTarget:'layer:'+layer.id,...(/^#[0-9a-f]{6}$/i.test(params.out_colorB)?{tint:params.out_colorB}:{})},
-            {op:blend,value:number(layer.opacity,0,1)?layer.opacity:1,a:i-1,b:i,keys:[],nativeTarget:'blend:'+layer.id});
+          s.nodes.push({op,value:number(params.scale,0,64)?params.scale:1,a:0,b:0,keys:[],tracks:generatorTracks(key,params),nativeTarget:'layer:'+layer.id,...(layer.name?{layerName:layer.name}:{}),...(/^#[0-9a-f]{6}$/i.test(params.out_colorB)?{tint:params.out_colorB}:{})},
+            {op:blend,value:number(layer.opacity,0,1)?layer.opacity:1,a:i-1,b:i,keys:[],nativeTarget:'blend:'+layer.id,...(blend==='distortRG'?{distort:Math.max(0,Math.min(.5,Number.isFinite(layer.distort)?layer.distort:.05))}:{}),...(layer.enabled===false?{layerDisabled:true}:{})});
         }
         const grade=item.grade?.params||{};
         if(item.grade?.enabled&&s.nodes.length<31){const filter=decodeFilter('levels',grade),a=s.nodes.length-1;s.nodes.push({...filter,a,b:a,keys:[],nativeTarget:'grade'});}
@@ -121,7 +127,7 @@ export function importNative(data){
       s.form=mesh[id];
       if(id==='gimmick'&&['rock','statue','pillar','obelisk','crystal','urn','barrel'].includes(p.shape))s.form=p.shape;
       if(isMeshGraph){
-        let edited=false;try{edited=readSpline(item,s);}catch{}
+        let edited=false;try{if(item.graph?.nodes?.length===3&&item.graph.links?.length===2)edited=readSpline(item,s);}catch{}
         if(!edited){
         try{
           s.imported=meshGraph(item.graph,n=>{
