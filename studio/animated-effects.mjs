@@ -16,10 +16,12 @@ export function effectSettings(op,params={}){
     return [f.key,v];
   }));
 }
-export const animatedFields=op=>(effectFields[op]||[]).filter(f=>typeof f.initial==='number'||(!f.choices&&typeof f.initial==='string'));
+const materialFields=[{key:'detail',label:'디테일',initial:5,min:1,max:8},{key:'amount',label:'특징 세기',initial:.6,min:0,max:1},{key:'sharp',label:'선명도',initial:.5,min:0,max:1}];
+export const animatedFields=op=>(op==='naturalMaterial'?materialFields:effectFields[op]||[]).filter(f=>typeof f.initial==='number'||(!f.choices&&typeof f.initial==='string'));
 export function effectAt(node,t){
-  if(!node.effectTracks)return node.multiSettings;
-  const p={...node.multiSettings};for(const [key,track] of Object.entries(node.effectTracks))if(!track.muted&&track.keys.length)p[key]=evaluate(track,t);return p;
+  const settings=node.multiSettings??node.materialParams;
+  if(!node.effectTracks)return settings;
+  const p={...settings};for(const [key,track] of Object.entries(node.effectTracks))if(!track.muted&&track.keys.length)p[key]=evaluate(track,t);return p;
 }
 export function effectControls(root,node,onEdit){
   const p=effectSettings(node.op,node.multiSettings),groups=new Map();
@@ -88,57 +90,118 @@ export function scatterImage(src,w,h,p,max){
   }return out;
 }
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
-function blurLight(arr,w,h,r){
-  const pass=(source,vertical)=>{const dest=new Float32Array(source.length),lines=vertical?w:h,len=vertical?h:w,step=vertical?w:1;
-    for(let l=0;l<lines;l++){const base=vertical?l:l*w;let sum=0;
-      for(let k=0;k<=Math.min(r,len-1);k++)sum+=source[base+k*step];
-      for(let k=0;k<len;k++){dest[base+k*step]=sum/(2*r+1);if(k>=r)sum-=source[base+(k-r)*step];if(k+r+1<len)sum+=source[base+(k+r+1)*step];}
-    }return dest;};return pass(pass(arr,false),true);
+const mix=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,v)=>{const u=sat((v-a)/(b-a));return u*u*(3-2*u);};
+const luma=(r,g,b)=>.2126*r+.7152*g+.0722*b;
+function samplePlane(data,w,h,x,y){
+  x=Math.min(w-1,Math.max(0,x));y=Math.min(h-1,Math.max(0,y));
+  const ix=Math.floor(x),iy=Math.floor(y),k=ix+iy*w,right=ix<w-1?1:0,down=iy<h-1?w:0;
+  return mix(mix(data[k],data[k+right],x-ix),mix(data[k+down],data[k+down+right],x-ix),y-iy);
+}
+function shineBlur(data,w,h,radius){
+  const n=Math.min(48,Math.max(2,Math.ceil(radius))),weights=[],offsets=[];
+  let sum=0;for(let k=-n;k<=n;k++){const u=k/n;weights.push(Math.exp(-2*u*u));offsets.push(u*radius);sum+=weights.at(-1);}
+  const pass=(src,vertical)=>{
+    const dest=new Float32Array(w*h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      let value=0;for(let k=0;k<weights.length;k++)value+=weights[k]*samplePlane(src,w,h,x+(vertical?0:offsets[k]),y+(vertical?offsets[k]:0));
+      dest[x+y*w]=value/sum;
+    }return dest;
+  };return pass(pass(data,false),true);
+}
+function sweepProfile(delta,across,p){
+  const u=2*delta/p.width,g=Math.exp(-3*u*u);
+  if(p.profile==='sharp')return 1-smooth(1-Math.max(.02,p.soft),1,Math.abs(u));
+  if(p.profile==='double')return g+.75*Math.exp(-3*((u+1.9)/.28)**2);
+  if(p.profile==='streaks')return g*(.825+.375*Math.sin(53*across+2.3*Math.sin(17*across))*Math.sin(23*across+1.7));
+  return g;
 }
 export function shineImage(inputs,w,h,p,t,max){
-  const src=inputs.in,out=new src.constructor(src.length),light=new Float32Array(w*h),cross=new Float32Array(w*h),heights=new Float32Array(w*h);
-  const color=rgb(p.color),haloColor=rgb(p.haloColor),c=Math.cos(p.angle*rad),s=-Math.sin(p.angle*rad),aspect=w/h;
-  const luma=(data,i)=>(.2126*data[i]+.7152*data[i+1]+.0722*data[i+2])/max;
-  let lo=Infinity,hi=-Infinity;const position=(x,y)=>((x+.5)/w-.5)*aspect*c+((y+.5)/h-.5)*s;
-  for(let i=0;i<heights.length;i++){heights[i]=luma(src,4*i)*src[4*i+3]/max;if(p.fit==='frame'||src[4*i+3]>max*.01){const dot=position(i%w,Math.floor(i/w));lo=Math.min(lo,dot);hi=Math.max(hi,dot);}}
-  if(!Number.isFinite(lo)){lo=-.5;hi=.5;}
-  const phase=(t+p.phase)%1,local=(phase-p.start)/p.duration,active=local>=0&&local<=1;
-  const passes=sat(local)*p.passes,pass=Math.min(p.passes-1,Math.floor(passes));let progress=passes-pass;
-  if(p.pingpong)progress=1-Math.abs(2*progress-1);
-  if(p.ease==='smooth')progress=progress*progress*(3-2*progress);else if(p.ease==='out')progress=1-(1-progress)**2;else if(p.ease==='in')progress*=progress;
-  const center=lo-p.width/6+(hi-lo+p.width)*progress,r=Math.max(1,Math.round(p.bumpRadius));
-  const get=(x,y)=>heights[Math.max(0,Math.min(h-1,y))*w+Math.max(0,Math.min(w-1,x))];
-  for(let i=0;i<light.length;i++){
-    const x=i%w,y=Math.floor(i/w),j=4*i,height=heights[i],alpha=src[j+3]/max;
-    let nx=0,ny=0;
-    if(p.surface!=='flat'){
-      nx=inputs.normal?inputs.normal[j]/max*2-1:(get(x-r,y)-get(x+r,y))*p.bumpStrength/(2*r);
-      ny=inputs.normal?(inputs.normal[j+1]/max*2-1)*(p.normalFormat==='directx'?1:-1):(get(x,y-r)-get(x,y+r))*p.bumpStrength/(2*r);
-      if(p.surface==='engraved'){nx=-nx;ny=-ny;}
+  const src=inputs.in,after=inputs.after||src,normal=inputs.normal,pixels=w*h,out=new src.constructor(src.length);
+  const angle=p.angle*rad,c=Math.cos(angle),s=Math.sin(angle),aspect=w/h,half=(aspect*Math.abs(c)+Math.abs(s))/2;
+  const height=new Float32Array(pixels),alpha=new Float32Array(pixels),reveal=new Float32Array(pixels),shading=new Float32Array(pixels);
+  const lights=Array.from({length:3},()=>new Float32Array(pixels)),color=rgb(p.color),haloColor=rgb(p.haloColor);
+  let lo=Infinity,hi=-Infinity,side=0;
+  for(let i=0;i<pixels;i++){
+    const j=i*4;alpha[i]=src[j+3]/max;height[i]=luma(src[j],src[j+1],src[j+2])/max*alpha[i];
+    if(p.fit!=='frame'&&alpha[i]>=.05){
+      const x=((i%w+.5)/w-.5)*aspect,y=.5-(Math.floor(i/w)+.5)/h,d=x*c+y*s,pad=(Math.abs(c)+Math.abs(s))/(2*h);
+      lo=Math.min(lo,d-pad);hi=Math.max(hi,d+pad);side=Math.max(side,Math.abs(y*c-x*s)+pad);
     }
-    const slope=(nx*c+ny*s)/Math.max(1,Math.hypot(nx,ny));
-    const ortho=((x+.5-w/2)/h)*s-((y+.5-h/2)/h)*c;
-    const delta=(position(x,y)-center+p.bend*ortho*ortho+(height-.5)*p.follow*.12+slope*p.relief*.04)/p.width;
-    cross[i]=sat(.5-delta);
-    if(!active)continue;
-    const d=Math.abs(delta);let band=Math.exp(-d*d/.080);
-    if(p.profile==='sharp')band=sat((.36-d)/(.012+.32*p.soft));else if(p.profile==='double')band=Math.exp(-((d-.25)**2)/.015);else if(p.profile==='streaks')band*=.4+.6*Math.cos(24*delta)**4;
-    const mask=inputs.mask?Math.min(luma(inputs.mask,j),inputs.mask[j+3]/max):1;
-    const step=Math.max(2,h*p.sparkleSize),sx=x/step,sy=y/step,dx=sx-Math.floor(sx)-.5,dy=sy-Math.floor(sy)-.5;
-    const gate=.5+.5*Math.sin(Math.floor(sx)*47+Math.floor(sy)*83+p.seed*11);
-    const ray=Math.min(Math.abs(dx),Math.abs(dy),p.sparkleRays==='8'?Math.abs(Math.abs(dx)-Math.abs(dy)):1);
-    const star=p.sparkle*gate**6*Math.exp(-ray*65/p.sparkleScale-5*Math.hypot(dx,dy)/p.sparkleScale);
-    const edge=Math.max(Math.abs(alpha-src[4*(y*w+Math.min(x+1,w-1))+3]/max),Math.abs(alpha-src[4*(Math.min(y+1,h-1)*w+x)+3]/max));
-    light[i]=mask*(p.clip?alpha:1)*(p.intensity*band*(1-p.gloss+p.gloss*height)*Math.max(0,1+p.shade*slope-p.cavity*Math.max(0,-slope))+band*(star+p.edgeGlow*edge)+p.flash*Math.sin(progress*Math.PI)**8);
   }
-  const halo=p.halo?blurLight(light,w,h,Math.max(1,Math.round(w*p.haloRadius/100))):null;
-  for(let i=0;i<light.length;i++){
-    const j=i*4,mix=inputs.after?cross[i]:0,b=inputs.after||src,glow=(halo?.[i]||0)*p.halo;
-    let brightest=0;
-    for(let k=0;k<3;k++){const base=(src[j+k]*(1-mix)+b[j+k]*mix)/max,v=sat(light[i]*color[k]*(1-p.tintImage+p.tintImage*base)+glow*haloColor[k]);brightest=Math.max(brightest,v);
-      out[j+k]=Math.round(max*(p.output==='composite'?(p.blend==='screen'?1-(1-base)*(1-v):sat(base+v)):v));}
-    const a=(src[j+3]*(1-mix)+b[j+3]*mix)/max;
-    out[j+3]=Math.round(max*(p.output==='whiteAdd'?1:p.output==='composite'?Math.max(a,brightest):brightest));
-    if(p.output==='white'||p.output==='whiteAdd')out.fill(p.output==='white'?max:Math.round(max*brightest),j,j+3);
+  const fitted=Number.isFinite(lo),follow=p.follow*p.width*.7,surface=p.surface==='flat'?0:p.surface==='engraved'?-1:1;
+  if(!fitted){lo=-half;hi=half;side=(aspect*Math.abs(s)+Math.abs(c))/2;}
+  const margin=.75*p.width+follow+(surface ? .264*p.relief : 0),bend0=-p.bend*.25,bend1=bend0+2*p.bend*side**2;
+  lo-=(fitted ? .15*p.width+follow : margin)+Math.max(bend0,bend1);
+  hi+=(fitted ? .8*p.width+follow : margin)-Math.min(bend0,bend1);
+  const clock=t+p.phase,phase=clock>1?clock%1:clock,local=(phase-p.start)/Math.max(.01,p.duration),active=local>=0&&local<1;
+  const cycle=Math.min(p.passes-1,Math.floor(sat(local)*p.passes));
+  let progress=sat(local)*p.passes-cycle;if(p.pingpong)progress=1-Math.abs(2*progress-1);
+  if(p.ease==='smooth')progress=smooth(0,1,progress);else if(p.ease==='out')progress=1-(1-progress)**3;else if(p.ease==='in')progress=progress**3;
+  const center=local>=1?hi:mix(lo,hi,progress),r=p.bumpRadius,flash=active?p.flash*Math.sin(Math.PI*progress)**6:0;
+  const get=(x,y)=>samplePlane(height,w,h,x,y);
+  const cavities=[[1,0],[-1,0],[0,1],[0,-1],[.7071,.7071],[-.7071,.7071],[.7071,-.7071],[-.7071,-.7071]];
+  const bandAt=(along,across,z)=>along-center-p.bend*(2*across*across-.25)-1.4*p.follow*(z-.5)*p.width;
+  const starHash=(x,y)=>{const a=Math.sin(x*127.1+y*311.7+(p.seed%1000)*17.13)*43758.5453;return a-Math.floor(a);};
+  const stars=new Map();
+  function sparkleAt(x,y){
+    const scale=Math.max(.01,p.sparkleSize),gx=(x+.5)/h/scale,gy=(h-y-.5)/h/scale;
+    let intensity=0;
+    for(let j=Math.floor(gy)-1;j<=Math.floor(gy)+1;j++)for(let i=Math.floor(gx)-1;i<=Math.floor(gx)+1;i++){
+      const key=i+','+j;
+      if(!stars.has(key)){
+        const px=(i+starHash(i,j))*scale,py=(j+starHash(i+9.7,j+9.7))*scale;
+        const u=px-aspect*.5,v=py-.5,at=u*c+v*s,across=v*c-u*s,z=get(px*h-.5,(1-py)*h-.5);
+        const strength=starHash(i+3.1,j+3.1)<=.5?smooth(.4,.8,z)*smooth(.25,.9,sweepProfile(bandAt(at,across,z),across,p)):0;
+        stars.set(key,{px:px/scale,py:py/scale,r:(.35+.4*starHash(i+5.3,j+5.3))*p.sparkleScale,strength});
+      }
+      const star=stars.get(key);if(!star.strength)continue;
+      const dx=(gx-star.px)/star.r,dy=(gy-star.py)/star.r;
+      const arms=(a,b)=>Math.max(0,1-Math.abs(a))**3*Math.exp(-28*Math.abs(b))+Math.max(0,1-Math.abs(b))**3*Math.exp(-28*Math.abs(a));
+      intensity+=star.strength*(.9*(arms(dx,dy)+(p.sparkleRays==='8'?.6*arms((dx+dy)*1.1314,(dx-dy)*1.1314):0))+1.5*Math.exp(-30*(dx*dx+dy*dy)));
+    }return intensity;
+  }
+  for(let i=0;i<pixels;i++){
+    const x=i%w,y=Math.floor(i/w),j=i*4,qx=(x+.5-w/2)/h,qy=.5-(y+.5)/h,across=qy*c-qx*s;
+    let nx=0,ny=0,nz=1;
+    if(surface){
+      if(normal){nx=2*normal[j]/max-1;ny=(2*normal[j+1]/max-1)*(p.normalFormat==='directx'?-1:1);nz=Math.max(.05,2*normal[j+2]/max-1);}
+      else{
+        const strength=.01*p.bumpStrength*h/(8*r);
+        for(const [k,v] of [[-1,1],[0,2],[1,1]]){
+          nx+=(get(x-r,y+k*r)-get(x+r,y+k*r))*v*strength;
+          ny+=(get(x+k*r,y+r)-get(x+k*r,y-r))*v*strength;
+        }
+      }
+      const length=Math.hypot(nx,ny,nz);nx*=surface/length;ny*=surface/length;nz/=length;
+    }
+    const slope=nx*c+ny*s,d=bandAt(qx*c+qy*s,across,height[i])+.22*p.relief*slope/Math.max(.3,nz);
+    const blend=inputs.after?(local>=1||cycle>=1?1:local<0?0:1-smooth(-.225*p.width,.225*p.width,d)):0;
+    reveal[i]=blend;const facing=Math.min(1,Math.max(-1,d/p.width));
+    shading[i]=active?Math.max(0,1-4*p.shade*slope*facing/Math.hypot(facing,.75)*Math.exp(-1.4*(d/p.width)**2)):1;
+    if(!active)continue;
+    const band=sweepProfile(d,across,p),m=inputs.mask?Math.min(luma(inputs.mask[j],inputs.mask[j+1],inputs.mask[j+2]),inputs.mask[j+3])/max:1;
+    const a=mix(alpha[i],after[j+3]/max,blend),base=[0,1,2].map(k=>mix(src[j+k],after[j+k],blend)/max);
+    const gloss=p.gloss?smooth(p.gloss-.22,p.gloss+.22,luma(...base)):1;
+    let occlusion=1;if(p.cavity&&surface){
+      let rim=0;for(const [dx,dy] of cavities)rim+=get(x+dx*5*r,y+dy*5*r);
+      occlusion-=p.cavity*smooth(0,.18,(rim/8-height[i])*surface);
+    }
+    const edge=p.edgeGlow?sat(Math.hypot(samplePlane(alpha,w,h,x+1.5*r,y)-samplePlane(alpha,w,h,x-1.5*r,y),samplePlane(alpha,w,h,x,y+1.5*r)-samplePlane(alpha,w,h,x,y-1.5*r))):0;
+    const spec=band*gloss*(p.clip?a:1)*occlusion,extra=p.edgeGlow*edge*sweepProfile(.7*d,across,p)+(p.sparkle?p.sparkle*sparkleAt(x,y):0);
+    const peak=Math.max(.06,...base),srcPeak=Math.max(.06,src[j]/max,src[j+1]/max,src[j+2]/max);
+    for(let k=0;k<3;k++)lights[k][i]=p.intensity*m*color[k]*(spec*mix(1,base[k]/peak,p.tintImage)+extra*mix(1,src[j+k]/max/srcPeak,p.tintImage));
+  }
+  const glow=p.halo&&active?lights.map(l=>shineBlur(l,w,h,Math.max(.5,w*p.haloRadius/100))):null;
+  for(let i=0;i<pixels;i++){
+    const j=i*4,f=reveal[i],a=mix(src[j+3],after[j+3],f)/max,channels=[];
+    for(let k=0;k<3;k++){
+      const base=mix(src[j+k],after[j+k],f)/max*a*shading[i],boost=(base*2.2+color[k]*a*.6)*flash;
+      const light=lights[k][i]+(glow?p.halo*haloColor[k]*glow[k][i]:0);
+      channels.push(p.output==='composite'?(base+boost)*(p.blend==='screen'?1-sat(light):1)+light:light+boost*.5);
+    }
+    const peak=Math.max(...channels),opacity=sat(p.output==='composite'?Math.max(a,peak):peak),hot=.8*smooth(.85,1.8,luma(...channels));
+    for(let k=0;k<3;k++)out[j+k]=Math.round(max*(p.output==='white'?1:p.output==='whiteAdd'?opacity:opacity?sat(mix(channels[k],peak,hot)/opacity):0));
+    out[j+3]=Math.round(max*(p.output==='whiteAdd'?1:opacity));
   }return out;
 }

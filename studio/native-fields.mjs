@@ -29,7 +29,7 @@ export function applyTracks(s,anim){
     if(fx){const keys=new Map();for(const k of tr.keys){if(!Number.isFinite(k?.t)||k.t<0||k.t>1)continue;
       if(typeof fx.initial==='number'?(!Number.isFinite(k.v)||k.v<fx.min||k.v>fx.max):!/^#[0-9a-f]{6}$/i.test(k.v))continue;
       keys.set(k.t,[k.t,k.v,Object.hasOwn(eases,k.ease)?k.ease:'linear']);}
-      if(keys.size)(n.effectTracks??={})[fx.key]={value:n.multiSettings?.[fx.key]??fx.initial,keys:[...keys.values()].sort((a,b)=>a[0]-b[0]),muted:!!tr.mute};continue;}
+      if(keys.size)(n.effectTracks??={})[fx.key]={value:(n.multiSettings??n.materialParams)?.[fx.key]??fx.initial,keys:[...keys.values()].sort((a,b)=>a[0]-b[0]),muted:!!tr.mute};continue;}
     const color=['out_colorB','color','glowColor'].includes(tr.key)&&(n||tr.target==='grade');
     const field=n&&Object.keys(fieldMap(n.op)).find(k=>fieldMap(n.op)[k]===tr.key);
     if(!color&&!field)continue;

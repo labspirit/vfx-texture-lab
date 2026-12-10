@@ -39,8 +39,8 @@ function advect(x,y,t,frequency,octaves,flow,warp,seed){
   return Math.min(1,Math.max(0,.5+(.5-sum/total)*1.6+.28*Math.cos(18*sum/total+warp*bendX*4)));
 }
 export function renderTexture(s,size,t,height=size,start=0,rows=height,depth=8){
-  if(s.nodes.some(n=>n.op==='time'))return renderFiltered({...s,nodes:timedBranches(s.nodes,t)},size,t,height,start,rows,depth);
-  if(s.nodes.some(n=>n.op==='naturalMaterial'||Object.hasOwn(multiOps,n.op)||n.op==='distortRG'||n.op==='alphaMask'||n.nativeTarget?.startsWith('blend:')||n.tint||n.tintTrack||Object.hasOwn(filters,n.op)))return renderFiltered(s,size,t,height,start,rows,depth);
+  if(s.nodes.some(n=>n.op==='time'))return renderFiltered({...s,graphPixels:s.graphPixels,nodes:timedBranches(s.nodes,t)},size,t,height,start,rows,depth);
+  if(s.nodes.some(n=>n.imageUri||n.op==='naturalMaterial'||Object.hasOwn(multiOps,n.op)||n.op==='distortRG'||n.op==='alphaMask'||n.nativeTarget?.startsWith('blend:')||n.tint||n.tintTrack||Object.hasOwn(filters,n.op)))return renderFiltered(s,size,t,height,start,rows,depth);
   return renderBase(s,size,t,height,start,rows,depth);
 }
 // A shared input can feed two branches at different times. Only duplicate work for distinct clocks.
@@ -78,14 +78,15 @@ function renderFiltered(s,w,t,h,start,rows,depth){
       const a=buffers[n.a],b=buffers[n.b],v=values[i];
       if(lastUse.get(n.a)===i)buffers[n.a]=null;if(lastUse.get(n.b)===i)buffers[n.b]=null;
       if(n.layerDisabled){buffers.push(a||new Type(w*total*4));continue;}
-      if(n.op==='naturalMaterial'){buffers.push(materialImage(n,w,h,y,total,depth,v,s.seed,n.tracks?.opacity?valueAt(n.tracks.opacity,clock):1));continue;}
+      if(n.op==='naturalMaterial'){const material={...n,materialParams:effectAt(n,clock),tint:n.tintTrack?valueAt({...n.tintTrack,value:n.tint||s.color},clock):n.tint??(s.colorTrack?colorAt(s,clock):undefined)};
+        buffers.push(materialImage(material,w,h,y,total,depth,v,s.seed,n.tracks?.opacity?valueAt(n.tracks.opacity,clock):1));continue;}
       if(Object.hasOwn(coordinateFilters,n.op)){
         const p=Object.fromEntries(['angle','offsetX','offsetY'].map(k=>[k,n.tracks?.[k]?valueAt(n.tracks[k],clock):0]));
         buffers.push(resample(n.op,a,w,total,v,p));continue;
       }
       if(Object.hasOwn(mapFilters,n.op)){buffers.push(renderMap(n.op,a,w,total,v,max,n.mapSettings));continue;}
       if(Object.hasOwn(filters,n.op)){buffers.push(filterImage(n.op,a,w,total,v,max,n.tracks?.angle?valueAt(n.tracks.angle,clock):0));continue;}
-      if(!compositeOps.has(n.op)){buffers.push(renderBase({...s,color:n.tint||colorAt(s,clock),colorTrack:n.tintTrack||null,imagePixels:s.imagePixels,nodes:[n]},w,clock,h,y,total,depth));continue;}
+      if(!compositeOps.has(n.op)){buffers.push(renderBase({...s,color:n.tint||colorAt(s,clock),colorTrack:n.tintTrack||null,imagePixels:n.imageUri?s.graphPixels?.get(n.imageUri):s.imagePixels,nodes:[n]},w,clock,h,y,total,depth));continue;}
       const out=new Type(a.length),opacity=n.tracks?.opacity?valueAt(n.tracks.opacity,clock):1;
       if(n.op==='alphaMask'||n.op==='distortRG'){
         const weight=Math.max(0,Math.min(1,v)),amount=n.distort??.05;

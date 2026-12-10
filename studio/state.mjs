@@ -46,13 +46,14 @@ export function readState(raw){
       node.multiSettings=multiSettings(n.op,n.multiSettings);
     }
     if(Object.hasOwn(mapFilters,n.op))node.mapSettings=mapSettings(n.op,n.mapSettings);
+    if(n.op==='image'&&n.imageUri){if(typeof n.imageUri!=='string'||n.imageUri.length>6.8e6||!/^data:image\/(png|jpeg|webp);base64,/.test(n.imageUri))fail();node.imageUri=n.imageUri;}
     if(n.op==='naturalMaterial')node.materialParams=materialSettings(n.materialParams);
     if(n.effectTracks){
       node.effectTracks={};for(const [key,tr] of Object.entries(n.effectTracks)){
         const f=animatedFields(n.op).find(f=>f.key===key);if(!f||!Array.isArray(tr.keys)||tr.keys.length>128)fail();
-        if(typeof f.initial==='string'){node.effectTracks[key]={...colorTrack(tr),value:node.multiSettings[key]};continue;}
+        if(typeof f.initial==='string'){node.effectTracks[key]={...colorTrack(tr),value:(node.multiSettings??node.materialParams)[key]};continue;}
         if(tr.keys.some((k,j)=>!Array.isArray(k)||!finite(k[0],0,1)||j&&k[0]<=tr.keys[j-1][0]||!finite(k[1],f.min,f.max)||k[2]&&!Object.hasOwn(eases,k[2])))fail();
-        node.effectTracks[key]={value:node.multiSettings[key],keys:tr.keys,...trackMeta(tr)};
+        node.effectTracks[key]={value:(node.multiSettings??node.materialParams)[key],keys:tr.keys,...trackMeta(tr)};
       }
     }
     if(n.distort!=null){if(!finite(n.distort,0,.5))fail();node.distort=n.distort;}

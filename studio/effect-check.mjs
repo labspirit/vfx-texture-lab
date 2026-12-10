@@ -41,6 +41,18 @@ for(const type of materialNames){
   assert.equal(doc.assets[0].params.type,type);assert.equal(doc.assets[0].params.amount,.21);
 }
 assert.equal(identities.size,materialNames.length);
+const keyed=importNative({format:'maxvfx-project',assets:[{id:'m',name:'Keyed marble',generator:'tex.material',params:{type:'marble',seed:19},anim:{tracks:[
+  {id:'k',target:'base',key:'amount',keys:[{t:0,v:.1,ease:'linear'},{t:1,v:.85,ease:'linear'}]}
+]}}]});
+const keyedState=readState(keyed.assets[0].state),late=renderTexture(keyedState,24,.8);
+assert.notDeepEqual(renderTexture(keyedState,24,.1),late);
+const savedMaterial=saveNative(keyed);delete savedMaterial.assets[0].emberWorkspace;
+assert.deepEqual(renderTexture(importNative(savedMaterial).assets[0].state,24,.8),late);
+const colored=new Uint8ClampedArray(8*8*4).fill(150),normal=new Uint8ClampedArray(colored.length),mask=new Uint8ClampedArray(colored.length);
+for(let i=0;i<64;i++){colored[i*4+3]=255;normal.set([185,210,242,255],4*i);mask.fill(i%8<4?0:255,i*4,i*4+4);}
+const tilted=format=>shineImage({in:colored,normal,mask},8,8,effectSettings('shine',{normalFormat:format,angle:55,fit:'frame',output:'whiteAdd',halo:0,flash:0,gloss:0}),.52,255);
+assert.notDeepEqual(tilted('opengl'),tilted('directx'));
+assert.equal(tilted('opengl').filter((_,i)=>i%4!==3&&Math.floor(i/4)%8<4).some(v=>v>0),false);
 for(const [generator,params] of [['tex.fluid',{style:'smoke',buoyancy:2.8,amount:9,exposure:.8}],['tex.liquid',{mode:'drop',amount:.17,gravity:5,look:'pool',meshDetail:'4'}]]){
   const project=importNative({format:'maxvfx-project',assets:[{id:'v',name:'Volume',generator,params}]});
   const v=project.assets[0].state.advanced.volume;v.nativeVolume.exposure=1.5;

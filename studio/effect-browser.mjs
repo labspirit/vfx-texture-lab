@@ -38,5 +38,23 @@ try{
   const [liquidFile]=await Promise.all([page.waitForEvent('download'),page.click('#saveNative')]);
   const volume=JSON.parse(await fs.readFile(await liquidFile.path(),'utf8')).assets.find(a=>a.generator==='tex.liquid');
   assert.equal(volume.params.exposure,1.35);
+  const graph=fixtureGraph(),assetWithImages=graph.assets[0],makePng=(r,g,b)=>Buffer.from(encode({width:2,height:1,channels:4,data:Uint8Array.from([0,0,0,255,r,g,b,255])}));
+  graph.images={mask:{name:'Mask',mime:'image/png',width:2,height:1,data:makePng(255,255,255).toString('base64')},normal:{name:'Normal',mime:'image/png',width:2,height:1,data:makePng(220,90,235).toString('base64')}};
+  assetWithImages.name='Embedded lighting';
+  for(const port of ['mask','normal']){
+    assetWithImages.graph.nodes.unshift({id:port,op:'gen',gen:'tex.image',params:{image:port}});
+    assetWithImages.graph.links=assetWithImages.graph.links.filter(l=>l.to!=='sweep'||l.input!==port);
+    assetWithImages.graph.links.push({from:port,to:'sweep',input:port,id:port+'-connection'});
+  }
+  await open(graph);await page.locator('.assetEntry').filter({hasText:'Embedded lighting'}).waitFor();
+  assert.equal(await page.locator('#nodes input[type=file]').count(),2);
+  const maskInput=page.locator('#nodes input[type=file]').first(),replacement=makePng(255,160,90);
+  await maskInput.setInputFiles({name:'replacement.png',mimeType:'image/png',buffer:replacement});
+  await field('normalFormat').selectOption('directx');
+  const [imageSave]=await Promise.all([page.waitForEvent('download'),page.click('#saveNative')]);
+  const graphDoc=JSON.parse(await fs.readFile(await imageSave.path(),'utf8')),imageNodes=graphDoc.assets[0].graph.nodes.filter(n=>n.gen==='tex.image');
+  assert.equal(imageNodes.length,2);assert.notEqual(imageNodes[0].params.image,imageNodes[1].params.image);
+  assert.ok(imageNodes.some(n=>graphDoc.images[n.params.image].data===replacement.toString('base64')));
+  delete graphDoc.assets[0].emberWorkspace;await open(graphDoc);await field('normalFormat').waitFor();assert.equal(await field('normalFormat').inputValue(),'directx');
   assert.deepEqual(errors,[]);console.log('PASS scatter/shine/time inspectors, native save and reopen, four-input shine, staged sheet preview and export');
 }finally{await browser.close();}

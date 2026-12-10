@@ -1,4 +1,6 @@
-import {liquidBurst,waterLooks} from './native-volume.mjs';
+import {liquidSurface} from './liquid-surface.mjs';
+import {bakeGas,renderGas} from './planar-gas.mjs';
+import {liquidBurst,volumeOptions,waterLooks} from './native-volume.mjs';
 import {sourcesAt} from './fluid-sources.mjs';
 import {createLiquid} from './liquid.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -9,7 +11,31 @@ function sample(a,n,x,y,z){
   return xy(idx)*(1-dz)+xy(idx+plane)*dz;
 }
 export function createVolume(cfg,seed){
-  if(cfg.type==='liquid')return cfg.nativeVolume?liquidBurst(cfg,seed):createLiquid(cfg,seed);
+  if(cfg.nativeVolume)cfg={...cfg,nativeVolume:volumeOptions(cfg.nativeVolume)};
+  if(cfg.type==='liquid'){
+    if(!cfg.nativeVolume)return createLiquid(cfg,seed);
+    const volume=liquidBurst(cfg,seed);
+    if(cfg.sources.length||cfg.emission==='orbit'||cfg.wind||cfg.obstacle!=='off'||!['color','density','alpha','normal'].includes(cfg.nativeVolume.output))return volume;
+    let surface;
+    return {at:t=>({n:Number(cfg.grid),waterAt:(angle,color,shading,res)=>{
+      surface??=liquidSurface(cfg,seed);return surface(t,angle,color,shading,res);
+    },volumeAt:()=>volume.at(t)})};
+  }
+  const native=cfg.nativeVolume;
+  if(native&&['fire','smoke'].includes(native.style)&&['color','alpha','density','temperature','flow','normal','emission'].includes(native.output)&&cfg.obstacle==='off'){
+    let bake,fallback;
+    const getBake=res=>{
+      const limit=Math.min(96,native.gasGrid,Math.max(48,res));
+      const n=[48,64,96].filter(k=>k<=limit).at(-1);
+      if(bake?.n!==n)bake=bakeGas(cfg,seed,n);
+      return bake;
+    };
+    return {at:t=>({n:Number(cfg.grid),gasAt:(res,color,shading)=>renderGas(getBake(res),t,cfg,res,color,shading),
+      volumeAt:()=>{fallback??=voxelGas(cfg,seed);return fallback.at(t);}})};
+  }
+  return voxelGas(cfg,seed);
+}
+function voxelGas(cfg,seed){
   const native=cfg.nativeVolume;
   const n=Number(cfg.grid),nn=n*n,len=n**3;
   let current=Array.from({length:5},()=>new Float32Array(len)),next=current.map(()=>new Float32Array(len)),tick=0;
@@ -62,6 +88,22 @@ export function createVolume(cfg,seed){
   }};
 }
 export function projectVolume(frame,angle,color,extra=false,direction="studio",resolution=frame.n*2,shading='material'){
+  if(frame.waterAt){
+    if(direction==='studio'){
+      const image=frame.waterAt(angle,color,shading,resolution);
+      if(extra)image.planes=projectVolume(frame.volumeAt(),angle,color,true,direction,resolution,shading).planes;
+      return image;
+    }
+    frame=frame.volumeAt();
+  }
+  if(frame.gasAt){
+    if(angle===0&&direction==='studio'){
+      const front=frame.gasAt(resolution,color,shading);
+      if(extra)front.planes=projectVolume(frame.volumeAt(),angle,color,true,direction,resolution,shading).planes;
+      return front;
+    }
+    frame=frame.volumeAt();
+  }
   const {n,d,u,v}=frame,nn=n*n;
   const light=Array.from({length:6},()=>new Float32Array(n**3));
   for(let axis=0;axis<3;axis++)for(let sign=0;sign<2;sign++){
@@ -86,7 +128,7 @@ export function projectVolume(frame,angle,color,extra=false,direction="studio",r
       const px=(x+.5)/res*n-n/2,pz=z-n/2,xx=n/2+c*px-sn*pz,zz=n/2+sn*px+c*pz,yy=(1-(y+.5)/res)*(n-1);
       if(xx<0||zz<0||xx>=n-1||zz>=n-1)continue;
       const density=sample(d,n,xx,yy,zz);if(density<.001)continue;
-      const i=(xx|0)+n*(yy|0)+nn*(zz|0),w=(1-opacity)*(1-Math.exp(-density*(native&&frame.type!=='liquid'?.54:.34)*28/n));opacity+=w;
+      const i=(xx|0)+n*(yy|0)+nn*(zz|0),w=(1-opacity)*(1-Math.exp(-density*(native && frame.type!=='liquid' ? .54 : .34)*28/n));opacity+=w;
       if(waterDepth)depthMoment+=w*z/n;
       luminance+=sample(brightness,n,xx,yy,zz)*w;
       if(extra||native?.output==='sixPos'||native?.output==='sixNeg')for(let k=0;k<6;k++)shades[k]+=sample(light[k],n,xx,yy,zz)*w;

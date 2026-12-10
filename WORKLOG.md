@@ -21,3 +21,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-10T10:06:04.418Z — Restore editable mesh graphs, layered and multi-input textures, and portable PNG recipes
 
 - 2026-12-10T10:48:44.365Z — Implement scatter, shine and time graphs and align material, fluid and dialog output
+
+- 2026-12-10T13:06:59.277Z — Match seeded materials, fluid sequences and masked normal-map shine against reference frames

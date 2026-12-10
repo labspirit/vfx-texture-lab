@@ -111,6 +111,11 @@ const emitter=new T.Points(emitterGeometry,particleMaterial);emitter.frustumCull
 let velocities=[],sprite=null,loadId=0;
 const sourceCache=new WeakMap();
 async function prepareImage(state){
+  const uris=[...new Set(state.nodes.filter(n=>n.op==='image'&&n.imageUri).map(n=>n.imageUri))];
+  if(uris.length){
+    const pixels=new Map();for(const uri of uris)pixels.set(uri,state.graphPixels?.get(uri)??await readImage(uri));
+    Object.defineProperty(state,'graphPixels',{value:pixels,configurable:true,enumerable:false});dirty=true;
+  }
   if(!state.inputImage)return;
   const uri=state.inputImage,old=sourceCache.get(state);
   const loading=old?.uri===uri?old.loading:readImage(uri);sourceCache.set(state,{uri,loading});
@@ -233,7 +238,7 @@ previewWorker.onmessage=({data})=>{
 previewWorker.onerror=e=>{runningPreview=null;pendingPreview=null;tell('미리보기 · '+e.message);};
 function drawTexture(t){
   if(mode==='volume'||mode==='texture'){
-    const [w,h]=previewDimensions();pendingPreview={id:++previewSerial,asset:active,mode,w,h,mip:Number($('inspectMip').value),compression:$('inspectCodec').value,time:playing&&$('frameStep').checked?Math.round(t*(s.frames-1))/(s.frames-1):t,paint:painting,sheet:sheetView,state:{...s,imported:null,meshNetwork:null,inputImage:null,sprite:null,imagePixels:s.imagePixels}};dispatchPreview();return;
+    const [w,h]=previewDimensions();pendingPreview={id:++previewSerial,asset:active,mode,w,h,mip:Number($('inspectMip').value),compression:$('inspectCodec').value,time:playing&&$('frameStep').checked?Math.round(t*(s.frames-1))/(s.frames-1):t,paint:painting,sheet:sheetView,state:{...s,imported:null,meshNetwork:null,inputImage:null,sprite:null,graphPixels:s.graphPixels,imagePixels:s.imagePixels}};dispatchPreview();return;
   }
   const side=Math.min(1024,Math.max(256,s.size)),image=sprite||textureAt(side,t);
   canvas.width=canvas.height=side;ctx.drawImage(image,0,0,side,side);texture.needsUpdate=true;
@@ -308,6 +313,11 @@ function nodeRows(){
     const number=element('input',{type:'number',min,max,step:.05,value:track.value,title:'매개변수 값'});
     number.onchange=()=>{track.value=Math.min(max,Math.max(min,Number(number.value)||0));number.value=track.value;dirty=true;};
     param.onchange=()=>{selectedFields.set(node,param.value);nodeRows();};if(node.op!=='equalize'&&!Object.hasOwn(multiOps,node.op))row.append(param,number);
+    if(node.op==='image'){
+      const label=element('label',{textContent:'노드 입력 이미지'}),file=element('input',{type:'file',accept:'image/png,image/jpeg,image/webp,.tga'});label.append(file);row.append(label);
+      file.onchange=async()=>{const selected=file.files[0],state=s;if(!selected)return;
+        try{const uri=await imageURI(selected);await readImage(uri);record();node.imageUri=uri;await prepareImage(state);queueDraft();dirty=true;}catch(e){tell(e.message);}};
+    }
     if(node.op==='naturalMaterial')materialControls(row,node,params=>{record();node.materialParams=params;node.tint=params.out_colorB;dirty=true;queueDraft();});
     if(Object.hasOwn(mapFilters,node.op))mapControls(row,node,settings=>{record();node.mapSettings=settings;dirty=true;queueDraft();});
     if(Object.hasOwn(multiOps,node.op)){

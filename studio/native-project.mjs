@@ -1,4 +1,4 @@
-import {loadVolume} from './native-volume.mjs';
+import {loadVolume,volumeOptions} from './native-volume.mjs';
 import {materialSettings} from './natural-material.mjs';
 import {multiOps,multiSettings} from './multi-texture.mjs';
 import {mapFilters,mapSettings} from './map-filters.mjs';
@@ -24,7 +24,7 @@ function generatorTracks(id,params){
 }
 const sizes=[64,128,256,512,1024,2048,4096];
 // Walk only the main output's ancestors, retaining shared branches by node ID.
-function textureGraph(graph){
+function textureGraph(graph,images){
   if(!Array.isArray(graph?.nodes)||graph.nodes.length>256||!Array.isArray(graph.links)||graph.links.length>1024)throw Error('그래프 크기 또는 형식');
   const byId=new Map(graph.nodes.map(n=>[n.id,n])),output=graph.nodes.find(n=>n.op==='output'&&!n.params?.suffix)||graph.nodes.find(n=>n.op==='output');
   const originX=Math.min(0,...graph.nodes.map(n=>Number.isFinite(n.x)?n.x:0)),originY=Math.min(0,...graph.nodes.map(n=>Number.isFinite(n.y)?n.y:0));
@@ -36,8 +36,13 @@ function textureGraph(graph){
     visiting.add(id);let op,value,a=0,b=0,tracks={},multi={};
     if(node.op==='gen'){
       const key=node.gen?.split('.')[1];op=tex[key];
-      if(!op||['fluid','liquid','image','normal','flowmap'].includes(key))throw Error(String(node.gen));
-      value=number(node.params?.scale,0,64)?node.params.scale:key==='ring'?1:4;tracks=generatorTracks(key,node.params||{});
+      if(key==='image'){
+        const source=images?.[node.params?.image];
+        if(!source||!['image/png','image/jpeg','image/webp'].includes(source.mime)||typeof source.data!=='string'||source.data.length>6.7e6)throw Error('노드 이미지');
+        multi.imageUri='data:'+source.mime+';base64,'+source.data;
+      }
+      if(!op||['fluid','liquid','normal','flowmap'].includes(key))throw Error(String(node.gen));
+      value=number(node.params?.scale,0,64)?node.params.scale:key==='ring'||key==='image'?1:4;tracks=generatorTracks(key,node.params||{});
     }else if(Object.hasOwn(multiOps,node.op)||node.op==='blend'&&upstream(node,'mask')){
       op=node.op==='blend'?'maskedBlend':node.op;value=1;
       const inputs={};for(const port of multiOps[op].ports){const from=upstream(node,port);if(from!=null)inputs[port]=visit(from);}
@@ -71,7 +76,10 @@ export function importNative(data){
     const ref={index,ordinal};
     if(original?.emberWorkspace&&ordinal===0){
       const {emberWorkspace:ext,...body}=original;
-      if(ext.signature===fingerprint(body)){try{assets.push({name:String(original.name||'자산'),state:readState(ext.state),view:ext.view,graphView:ext.graphView??original.generator==='graph.texture',layerView:ext.layerView??original.generator?.startsWith('tex.'),preferredFormat:ext.preferredFormat,nativeRef:ref});partial.push(original.name);continue;}catch{}}
+      if(ext.signature===fingerprint(body)){try{
+        const state=readState(ext.state),volume=ext.state.advanced?.volume?.nativeVolume;
+        if(volume&&['tex.fluid','tex.liquid'].includes(original.generator))state.advanced.volume.nativeVolume=volumeOptions({...original.params,...volume});
+        assets.push({name:String(original.name||'자산'),state,view:ext.view,graphView:ext.graphView??original.generator==='graph.texture',layerView:ext.layerView??original.generator?.startsWith('tex.'),preferredFormat:ext.preferredFormat,nativeRef:ref});partial.push(original.name);continue;}catch{}}
     }
     if(original?.emberWorkspace&&ordinal>0){const {emberWorkspace:ext,...body}=original;if(ext.signature===fingerprint(body))continue;}
     if(!item||typeof item.generator!=='string'){skipped.push('형식 불명');continue;}
@@ -95,9 +103,9 @@ export function importNative(data){
       if(id==='normal')preferredFormat='normal';
       const amount=(id==='rays'?p.count:undefined)??p.scale??p.scaleX??p.frequency??(id==='ring'||id==='image'?1:4);
       s.nodes=[{op:id==='normal'?({ridged:'ridged',cells:'voronoi',crack:'cracks'})[p.source]||'fbm':tex[id],value:number(amount,0,64)?amount:id==='trail'?1:4,a:0,b:0,keys:[],tracks:generatorTracks(id,p)}];
-      if(id==='material')s.nodes[0].materialParams=materialSettings(p);
+      if(id==='material')s.nodes[0].materialParams=materialSettings({...p,seed:undefined});
       if(item.graph){
-        try{s.nodes=textureGraph(item.graph);}
+        try{s.nodes=textureGraph(item.graph,data.images);}
         catch(e){if(isGraph){skipped.push(name+' ('+e.message+')');continue;}}
       }
       const out=item.texExport||{};

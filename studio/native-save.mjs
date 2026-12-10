@@ -59,7 +59,10 @@ function textureAsset(root,s,raw){
     }else{
       const native=prior?.gen&&tex[prior.gen.split('.')[1]]===key?prior.gen.split('.')[1]:reverse(tex,key);
       node.op='gen';node.gen='tex.'+(native||'image');p.seed=s.seed;p.out_colorB=entry.tint||s.color;if(entry.tintTrack)track(target,'out_colorB',entry.tintTrack);
-      if(native==='image'&&s.inputImage)p.image=imageId(root,s.inputImage,s.imagePixels?.width||s.size,s.imagePixels?.height||s.size);
+      if(native==='image'&&(entry.imageUri||s.inputImage)){
+        const pixels=entry.imageUri?s.graphPixels?.get(entry.imageUri):s.imagePixels;
+        p.image=imageId(root,entry.imageUri||s.inputImage,pixels?.width||s.size,pixels?.height||s.size);
+      }
       if(!native){const w=s.size,h=s.outputHeight||w,pixels=renderTexture({...s,nodes:[entry],imagePixels:s.imagePixels},w,0,h);
         p.image=imageId(root,'data:image/png;base64,'+base64(encode({width:w,height:h,channels:4,data:new Uint8Array(pixels.buffer)})),w,h);p.out_color='original';
       }
@@ -78,7 +81,7 @@ function textureAsset(root,s,raw){
 }
 // Patch supported fields on the original nodes to retain unrelated layers, parameters and tracks.
 function patchTexture(record,s,old){
-  if(!old||s.nodes.length!==old.nodes.length||s.nodes.some((n,i)=>{const p=old.nodes[i];return n.op!==p.op||n.a!==p.a||n.b!==p.b||n.nativeId!==p.nativeId||fingerprint(n.inputs??{})!==fingerprint(p.inputs??{});}))return false;
+  if(!old||s.nodes.length!==old.nodes.length||s.nodes.some((n,i)=>{const p=old.nodes[i];return n.imageUri!==p.imageUri||n.op!==p.op||n.a!==p.a||n.b!==p.b||n.nativeId!==p.nativeId||fingerprint(n.inputs??{})!==fingerprint(p.inputs??{});}))return false;
   const graph=record.graph?structuredClone(record.graph):null;
   if(record.layers)record.layers=structuredClone(record.layers);if(record.grade)record.grade=structuredClone(record.grade);if(record.dissolve)record.dissolve=structuredClone(record.dissolve);
   const anim=structuredClone(record.anim||{tracks:[]});anim.tracks??=[];

@@ -7,10 +7,10 @@ export function trackEditor(root,state,controls,labels,now,seek,save,changed){
     const name=(i+1)+' '+labels(node.op);
     const fields=animatedFields(node.op);
     if(fields.length){for(const f of fields){
-      const value=node.multiSettings?.[f.key]??f.initial;
+      const value=(node.multiSettings??node.materialParams)?.[f.key]??f.initial;
       choices.push({id:i+'/fx/'+f.key,name:name+' · '+f.label,min:f.min,max:f.max,color:typeof value==='string',value,
         get:()=>node.effectTracks?.[f.key]||{keys:[]},create:()=>((node.effectTracks??={})[f.key]??={value,keys:[]})});
-    }return;}
+    }if(node.op!=='naturalMaterial')return;}
     if(!compositeOps.has(node.op))choices.push({id:i+'/tint',name:name+' · 노드 색상',color:true,value:node.tint||state.color,get:()=>node.tintTrack||{keys:[]},create:()=>node.tintTrack??={keys:[]}});
     for(const key of ['value',...Object.keys(controls).filter(k=>k!=='value')]){
       const [label,min,max,base]=controls[key];

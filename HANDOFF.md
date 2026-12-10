@@ -1,3 +1,11 @@
+# 2026-12-10 · 재질, 유체, 복합 광택 프레임 대조
+
+- `Ember Workbench.exe`가 같은 폴더의 `Workbench.html`을 실행한다. 저장소와 브랜치, 클론 명령, Node·npm 버전, 빌드·테스트·실행, 선택적 `CHROME_PATH`는 README에 있다. 추가 필수 환경 변수는 없다.
+- 자연 재질은 주기적 그래디언트 노이즈와 보로노이 셀로 계산한다. 특징 세기·선명도·디테일 트랙과 사용자 그라디언트가 렌더에 적용된다. `animated-effects.mjs`는 마스크·노멀·효과 후 이미지를 합성하고 `map-filters.mjs`에서 높이 기반 노멀을 생성한다. 그래프의 이미지 입력은 각각 원본 PNG·JPEG·WebP를 보관한다.
+- `planar-gas.mjs`는 평면 기체 수송과 압력 투영, `liquid-particles.mjs`는 입자·격자 사이의 질량·운동량 전달, `liquid-surface.mjs`는 시퀀스 전체 카메라 맞춤과 수면 투영을 담당한다. 기존 볼륨 뷰의 방향별 조명과 복수 액체 방출에는 복셀 경로를 사용한다.
+- 0.77.3 대조는 `node studio/compare-frames.mjs`로 재현한다. 48×48에서 37개 조건별로 24장씩 검사하고 되감은 유체 프레임을 재검증한다. [수정 전후 지표와 남은 차이](studio/COMPARISON.md)에 기준 커밋과 CSV를 기록했다. 일반 검증은 `npm run build`, `npm test`, `npm run test:browser`다.
+- 다음 검증 대상은 고해상도에서 액체의 가는 물막과 반사광, 여러 방출기와 장애물이 함께 있는 프로젝트, 기체의 방향별 조명 출력이다.
+
 # 2026-12-10 · 효과 노드, 재질·유체 출력, 세부 창
 
 - 실행기는 `Ember Workbench.exe`이며 편집 화면은 함께 배포하는 `Workbench.html`이다. 저장소 주소, 클론, 도구 버전, 실행·빌드 방법과 선택 환경 변수 `CHROME_PATH`는 README에 있다.

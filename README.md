@@ -2,6 +2,12 @@
 
 Windows에서는 **Ember Workbench.exe**를 두 번 클릭한다. 같은 폴더에 Workbench.html과 Ember.html을 둔다. Workbench.html을 Chrome 또는 Edge로 직접 열어도 된다. 편집과 출력은 로컬에서 수행하며 3D에는 WebGL 2가 필요하다.
 
+## 원본 프레임 대조
+
+자연 재질의 **◆ 트랙**에서 특징 세기·선명도·디테일에 키를 줄 수 있다. 광택 스윕의 **MASK**와 **NORMAL**에 서로 다른 노드를 연결하고, 노멀 이미지의 규약에 맞춰 **OpenGL** 또는 **DirectX**를 고른다. 이미지 노드의 **노드 입력 이미지**에서 각 입력 파일을 따로 교체할 수 있다. 유체는 **유체 렌더링**에서 표면 장력·점성·카메라 기울기 또는 기체의 수직 속도·냉각률을 조절한다.
+
+개발 PC에 maxVFX Gen 0.77.3이 설치되어 있으면 `node studio/compare-frames.mjs`로 같은 프로젝트를 양쪽 렌더러에서 24프레임씩 비교한다. 별도 설치 위치는 첫 인자로 `resources/app.asar` 경로를 전달한다. 결과는 [프레임 비교 이미지](.qa/frame-sequences.png)와 [프레임별 수치](.qa/frame-comparison.csv)에 기록된다.
+
 ## 편집기 사용
 
 ### 흩뿌리기, 광택 스윕, 시간 재매핑

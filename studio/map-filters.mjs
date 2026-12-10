@@ -43,7 +43,13 @@ export function renderMap(op,src,w,h,value,max,settings){
     const r=p.radius,angle=(p.angle||0)*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const i=y*w+x,j=4*i;let dx=(sample(x-r,y)-sample(x+r,y))*value/(2*r),dy=(sample(x,y+r)-sample(x,y-r))*value/(2*r),z=1;
-      if(op==='normal'){const sign=p.invert?-1:1,len=Math.hypot(dx,dy,1);dx=sign*dx/len;dy=sign*(p.format==='directx'?-1:1)*dy/len;z=.5+.5/len;}
+      if(op==='normal'){
+        dx=dy=0;const gain=h*.01*value/(8*r);
+        for(const [offset,weight] of [[-r,1],[0,2],[r,1]]){
+          dx+=weight*gain*(sample(x-r,y+offset)-sample(x+r,y+offset));
+          dy+=weight*gain*(sample(x+offset,y+r)-sample(x+offset,y-r));
+        }
+        const sign=p.invert?-1:1,len=Math.hypot(dx,dy,1);dx=sign*dx/len;dy=sign*(p.format==='directx'?-1:1)*dy/len;z=.5+.5/len;}
       else{
         if(p.mode==='direction'){dx=levels[i]*value;dy=0;}else if(p.mode==='uphill'){dx=-dx;dy=-dy;}else if(p.mode==='around')[dx,dy]=[-dy,dx];else if(p.mode==='aroundCcw')[dx,dy]=[dy,-dx];
         [dx,dy]=[dx*cos-dy*sin,dx*sin+dy*cos];const speed=Math.hypot(dx,dy);
