@@ -1,4 +1,4 @@
-import {materialImage} from './natural-material.mjs';
+import {procedural,proceduralImage} from './procedural.mjs';
 import {remapTime,effectSettings,effectAt} from './animated-effects.mjs';
 import {multiOps,multiImage} from './multi-texture.mjs';
 import {mapFilters,renderMap} from './map-filters.mjs';
@@ -40,7 +40,7 @@ function advect(x,y,t,frequency,octaves,flow,warp,seed){
 }
 export function renderTexture(s,size,t,height=size,start=0,rows=height,depth=8){
   if(s.nodes.some(n=>n.op==='time'))return renderFiltered({...s,graphPixels:s.graphPixels,nodes:timedBranches(s.nodes,t)},size,t,height,start,rows,depth);
-  if(s.nodes.some(n=>n.imageUri||n.op==='naturalMaterial'||Object.hasOwn(multiOps,n.op)||n.op==='distortRG'||n.op==='alphaMask'||n.nativeTarget?.startsWith('blend:')||n.tint||n.tintTrack||Object.hasOwn(filters,n.op)))return renderFiltered(s,size,t,height,start,rows,depth);
+  if(s.nodes.some(n=>n.imageUri||procedural(n.op)||Object.hasOwn(multiOps,n.op)||n.op==='distortRG'||n.op==='alphaMask'||n.nativeTarget?.startsWith('blend:')||n.tint||n.tintTrack||Object.hasOwn(filters,n.op)))return renderFiltered(s,size,t,height,start,rows,depth);
   return renderBase(s,size,t,height,start,rows,depth);
 }
 // A shared input can feed two branches at different times. Only duplicate work for distinct clocks.
@@ -78,8 +78,10 @@ function renderFiltered(s,w,t,h,start,rows,depth){
       const a=buffers[n.a],b=buffers[n.b],v=values[i];
       if(lastUse.get(n.a)===i)buffers[n.a]=null;if(lastUse.get(n.b)===i)buffers[n.b]=null;
       if(n.layerDisabled){buffers.push(a||new Type(w*total*4));continue;}
-      if(n.op==='naturalMaterial'){const material={...n,materialParams:effectAt(n,clock),tint:n.tintTrack?valueAt({...n.tintTrack,value:n.tint||s.color},clock):n.tint??(s.colorTrack?colorAt(s,clock):undefined)};
-        buffers.push(materialImage(material,w,h,y,total,depth,v,s.seed,n.tracks?.opacity?valueAt(n.tracks.opacity,clock):1));continue;}
+      if(procedural(n.op)){
+        const params=effectAt(n,clock),tint=n.tintTrack?valueAt({...n.tintTrack,value:n.tint||s.color},clock):s.colorTrack?colorAt(s,clock):n.effectTracks?.out_colorB?params.out_colorB:n.tint;
+        buffers.push(proceduralImage({...n,tint,materialParams:params},w,h,y,total,depth,v,s.seed,n.tracks?.opacity?valueAt(n.tracks.opacity,clock):1,clock));continue;
+      }
       if(Object.hasOwn(coordinateFilters,n.op)){
         const p=Object.fromEntries(['angle','offsetX','offsetY'].map(k=>[k,n.tracks?.[k]?valueAt(n.tracks[k],clock):0]));
         buffers.push(resample(n.op,a,w,total,v,p));continue;
@@ -125,8 +127,10 @@ function renderBase(s,size,t,height,start,rows,depth){
     for(let k=0;k<s.nodes.length;k++){
       const n=s.nodes[k],p=params[k],a=values[n.a],b=values[n.b];
       const tr=transforms[k],[c,sn,dx,dy,alpha]=tr,angle=clock+tr[12],seed=tr[13];
-      let x=((u-dx)*c-(vv-dy)*sn)/tr[8],y=((u-dx)*sn+(vv-dy)*c)/tr[9];
-      if(s.wrap){x-=2*Math.floor((x+1)/2);y-=2*Math.floor((y+1)/2);}
+      // Re-enter across the canvas boundary before the node's local rotation and stretch.
+      let U=u-dx,V=vv-dy;
+      if(s.wrap){U-=2*Math.floor((U+1)/2);V-=2*Math.floor((V+1)/2);}
+      const x=(U*c-V*sn)/tr[8],y=(U*sn+V*c)/tr[9];
       let v;
       switch(n.op){
         case 'image':{

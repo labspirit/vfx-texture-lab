@@ -22,7 +22,7 @@ export function createVolume(cfg,seed){
     },volumeAt:()=>volume.at(t)})};
   }
   const native=cfg.nativeVolume;
-  if(native&&['fire','smoke'].includes(native.style)&&['color','alpha','density','temperature','flow','normal','emission'].includes(native.output)&&cfg.obstacle==='off'){
+  if(native&&['fire','smoke'].includes(native.style)&&['color','alpha','density','temperature','flow','normal','emission','sixPos','sixNeg'].includes(native.output)&&cfg.obstacle==='off'){
     let bake,fallback;
     const getBake=res=>{
       const limit=Math.min(96,native.gasGrid,Math.max(48,res));
@@ -30,7 +30,7 @@ export function createVolume(cfg,seed){
       if(bake?.n!==n)bake=bakeGas(cfg,seed,n);
       return bake;
     };
-    return {at:t=>({n:Number(cfg.grid),gasAt:(res,color,shading)=>renderGas(getBake(res),t,cfg,res,color,shading),
+    return {at:t=>({n:Number(cfg.grid),gasAt:(res,color,shading,extra,direction)=>renderGas(getBake(res),t,cfg,res,color,shading,extra,direction),
       volumeAt:()=>{fallback??=voxelGas(cfg,seed);return fallback.at(t);}})};
   }
   return voxelGas(cfg,seed);
@@ -97,11 +97,7 @@ export function projectVolume(frame,angle,color,extra=false,direction="studio",r
     frame=frame.volumeAt();
   }
   if(frame.gasAt){
-    if(angle===0&&direction==='studio'){
-      const front=frame.gasAt(resolution,color,shading);
-      if(extra)front.planes=projectVolume(frame.volumeAt(),angle,color,true,direction,resolution,shading).planes;
-      return front;
-    }
+    if(angle===0)return frame.gasAt(resolution,color,shading,extra,direction);
     frame=frame.volumeAt();
   }
   const {n,d,u,v}=frame,nn=n*n;

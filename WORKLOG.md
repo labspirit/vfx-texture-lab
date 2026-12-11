@@ -23,3 +23,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-10T10:48:44.365Z — Implement scatter, shine and time graphs and align material, fluid and dialog output
 
 - 2026-12-10T13:06:59.277Z — Match seeded materials, fluid sequences and masked normal-map shine against reference frames
+
+- 2026-12-11T23:25:50.915Z — Add procedural texture inspectors, periodic tiling, native generator roundtrips and directional gas rendering

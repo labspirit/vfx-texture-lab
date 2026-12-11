@@ -1,3 +1,4 @@
+import {primaryKey,procedural,settingsFor} from './procedural.mjs';
 const layerTag='layer:',blendTag='blend:';
 export function layerStack(nodes){
   const pairs=[];let i=1;
@@ -18,6 +19,9 @@ export function editLayers(nodes,action,index,options={}){
   if(action==='add'||action==='duplicate'){
     if(nodes.length+2>32)throw Error('레이어에 필요한 빈 노드 두 개가 없습니다.');
     const id=newId(),src=action==='duplicate'?structuredClone(selected.src):{op:options.op,value:1,a:0,b:0,keys:[]};
+    if(action==='add'&&procedural(src.op)){
+      src.materialParams=settingsFor(src.op);src.value=src.materialParams[primaryKey(src.op)];
+    }
     const mix=action==='duplicate'?structuredClone(selected.mix):{op:options.blend,value:1,keys:[]};
     if(action==='duplicate'){src.layerName=(src.layerName||options.name||src.op)+' 사본';src.layerOrigin=src.layerOrigin||selected.src.nativeTarget.slice(6);}
     src.nativeTarget=layerTag+id;mix.nativeTarget=blendTag+id;delete src.nativeId;delete mix.nativeId;

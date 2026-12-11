@@ -1,3 +1,4 @@
+import {procedural} from './procedural.mjs';
 import {animatedFields} from './animated-effects.mjs';
 import {compositeOps} from './texture.mjs';
 import {eases,evaluate} from './curves.mjs';
@@ -10,9 +11,10 @@ export function trackEditor(root,state,controls,labels,now,seek,save,changed){
       const value=(node.multiSettings??node.materialParams)?.[f.key]??f.initial;
       choices.push({id:i+'/fx/'+f.key,name:name+' · '+f.label,min:f.min,max:f.max,color:typeof value==='string',value,
         get:()=>node.effectTracks?.[f.key]||{keys:[]},create:()=>((node.effectTracks??={})[f.key]??={value,keys:[]})});
-    }if(node.op!=='naturalMaterial')return;}
+    }if(node.op!=='naturalMaterial'&&!procedural(node.op))return;}
     if(!compositeOps.has(node.op))choices.push({id:i+'/tint',name:name+' · 노드 색상',color:true,value:node.tint||state.color,get:()=>node.tintTrack||{keys:[]},create:()=>node.tintTrack??={keys:[]}});
     for(const key of ['value',...Object.keys(controls).filter(k=>k!=='value')]){
+      if(procedural(node.op)&&!['value','opacity'].includes(key))continue;
       const [label,min,max,base]=controls[key];
       choices.push({id:i+'/'+key,name:(i+1)+' '+labels(node.op)+' · '+label,min,max,value:key==='value'?node.value:node.tracks?.[key]?.value??base,
         get:()=>key==='value'?node:node.tracks?.[key]||{keys:[]},create:()=>key==='value'?node:((node.tracks??={})[key]??={value:base,keys:[]})});

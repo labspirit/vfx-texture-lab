@@ -1,4 +1,4 @@
-import {materialSettings} from './natural-material.mjs';
+import {procedural,settingsFor} from './procedural.mjs';
 import {checkMeshLinks} from './mesh-ops.mjs';
 import {validateHandles} from './spline.mjs';
 import {eases} from './curves.mjs';
@@ -17,12 +17,13 @@ export function readState(raw){
   function colorTrack(track){const {keys}=track;if(!Array.isArray(keys)||keys.length>128||keys.some((k,i)=>!Array.isArray(k)||!finite(k[0],0,1)||i&&k[0]<=keys[i-1][0]||!/^#[0-9a-f]{6}$/i.test(k[1])||k[2]&&!Object.hasOwn(eases,k[2])))fail();return {keys,...trackMeta(track)};}
   if(!raw||raw.version!==1)fail();
   const s=defaults();s.advanced=settings(raw.advanced);s.strokes=raw.strokes??[];if(!Array.isArray(s.strokes)||s.strokes.length>4096||s.strokes.some(p=>!Array.isArray(p)||p.length!==5||p.some((v,i)=>!finite(v,i===2||i===3?-1:0,1))))fail();
-  for(const [key,allowed] of Object.entries({columns:[0,1,2,4,8],outputHeight:[0,64,128,256,512,1024,2048,4096],padding:[0,2,4,8],sdf:[0,4,8,16],aa:[1,2,4]})){
+  for(const [key,allowed] of Object.entries({columns:Array.from({length:65},(_,i)=>i),outputHeight:[0,64,128,256,512,1024,2048,4096],padding:[0,2,4,8],sdf:[0,4,8,16],aa:[1,2,4]})){
     s[key]=raw[key]??s[key];if(!allowed.includes(s[key]))fail();
   }
   if(raw.inputImage){if(typeof raw.inputImage!=='string'||raw.inputImage.length>8e6||!/^data:image\/(png|jpeg|webp);base64,/.test(raw.inputImage))fail();s.inputImage=raw.inputImage;}
   if(raw.keyColor){if(!/^#[0-9a-f]{6}$/i.test(raw.keyColor))fail();s.keyColor=raw.keyColor;}
   if(raw.wrap===true)s.wrap=true;
+  if(raw.includeEnd===true)s.includeEnd=true;
   if(raw.sequence){const q=raw.sequence;if(![0,64,128,256,512,1024,2048].includes(q.size)||typeof q.individual!=='boolean'||typeof q.motion!=='boolean')fail();s.sequence={size:q.size,individual:q.individual,motion:q.motion};}
   s.metallic=raw.metallic??0;if(!finite(s.metallic,0,1))fail();
   s.budget=raw.budget??10000;
@@ -47,7 +48,7 @@ export function readState(raw){
     }
     if(Object.hasOwn(mapFilters,n.op))node.mapSettings=mapSettings(n.op,n.mapSettings);
     if(n.op==='image'&&n.imageUri){if(typeof n.imageUri!=='string'||n.imageUri.length>6.8e6||!/^data:image\/(png|jpeg|webp);base64,/.test(n.imageUri))fail();node.imageUri=n.imageUri;}
-    if(n.op==='naturalMaterial')node.materialParams=materialSettings(n.materialParams);
+    if(procedural(n.op))node.materialParams=settingsFor(n.op,n.materialParams);
     if(n.effectTracks){
       node.effectTracks={};for(const [key,tr] of Object.entries(n.effectTracks)){
         const f=animatedFields(n.op).find(f=>f.key===key);if(!f||!Array.isArray(tr.keys)||tr.keys.length>128)fail();

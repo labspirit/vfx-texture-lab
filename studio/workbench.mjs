@@ -1,4 +1,6 @@
-import {materialControls} from './natural-material.mjs';
+import {seams} from './tiling.mjs';
+import {primaryKey,procedural,settingsFor} from './procedural.mjs';
+import {moduleControls} from './generator-ui.mjs';
 import {multiOps,multiSettings,multiControls} from './multi-texture.mjs';
 import {mapControls,mapFilters} from './map-filters.mjs';
 import {readRecipe,embedRecipe,recipeFor,importRecipe,mergeRecipe} from './png-recipe.mjs';
@@ -231,7 +233,11 @@ previewWorker.onmessage=({data})=>{
     for(let y=0;y<tiles;y++)for(let x=0;x<tiles;x++)dest.drawImage(img,x*width,y*height);
     if(comparing&&reference&&mode==='texture')dest.drawImage(reference,0,0,reference.width/2,reference.height,0,0,c.width/2,c.height);
     $('previewSize').textContent=width+' × '+height;
-    if(mode==='texture'){let delta=0,count=0;const compare=(a,b)=>{for(let k=0;k<4;k++)delta+=Math.abs(pixels[a+k]-pixels[b+k]);count+=4;};for(let y=0;y<height;y+=Math.max(1,height>>5))compare(4*y*width,4*((y+1)*width-1));for(let x=0;x<width;x+=Math.max(1,width>>5))compare(4*x,4*((height-1)*width+x));$('edgeStatus').textContent=delta/count<10?'✓ 타일 OK':'△ 타일 경계';}
+    if(mode==='texture'){
+      const edges=seams(pixels,width,height);
+      $('edgeStatus').textContent=edges.length?'⚠ 이음새 '+edges.join(' · '):'✓ 타일 OK';
+      $('edgeStatus').title='3×3 반복으로 경계 확인';
+    }
   }
   if(data.error)tell('미리보기 · '+data.error);dispatchPreview();
 };
@@ -300,10 +306,12 @@ function nodeRows(){
   $('nodes').replaceChildren(...s.nodes.map((node,i)=>{
     const row=element('div',{className:'node'}),head=element('div',{className:'line'}),op=element('select');
     options(op,operations.map((x,k)=>[x,ops[k]]).filter(([id])=>i||!compositeOps.has(id)));op.value=node.op;
-    op.onchange=()=>{record();node.op=op.value;delete node.mapSettings;delete node.inputs;delete node.multiSettings;delete node.effectTracks;if(Object.hasOwn(multiOps,node.op))node.inputs={[multiOps[node.op].ports[0]]:Math.max(0,i-1)};if(Object.hasOwn(mapFilters,node.op))node.value=mapFilters[node.op].value;nodeRows();dirty=true;queueDraft();};
+    op.onchange=()=>{record();node.op=op.value;delete node.materialParams;
+      if(procedural(node.op)){const p=node.materialParams=settingsFor(node.op);node.value=p[primaryKey(node.op)];}
+      delete node.mapSettings;delete node.inputs;delete node.multiSettings;delete node.effectTracks;if(Object.hasOwn(multiOps,node.op))node.inputs={[multiOps[node.op].ports[0]]:Math.max(0,i-1)};if(Object.hasOwn(mapFilters,node.op))node.value=mapFilters[node.op].value;nodeRows();dirty=true;queueDraft();};
     head.append(element('strong',{textContent:String(i+1)}),op);row.append(head);
     const param=element('select',{title:'키프레임 매개변수'});
-    const fields=Object.hasOwn(coordinateFilters,node.op)?['value','angle','offsetX','offsetY']:Object.hasOwn(filters,node.op)?(node.op==='motionBlur'||node.op==='rgbSplit'?['value','angle']:['value']):compositeOps.has(node.op)?['value','opacity','gain','bias']:Object.keys(nodeControls).filter(k=>{
+    const fields=procedural(node.op)?['value','opacity']:Object.hasOwn(coordinateFilters,node.op)?['value','angle','offsetX','offsetY']:Object.hasOwn(filters,node.op)?(node.op==='motionBlur'||node.op==='rgbSplit'?['value','angle']:['value']):compositeOps.has(node.op)?['value','opacity','gain','bias']:Object.keys(nodeControls).filter(k=>{
       if(['radius','width','softInner','softOuter'].includes(k))return node.op==='bandRing';
       return node.op==='advection'||!['octaves','flow','warp'].includes(k);
     });
@@ -318,7 +326,21 @@ function nodeRows(){
       file.onchange=async()=>{const selected=file.files[0],state=s;if(!selected)return;
         try{const uri=await imageURI(selected);await readImage(uri);record();node.imageUri=uri;await prepareImage(state);queueDraft();dirty=true;}catch(e){tell(e.message);}};
     }
-    if(node.op==='naturalMaterial')materialControls(row,node,params=>{record();node.materialParams=params;node.tint=params.out_colorB;dirty=true;queueDraft();});
+    if(procedural(node.op)){
+      let dragging=false;
+      const update=(key,value,live=false)=>{
+        if(!dragging)record();dragging=live;
+        const p=settingsFor(node.op,key?{...node.materialParams,[key]:value}:{});
+        if(key==='evenCounts'){node.value=p.countX=2*Math.ceil(node.value/2);p.countY=2*Math.ceil(p.countY/2);}
+        if(!key||key===primaryKey(node.op))node.value=p[primaryKey(node.op)];
+        if(!key||key==='out_colorB'){node.tint=p.out_colorB;if(!i){s.color=p.out_colorB;$('color').value=s.color;}}
+        if(!i&&(key==='seed'||!key)){s.seed=key?p.seed:1;delete p.seed;$('seed').value=s.seed;}
+        node.materialParams=p;dirty=true;
+        if(!live){const scroll=$('paramScroll'),top=scroll.scrollTop;nodeRows();scroll.scrollTop=top;queueDraft();}
+      };
+      row.classList.add('generatorNode');
+      row.prepend(moduleControls(node,i,s.seed,update,(id,value)=>chromeUI.moduleKey(id,value)));
+    }
     if(Object.hasOwn(mapFilters,node.op))mapControls(row,node,settings=>{record();node.mapSettings=settings;dirty=true;queueDraft();});
     if(Object.hasOwn(multiOps,node.op)){
       for(const port of multiOps[node.op].ports){
@@ -489,7 +511,7 @@ $('addSource').onclick=()=>{const cfg=s.advanced.volume;if(cfg.sources.length>=7
 function sync(){sourceRows();
   $('recipe').value=Object.keys(recipes).find(k=>JSON.stringify(recipe(k))===JSON.stringify(s.nodes))||'';syncSettings(s.advanced);$('keyColor').value=s.keyColor;prepareImage(s).catch(e=>tell(e.message));
   $('budget').value=s.budget;
-  $('fps').value=Number((s.frames/s.seconds).toFixed(2));$('columns').value=s.columns??0;
+  $('fps').value=Number((s.frames/s.seconds).toFixed(2));$('columns').value=s.columns??0;$('includeEnd').checked=!!s.includeEnd;
   for(const id of ['outputHeight','sdf','aa','padding','metallic'])$(id).value=s[id];
   for(const key of [...Object.keys(ranges),'color','size','form','material'])$(key).value=s[key];
   $('form').querySelector('[value=import]').disabled=!s.imported;nodeRows();pointRows();modifierRows();loadSprite(s.sprite);setEmitter();replaceMesh();switchMode(mode);
@@ -497,10 +519,11 @@ function sync(){sourceRows();
 for(const [key,[min,max,int]] of Object.entries(ranges)){
   $(key).onchange=()=>{let value=Math.min(max,Math.max(min,Number($(key).value)||min));s[key]=int?Math.round(value):value;$(key).value=s[key];dirty=true;
     if(['radius','segments'].includes(key))replaceMesh(); else if(activeShape==='fracture'&&['pieces','seed','seconds'].includes(key))replaceMesh(true);
+    if(key==='seed'&&procedural(s.nodes[0].op)){if(s.nodes[0].materialParams)delete s.nodes[0].materialParams.seed;nodeRows();}
     if(['count','dot','seed'].includes(key))setEmitter();$('fps').value=Number((s.frames/s.seconds).toFixed(2));statusStats();
   };
 }
-for(const key of ['color','size','material','form'])$(key).onchange=()=>{s[key]=key==='size'?Number($(key).value):$(key).value;dirty=true;if(key==='color')for(const n of s.nodes)delete n.tint;if(key==='form'){s.meshNetwork=null;replaceMesh();switchMode(mode);}if(key==='material')setEmitter();statusStats();};
+for(const key of ['color','size','material','form'])$(key).onchange=()=>{s[key]=key==='size'?Number($(key).value):$(key).value;dirty=true;if(key==='color'){for(const n of s.nodes){delete n.tint;if(procedural(n.op))n.materialParams={...n.materialParams,out_colorB:s.color};}nodeRows();}if(key==='form'){s.meshNetwork=null;replaceMesh();switchMode(mode);}if(key==='material')setEmitter();statusStats();};
 options($('recipe'),[['','직접 편집'],...Object.keys(recipes).map(n=>[n,n])]);$('recipe').onchange=()=>{if(!$('recipe').value)return;s.nodes=recipe($('recipe').value);nodeRows();dirty=true;statusStats();};
 $('vary').onclick=()=>{s.seed=Math.floor(Math.random()*999999);$('seed').value=s.seed;
   for(const n of s.nodes)if(!n.keys.length)n.value=Math.min(64,Math.max(.05,n.value*(.75+Math.random()*.5)));nodeRows();setEmitter();dirty=true;};
@@ -570,6 +593,7 @@ for(const id of ['cloneAsset','newAsset'])$(id).onclick=()=>{
 $('undoEdit').onclick=()=>historyMove(past,future);$('redoEdit').onclick=()=>historyMove(future,past);
 document.addEventListener('change',e=>{if(e.target.closest('aside')&&!['assetQuery','channel','tiles','wire'].includes(e.target.id))record();},true);
 document.addEventListener('click',e=>{if(e.target.closest('aside button')&&e.target.id!=='fracture')record();},true);
+$('includeEnd').onchange=()=>{record();s.includeEnd=$('includeEnd').checked;dirty=true;queueDraft();};
 $('columns').onchange=()=>{s.columns=Number($('columns').value);};
 $('fps').onchange=()=>{const fps=Math.max(.25,Math.min(240,Number($('fps').value)||8));s.seconds=Math.min(8,Math.max(.2,s.frames/fps));$('seconds').value=s.seconds;$('fps').value=Number((s.frames/s.seconds).toFixed(2));if(activeShape==='fracture')replaceMesh(true);};
 $('channel').onchange=$('tiles').onchange=()=>{dirty=true;};
@@ -655,11 +679,13 @@ async function exportBatch(selection){
       const a=project.assets[i],settings=a.state,w=settings.size,h=settings.outputHeight||w;
       const dir=String(i+1).padStart(2,'0')+'-'+a.name.replace(/[^\p{L}\p{N}_-]+/gu,'_')+'/';
       await prepareImage(settings);
-      let image=finalTexture(settings,w,h,0,true);
+      let image;
       if(a.view==='volume'){
-        const cfg=settings.advanced.volume,frame=createVolume(cfg,settings.seed).at(0),volume=projectVolume(frame,cfg.angle,settings.color,false,cfg.light,undefined,cfg.shading);
-        image=resize(volume.out,volume.res,w,h);
-      }else if(a.preferredFormat==='flow')image=flowMap(image,w,h,settings.advanced.flow,settings.strokes);
+        const cfg=settings.advanced.volume,frame=createVolume(cfg,settings.seed).at(0);
+        image=projectVolume(frame,cfg.angle,colorAt(settings,0),false,cfg.light,w,cfg.shading).out;
+        if(w!==h)image=resize(image,w,w,h);
+      }else image=finalTexture(settings,w,h,0,true);
+      if(a.view!=='volume'&&a.preferredFormat==='flow')image=flowMap(image,w,h,settings.advanced.flow,settings.strokes);
       else if(a.preferredFormat==='normal')image=materialMaps(image,w,h,settings.metallic,settings.advanced.image).normal;
       else if(a.preferredFormat==='sourcePng'&&settings.imagePixels){
         const src=settings.imagePixels;files[dir+'source.png']=encodePng({width:src.width,height:src.height,channels:4,data:new Uint8Array(src.data.buffer)});
@@ -683,7 +709,7 @@ function frame(size,t){
 }
 function finalTexture(settings,w,h,t,finish,depth=8){
   const aa=settings.aa,ArrayType=depth===16?Uint16Array:Uint8ClampedArray,result=new ArrayType(w*h*4);
-  const global=settings.nodes.some(n=>n.op==='distortRG'||Object.hasOwn(coordinateFilters,n.op));
+  const global=settings.nodes.some(n=>['distortRG','scatter','shine','maskedBlend'].includes(n.op)||Object.hasOwn(mapFilters,n.op)||Object.hasOwn(coordinateFilters,n.op));
   const frame=global?renderTexture(settings,w*aa,t,h*aa,0,h*aa,depth):null;
   // Render in horizontal bands to bound memory even for 4x sampling.
   for(let top=0;top<h;top+=8){
@@ -702,6 +728,7 @@ function resize(data,sourceSize,w,h){
 async function asset(){
   const format=$('format').value,name='ember-'+mode;
   const sequence=['sheet','unity','unreal'].includes(format),w=sequence&&s.sequence?.size||s.size,h=mode==='texture'?Math.max(1,Math.round(w*(s.outputHeight||s.size)/s.size)):w;
+  const sampleTime=i=>i/(s.frames-Number(!!s.includeEnd));
   function pixels(t,finish=true){
     if(mode==='volume'){return volumeAt(t,false,w).out;}
     return mode==='texture'?finalTexture(s,w,h,t,finish):frame(w,t).getContext('2d').getImageData(0,0,w,h).data;
@@ -715,7 +742,7 @@ async function asset(){
   }
   if(format==='normal'){const out=materialMaps(pixels(time,false),w,h,s.metallic,s.advanced.image);download('ember-normal.png',pngBytes(out.normal));return;}
   if(format==='png16'){
-    const data=finalTexture(s,w,h,time,true,16),out=s.advanced.image.trim?cropAlpha(data,w,h,257*s.advanced.image.threshold):{data,w,h};
+    const data=mode==='volume'?Uint16Array.from(pixels(time),v=>v*257):finalTexture(s,w,h,time,true,16),out=s.advanced.image.trim?cropAlpha(data,w,h,257*s.advanced.image.threshold):{data,w,h};
     download('ember-16bit.png',encodePng({width:out.w,height:out.h,channels:4,depth:16,data:out.data}));return;
   }
   if(format==='flow'){download('ember-flow.png',pngBytes(flowMap(pixels(time,false),w,h,s.advanced.flow,s.strokes)));return;}
@@ -724,7 +751,7 @@ async function asset(){
     if(sw>8192||sh>8192)throw Error('시트 한 변은 최대 8192px입니다.');
     const ids=format==='six'?[0,1]:[2],buffers=ids.map(()=>new Uint8Array(sw*sh*4));
     for(let f=0;f<s.frames;f++){
-      const v=volumeAt(f/s.frames,true,w);ids.forEach((id,k)=>{
+      const v=volumeAt(sampleTime(f),true,w);ids.forEach((id,k)=>{
         const src=v.planes[id];
         for(let y=0;y<h;y++)buffers[k].set(src.subarray(y*w*4,(y+1)*w*4),(((Math.floor(f/cols)*h+y)*sw)+(f%cols)*w)*4);
       });await new Promise(ok=>setTimeout(ok,0));
@@ -756,8 +783,8 @@ async function asset(){
     const cols=Math.min(s.frames,s.columns||Math.ceil(Math.sqrt(s.frames))),rows=Math.ceil(s.frames/cols),sw=cols*w,sh=rows*h;
     if(sw>8192||sh>8192)throw Error('시트 한 변은 최대 8192px입니다.');
     const sheet=new Uint8Array(sw*sh*4),extras={},motion=s.sequence?.motion?new Uint8Array(sw*sh*4):null;let prior;
-    if(motion)prior=pixels((s.frames-1)/s.frames);
-    for(let i=0;i<s.frames;i++){const src=pixels(i/s.frames),x=i%cols*w,y=Math.floor(i/cols)*h;
+    if(motion)prior=pixels(s.includeEnd?0:sampleTime(s.frames-1));
+    for(let i=0;i<s.frames;i++){const src=pixels(sampleTime(i)),x=i%cols*w,y=Math.floor(i/cols)*h;
       if(s.sequence?.individual)extras['frames/frame-'+String(i).padStart(3,'0')+'.png']=pngBytes(src,w,h);
       for(let j=0;j<h;j++)sheet.set(src.subarray(j*w*4,(j+1)*w*4),((y+j)*sw+x)*4);
       if(motion){const velocity=frameMotion(prior,src,w,h);for(let j=0;j<h;j++)motion.set(velocity.subarray(j*w*4,(j+1)*w*4),((y+j)*sw+x)*4);prior=src;}

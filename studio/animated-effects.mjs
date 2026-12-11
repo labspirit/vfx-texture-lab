@@ -1,3 +1,4 @@
+import {primaryKey,procedural,fieldsFor} from './procedural.mjs';
 import {evaluate} from './curves.mjs';
 import {effectFields} from './effect-fields.mjs';
 
@@ -16,8 +17,7 @@ export function effectSettings(op,params={}){
     return [f.key,v];
   }));
 }
-const materialFields=[{key:'detail',label:'디테일',initial:5,min:1,max:8},{key:'amount',label:'특징 세기',initial:.6,min:0,max:1},{key:'sharp',label:'선명도',initial:.5,min:0,max:1}];
-export const animatedFields=op=>(op==='naturalMaterial'?materialFields:effectFields[op]||[]).filter(f=>typeof f.initial==='number'||(!f.choices&&typeof f.initial==='string'));
+export const animatedFields=op=>(procedural(op)?fieldsFor(op).filter(f=>![primaryKey(op),'out_colorB'].includes(f.key)):effectFields[op]||[]).filter(f=>typeof f.initial==='number'||(!f.choices&&typeof f.initial==='string'));
 export function effectAt(node,t){
   const settings=node.multiSettings??node.materialParams;
   if(!node.effectTracks)return settings;

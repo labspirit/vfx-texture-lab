@@ -15,7 +15,7 @@ export const groups={
   flow:{section:'graph',title:'플로맵',fields:{
     mode:['방향',['radial','바깥쪽','inward','안쪽','swirl','회전','fixed','고정','gradient','마스크 기울기','curl','컬 노이즈']],strength:['세기',.8,0,2,.05],angle:['고정 각도',0,-180,180,1],radius:['브러시 반경',.12,.01,.5,.01],flip:['Y 반전',false]}},
   volume:{section:'volumePanel',title:'볼륨 베이크',fields:{
-    sourceX:['방출 X',.5,.1,.9,.01],sourceY:['방출 높이',.16,.1,.9,.01],radius:['방출 반경',.1,.04,.25,.01],emission:['방출 방식',['continuous','연속','burst','버스트','orbit','이동']],obstacle:['중앙 장애물',['off','끄기','sphere','구','box','상자']],obstacleSize:['장애물 반경',.16,.05,.3,.01],
+    sourceX:['방출 X',.5,0,1,.01],sourceY:['방출 높이',.16,.1,.9,.01],radius:['방출 반경',.1,.04,.25,.01],emission:['방출 방식',['continuous','연속','burst','버스트','orbit','이동']],obstacle:['중앙 장애물',['off','끄기','sphere','구','box','상자']],obstacleSize:['장애물 반경',.16,.05,.3,.01],
     shading:['볼륨 색상',['material','물질 색','tint','프로젝트 색']],light:['조명 방향',['studio','스튜디오','left','왼쪽','right','오른쪽','top','위','bottom','아래','front','앞','back','뒤']],type:['유형',['smoke','연기','fire','불꽃','liquid','액체']],grid:['복셀 해상도',['20','20³','28','28³','36','36³','48','48³','64','64³']],lift:['부력',1.2,-5,12,.1],curl:['난류',1.1,0,3,.1],density:['밀도',1,0,6,.1],wind:['측풍',0,-2,2,.1],angle:['카메라 각도',0,-180,180,5]}},
   source:{section:'graph',title:'입력 이미지 · 배경 제거 및 채널 패킹',fields:{output:['그래프 최종 이미지',['color','원본 RGBA','mask','밝기 마스크']],remove:['제거 기준',['off','끄기','color','선택 색상','black','검정','white','흰색']],tolerance:['색 허용차',12,0,255,1],softness:['경계 부드러움',20,1,255,1],...outputChannels}},
   image:{section:'graph',title:'맵 및 시퀀스 출력',fields:{

@@ -45,7 +45,21 @@ try{
   await page.click('#toggleDock');assert.equal(await page.locator('.assetEntry').count(),5);assert.ok(await page.locator('#nodeGraph').isVisible());
   await page.click('#atlasPack');assert.ok(await page.getByRole('dialog').getByLabel('간격 (px)').isVisible());await page.click('#dismiss');
   await page.click('#home');await page.locator('.startCards button').filter({hasText:'빈 프로젝트'}).click();assert.equal(await page.locator('.assetEntry').count(),0);
-  await page.locator('.assetHead button').filter({hasText:'+ 추가'}).first().click();await page.getByRole('dialog').getByPlaceholder('생성기 검색').fill('caustics');await page.locator('.dialogList button').first().click();
+  await page.locator('.assetHead button').filter({hasText:'+ 추가'}).first().click();
+  const menu=page.locator('.generatorMenu'),bounds=await menu.boundingBox();
+  assert.equal(bounds.x,8);assert.equal(bounds.width,280);
+  await menu.getByRole('button',{name:'▦ 썸네일 브라우저'}).click();
+  assert.ok(await menu.locator('canvas').count()>=9);
+  await menu.getByRole('searchbox').fill('caustics');await menu.locator('.generatorList button').first().click();
+  const controls=page.locator('.moduleControls').first();
+  for(const [name,value] of [['scale',7],['layer2',.8],['d_repX',2],['d_repY',3],['d_rotSafe','90']]){
+    const input=controls.locator('[data-generator="'+name+'"]');
+    if(typeof value==='string')await input.selectOption(value);
+    else{await input.fill(String(value));await input.press('Tab');}
+    assert.equal(await input.inputValue(),String(value));
+  }
+  await controls.getByTitle('위상 키 기록').click();assert.equal(await page.inputValue('#trackTarget'),'0/fx/phase');
+  await page.click('#tileButtons [data-value="2"]');assert.equal(await page.inputValue('#tiles'),'2');
   assert.equal(await page.locator('.assetEntry').count(),1);
   await page.click('#openProject');await page.waitForFunction(()=>document.querySelector('#projectName').textContent==='검기 테스트');
   await page.click('#saveNative');await page.waitForFunction(()=>window.savedJSON?.format==='maxvfx-project');assert.equal((await page.evaluate(()=>window.savedJSON)).assets.length,3);

@@ -1,3 +1,10 @@
+# 2026-12-12 · 생성 메뉴, 절차형 타일과 기체 출력
+
+- 저장소 [labspirit/vfx-texture-lab](https://github.com/labspirit/vfx-texture-lab)의 `feature/vfx-study-studio` 브랜치를 사용한다. 클론, 설치, 도구 버전, 빌드, 실행, 테스트 및 선택 변수 `CHROME_PATH`는 README에 있다. Windows에서 `Ember Workbench.exe`와 같은 폴더의 `Workbench.html`을 사용한다.
+- `studio/generator-ui.mjs`는 왼쪽 추가 메뉴와 모듈별 필드, `procedural.mjs`는 9개 모듈의 반복 좌표와 렌더링, `tiling.mjs`는 경계 검사를 담당한다. 썸네일과 결과 모두 생성기에서 계산한다. 생성기 데이터는 네이티브 단독·레이어·노드와 키 트랙으로 저장한다.
+- 평면 기체의 방출 모양·시간·간격과 장애물, 방향별 산란과 6방향 채널, 시트 끝 프레임과 전체 내보내기 해상도를 수정했다. `npm run build`, `npm test`, `npm run test:browser`와 설치본 비교 5개 스크립트의 조건은 [비교 기록](studio/COMPARISON.md)에 정리했다.
+- 다음 작업은 나머지 그레인·직조·도형 모듈의 전용 옵션, 설치본에만 있는 생성기와 레시피, 내보내기 패널 세부 구성, 액체의 얇은 막과 반사·불투명도다. 원본과 전체가 일치하지 않는다. 설치본 파일과 개인 작업 데이터는 저장소에 포함하지 않는다.
+
 # 2026-12-10 · 재질, 유체, 복합 광택 프레임 대조
 
 - `Ember Workbench.exe`가 같은 폴더의 `Workbench.html`을 실행한다. 저장소와 브랜치, 클론 명령, Node·npm 버전, 빌드·테스트·실행, 선택적 `CHROME_PATH`는 README에 있다. 추가 필수 환경 변수는 없다.

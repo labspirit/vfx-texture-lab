@@ -1,3 +1,5 @@
+import {generatorMenu} from './generator-ui.mjs';
+import {procedural} from './procedural.mjs';
 import {sheetTool} from './sheet-dialog.mjs';
 import {effectFields} from './effect-fields.mjs';
 import {meshOps} from './mesh-ops.mjs';
@@ -45,19 +47,17 @@ export function editorUI(api){
     body.append(row('생성기',src),row('합성',blend));foot.prepend(button('추가',()=>{api.layer(src.value,blend.value);close();refresh();}));
   }
   function openGallery(){modal('PNG 레시피 갤러리','galleryDialog');gallery(body,async f=>{await api.importPng(f);close();},api.saveRecipe,report);}
-  function addMenu(mesh){
-    modal(mesh?'메시 추가':'텍스처 추가');const query=el('input',{className:'dialogField',type:'search',placeholder:'생성기 검색'}),list=el('div',{className:'dialogList'});body.append(button('📁 갤러리',openGallery),query,list);
-    if(mesh)query.before(button('새 메시 노드 그래프',()=>{api.newMeshGraph();close();}));
-    if(!mesh){for(const [id,name] of [['tex.fluid','유체 시뮬레이션'],['tex.liquid','3D 액체']])query.before(button(name,()=>{api.nativeGenerator(id,name);close();}));}
-    const choices=mesh?Array.from(by('form').options).filter(o=>o.value!=='import').map(o=>[o.text,'mesh:'+o.value]):api.sources();
-    function refresh(){list.replaceChildren();for(const [label,id] of choices.filter(([n,k])=>(n+' '+k).toLowerCase().includes(query.value.toLowerCase())))list.append(button(label,()=>{api.add(makeAsset(label,id));close();}));}
-    query.oninput=refresh;refresh();query.focus();
+  function addMenu(mesh,anchor){
+    modal(mesh?'메시 추가':'텍스처 추가','generatorMenu');
+    dialog.classList.remove('detailWindow');const rect=anchor.getBoundingClientRect();
+    dialog.style.setProperty('--popup-y',Math.max(8,Math.min(rect.bottom+8,innerHeight-320))+'px');
+    generatorMenu(body,api,mesh,close,openGallery);
   }
   function library(){
     const {items,active,visible,name}=api.get();by('assetGroups').replaceChildren();by('projectName').textContent=name;
     for(const mesh of [false,true]){
       const matches=items.map((a,i)=>[a,i]).filter(([a])=>isMesh(a)===mesh),group=el('div'),head=el('div',{className:'assetHead'});
-      head.append(el('b',{textContent:mesh?'메시':'텍스처'}),el('small',{textContent:matches.length}),button(mesh?'가져오기':'IMG',()=>api.fileAsset(mesh)),button('+ 추가',()=>addMenu(mesh)));
+      head.append(el('b',{textContent:mesh?'메시':'텍스처'}),el('small',{textContent:matches.length}),button(mesh?'가져오기':'IMG',()=>api.fileAsset(mesh)),button('+ 추가',e=>addMenu(mesh,e.currentTarget)));
       group.append(head);
       let count=0;
       for(const [a,i] of matches){if(!visible.includes(i))continue;count++;const entry=button('',()=>api.select(i),a.name);entry.className='assetEntry'+(active===i?' active':'');entry.append(drawing(a),el('span',{textContent:a.name}));group.append(entry);}
@@ -105,6 +105,7 @@ export function editorUI(api){
       for(const [id,name,track] of tracks){const lane=el('div',{className:'summaryLane'}),marks=el('div');lane.append(el('small',{textContent:name}),marks);for(const [t] of track.keys){const b=button('◆',()=>{seek(t);tracksVisible=true;refresh();change('trackTarget',id);});b.style.left=100*t+'%';marks.append(b);}summary.append(lane);}
       if(!tracks.length)summary.append(el('small',{textContent:'파라미터 옆 ◆ 를 누르면 현재 프레임에 키가 잡힙니다.'}));
     }
+    by('graph').classList.toggle('baseGenerator',tex&&!graph&&procedural(state.nodes[0].op));
     by('bladeFields').hidden=!trail;
     if(trail)for(const i of by('bladeFields').querySelectorAll('[data-track]'))i.value=state.nodes[0].tracks?.[i.dataset.track]?.value??controls[i.dataset.track][3];
   }
@@ -112,6 +113,7 @@ export function editorUI(api){
   function resetView(){zoom=.9;pan=[0,0];transform();}
   function transform(){api.redraw();view.style.setProperty('--viewScale',zoom);view.style.setProperty('--panX',pan[0]+'px');view.style.setProperty('--panY',pan[1]+'px');}
   by('inspectCodec').onchange=by('inspectMip').onchange=api.redraw;
+  by('edgeStatus').onclick=()=>{change('tiles','3');refresh();};
   by('wrapView').onclick=()=>{api.record();const s=api.get().state;s.wrap=!s.wrap;if(s.wrap&&by('tiles').value==='1')change('tiles','2');api.edited();refresh();};
   let handles=false;
   by('handleView').onclick=()=>{handles=!handles;by('handleView').setAttribute('aria-pressed',handles);view.classList.toggle('handleEditing',handles);};
@@ -119,7 +121,9 @@ export function editorUI(api){
   by('tex').addEventListener('wheel',e=>{if(api.painting())return;e.preventDefault();zoom=Math.max(.15,Math.min(8,zoom*Math.exp(-e.deltaY*.001)));transform();},{passive:false});
   by('tex').addEventListener('pointerdown',e=>{if(api.painting()||e.button!==0)return;if(handles&&api.get().mode==='texture'){api.record();drag={handle:true};}else drag=[e.clientX-pan[0],e.clientY-pan[1]];e.currentTarget.setPointerCapture(e.pointerId);});
   by('tex').addEventListener('pointermove',e=>{if(drag?.handle){const r=e.currentTarget.getBoundingClientRect(),c=e.currentTarget,fit=Math.min(r.width/c.width,r.height/c.height),w=c.width*fit,h=c.height*fit,x=(e.clientX-r.left-r.width/2)*2/w,y=(e.clientY-r.top-r.height/2)*2/h;
-    const n=api.get().state.nodes[0],tracks=n.tracks??={};for(const [k,v] of Object.entries(n.op==='trail'?{blade:(1-y)/2}:{offsetX:x,offsetY:y})){const [,min,max]=controls[k];tracks[k]={...tracks[k],keys:tracks[k]?.keys||[],value:Math.max(min,Math.min(max,v))};}api.redraw();}else if(drag){pan=[e.clientX-drag[0],e.clientY-drag[1]];transform();}});
+    const n=api.get().state.nodes[0],tracks=n.tracks??={};
+    if(procedural(n.op)){n.materialParams={...n.materialParams,d_offX:x*.5,d_offY:-y*.5};api.redraw();return;}
+    for(const [k,v] of Object.entries(n.op==='trail'?{blade:(1-y)/2}:{offsetX:x,offsetY:y})){const [,min,max]=controls[k];tracks[k]={...tracks[k],keys:tracks[k]?.keys||[],value:Math.max(min,Math.min(max,v))};}api.redraw();}else if(drag){pan=[e.clientX-drag[0],e.clientY-drag[1]];transform();}});
   by('tex').addEventListener('lostpointercapture',()=>{if(drag?.handle){api.edited();refresh();}drag=null;});
   for(const [id,ctrl,values] of [['tileButtons','tiles',['1','2','3']],['channelButtons','channel',['RGBA','RGB','R','G','B','A']]])for(const value of values){
     const b=button(ctrl==='tiles'?value+'×'+value:value,()=>{change(ctrl,value);refresh();});b.dataset.value=value;by(id).append(b);
@@ -256,5 +260,10 @@ export function editorUI(api){
   document.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();by('keys').click();return;}if(dialog.open)return;const edit=e.target.closest('input,textarea,select,[contenteditable=true]');if(e.ctrlKey||e.metaKey){const id={n:'emptyProject',o:'openProject',s:e.shiftKey?'saveAs':'saveNative',h:'history',z:e.shiftKey?'redoEdit':'undoEdit',y:'redoEdit'}[e.key.toLowerCase()];if(id&&(!edit||!['undoEdit','redoEdit'].includes(id))){e.preventDefault();by(id).click();}}else if(!edit&&[' ','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();if(e.key===' ')by('play').click();else step(e.key==='ArrowLeft'?-1:1);}});
   by('format').addEventListener('change',()=>{by('saveAsset').textContent=by('format').selectedOptions[0].text+' 내보내기';});
   by('quality').value=pref('quality','auto');
-  return {embedRecipe:()=>pref('embedRecipe',true),library,refresh,syncFrame,recent,close:()=>{if(dialog.open)close();},start:()=>{if(pref('home',true))home();},reset(){graphVisible=false;tracksVisible=false;by('inspectCodec').value='rgba';by('inspectMip').value='0';resetView();}};
+  return {moduleKey:(id,value)=>{
+    tracksVisible=true;refresh();change('trackTarget',id);
+    if(by('trackTarget').value!==id)return;
+    by('keyValue').value=value;
+    Array.from(by('trackDock').querySelectorAll('button')).find(b=>b.textContent==='키 기록')?.click();
+  },embedRecipe:()=>pref('embedRecipe',true),library,refresh,syncFrame,recent,close:()=>{if(dialog.open)close();},start:()=>{if(pref('home',true))home();},reset(){by('paramScroll').scrollTop=0;graphVisible=false;tracksVisible=false;by('inspectCodec').value='rgba';by('inspectMip').value='0';resetView();}};
 }

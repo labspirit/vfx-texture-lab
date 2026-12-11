@@ -1,4 +1,4 @@
-import {materialSettings} from './natural-material.mjs';
+import {procedural,settingsFor} from './procedural.mjs';
 import {layerStack} from './layer-stack.mjs';
 import {blendModes,fieldMap,fingerprint} from './native-fields.mjs';
 
@@ -19,7 +19,7 @@ export function nativeLayerAsset(s,old,raw,encode){
       const track=Object.keys(mapping).find(k=>mapping[k]===key);
       if(key==='seed'&&s.seed!==old?.seed||key==='out_colorB'&&(n.tint!==previous.tint||s.color!==old?.color)||track==='value'&&n.value!==previous.value||track&&!eq(n.tracks?.[track],previous.tracks?.[track]))source[key]=value;
     }
-    if(n.op==='naturalMaterial'&&!eq(n.materialParams,previous.materialParams))Object.assign(source,materialSettings(n.materialParams));
+    if(procedural(n.op)&&!eq(n.materialParams,previous.materialParams))Object.assign(source,settingsFor(n.op,n.materialParams),{[mapping.value]:n.value});
     return source;
   }
   const base=generated[0],baseParams=nodeData(stack.base,base,before?.base,raw,'base');

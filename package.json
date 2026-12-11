@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "build": "node build.mjs && node studio/build.mjs",
-    "test": "node verify.mjs && node studio/check.mjs && node studio/parity-check.mjs && node studio/workspace-check.mjs && node studio/authoring-check.mjs && node studio/effect-check.mjs",
+    "test": "node verify.mjs && node studio/check.mjs && node studio/parity-check.mjs && node studio/workspace-check.mjs && node studio/authoring-check.mjs && node studio/effect-check.mjs && node studio/procedural-check.mjs",
     "test:browser": "node studio/editor-check.mjs && node studio/browser-check.mjs && node studio/authoring-browser.mjs && node studio/effect-browser.mjs"
   },
   "dependencies": {

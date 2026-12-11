@@ -82,3 +82,47 @@ dialog.detailWindow[open]{display:flex;flex-direction:column;width:min(var(--win
 
 .variationsDialog{--window-width:1060px;--window-height:800px}.variationsDialog #modalBody{display:flex;flex-direction:column;padding:0;overflow:hidden}.variationsDialog #modalBody>.modalGroup{margin:0;padding:4px 12px;min-height:42px;border-bottom:1px solid var(--line)}.variationsDialog .variantGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start;overflow:auto;flex:1;padding:12px}.variationsDialog .variantGrid button{display:flex;flex-direction:column;gap:4px;align-items:center;min-width:0;padding:6px}.variationsDialog .variantGrid canvas{width:100%;height:auto;aspect-ratio:1}.variationsDialog #modalFoot{min-height:50px;padding:8px 12px}.variationsDialog #modalFoot small{margin-right:auto}
 .paletteDialog{--window-width:720px;--window-height:495.56px}.paletteDialog #modalBody>small{display:block;min-height:32px}.paletteDialog #modalBody>.modalGroup{min-height:39px;margin:10px 0}.paletteDialog .swatches{display:flex;gap:3px;flex-wrap:wrap}.paletteList{display:grid;gap:4px;max-height:50vh;overflow:auto}.paletteList .modalGroup{border:1px solid var(--line);border-radius:4px;margin:0;padding:3px 6px;height:32px}.paletteList strong{min-width:90px;margin:0}.paletteList button[title^="#"]{width:22px;height:20px;padding:0}.paletteList button:last-child{margin-left:auto}
+
+dialog.generatorMenu[open]{position:fixed;inset:var(--popup-y) auto auto 8px;margin:0;padding:0;width:min(280px,95vw);height:min(80vh,calc(100vh - var(--popup-y) - 8px));max-height:none;display:flex;background:var(--raised);box-shadow:0 12px 25px #0005;border:1px solid #3a3f49;border-radius:5px}
+.generatorMenu::backdrop{background:transparent}
+.generatorMenu .modalHeader,.generatorMenu #modalFoot{display:none}
+.generatorMenu #modalBody{width:100%;min-height:0;display:flex;flex-direction:column;padding:8px 6px 0;gap:10px}
+.generatorMenu #modalBody>input{width:100%;min-height:28px;margin-bottom:6px}
+.generatorMenu #modalBody>button{min-height:35px}
+.generatorTabs,.generatorList>div{display:flex}
+.generatorTabs button{flex:1;padding:1px 4px;background:none;color:var(--dim);border:1px solid transparent}
+.generatorTabs button[aria-pressed=true]{border-color:#505560;color:var(--ink);background:var(--panel)}
+.generatorList{border-top:1px solid #40434a;overflow:auto;scrollbar-width:thin;margin:0 -6px;padding:0 6px 5px}
+.generatorList small{display:block;color:var(--dim);padding:6px 5px 3px}
+.generatorList button{background:none;border:none;min-height:28px;padding:3px 8px;white-space:normal;text-align:left}
+.generatorList button:first-child{flex:1}
+.generatorList button:last-child{color:var(--dim);padding:2px}
+.generatorList>div:hover{background:#353943}
+.generatorList button:hover{color:var(--hot)}
+#graph.baseGenerator:not([hidden]){display:flex;flex-direction:column;padding:0;margin:0;border:none}
+.baseGenerator>#nodes{order:-1}
+.baseGenerator .generatorNode:first-child{background:none;margin:0;padding:0;border:none}
+.moduleTitle{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;gap:8px;min-height:26px}
+.moduleTitle button{flex-shrink:0}
+.moduleControls details{padding:0;margin:8px 0}
+.moduleControls summary{font-size:12px;font-weight:600;color:var(--hot)}
+.moduleParam{margin:6px 0;color:var(--dim);font-size:12px}
+.moduleParam>div:first-child{display:flex;justify-content:space-between;align-items:center;min-height:21px}
+.moduleParam button{color:var(--dim);font-size:11px;padding:0;border:none;background:none;min-width:16px;min-height:16px}
+.moduleParam button:hover{color:var(--hot)}
+.moduleParam .sliderLine select{width:100%;max-width:100%;height:27px}
+.moduleParam .sliderLine input[type=number]{flex:none;width:64px;min-height:25px}
+.moduleParam .sliderLine input[type=color]{flex:1}
+.moduleParam input[type=range]{accent-color:var(--hot)}
+
+.moduleParam .sliderLine input[type=range]{flex:1;max-width:none!important;width:auto!important}
+.generatorMenu .catalogActions{display:flex;gap:6px}
+.generatorMenu .catalogActions button{min-height:35px;flex:1;padding:2px}
+.generatorMenu .catalogActions button+button{flex:0 0 64px;font-size:11px}
+.generatorMenu .generatorList.thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.generatorList.thumbs small{grid-column:1/-1}
+.generatorList.thumbs>div{align-items:flex-start}
+.generatorList canvas{display:block;width:100%;margin:2px auto;background:repeating-conic-gradient(#35363b 0 25%,#24252b 0 50%) 0 0/12px 12px}
+.generatorList.thumbs button:first-child{padding:2px;font-size:11px;overflow-wrap:anywhere}
+.generatorMenu .generatorList:not(.thumbs){display:block}
+#edgeStatus{cursor:pointer}

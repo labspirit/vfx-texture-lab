@@ -1,5 +1,5 @@
+import {procedural,settingsFor} from './procedural.mjs';
 import {saveVolume} from './native-volume.mjs';
-import {materialSettings} from './natural-material.mjs';
 import {multiOps,multiSettings} from './multi-texture.mjs';
 import {mapFilters,mapSettings} from './map-filters.mjs';
 import {nativeLayerAsset} from './layer-native.mjs';
@@ -14,7 +14,7 @@ const id=prefix=>prefix+crypto.randomUUID().replaceAll('-','');
 const base64=bytes=>{let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw);};
 const reverse=(map,value)=>Object.keys(map).find(k=>map[k]===value&&!['normal','flowmap','fluid','liquid'].includes(k));
 const textureOptions=s=>({width:s.size,height:s.outputHeight||s.size,supersample:s.aa,padding:s.padding,compression:s.advanced.image.dds,mips:s.advanced.image.mips});
-function flipbook(s){const cols=Math.min(s.frames,s.columns||Math.ceil(Math.sqrt(s.frames)));return {frames:s.frames,cols,rows:Math.ceil(s.frames/cols),fps:s.frames/s.seconds};}
+function flipbook(s){const cols=Math.min(s.frames,s.columns||Math.ceil(Math.sqrt(s.frames)));return {includeEnd:!!s.includeEnd,frames:s.frames,cols,rows:Math.ceil(s.frames/cols),fps:s.frames/s.seconds};}
 function link(from,to,input){return {id:id('l'),from,to,input};}
 export function addMesh(root,s){
   const g=assetGeometry(s);let arrays;try{arrays=meshArrays(g);}finally{g.dispose();}
@@ -66,8 +66,8 @@ function textureAsset(root,s,raw){
       if(!native){const w=s.size,h=s.outputHeight||w,pixels=renderTexture({...s,nodes:[entry],imagePixels:s.imagePixels},w,0,h);
         p.image=imageId(root,'data:image/png;base64,'+base64(encode({width:w,height:h,channels:4,data:new Uint8Array(pixels.buffer)})),w,h);p.out_color='original';
       }
+      if(procedural(key))Object.assign(p,settingsFor(key,entry.materialParams));
       if(native)p[fieldMap(key).value]=entry.value;
-      if(key==='naturalMaterial')Object.assign(p,materialSettings(entry.materialParams));
     }
     for(const [k,tr] of Object.entries(entry.effectTracks||{}))track(target,k,tr);
     const mapping=fieldMap(key);track(target,mapping.value,entry);
@@ -99,7 +99,9 @@ function patchTexture(record,s,old){
     if(target.startsWith('blend:')){if(layer)layer.opacity=n.value;continue;}
     const holder=rawNode||layer||(target==='grade'?record.grade:target==='dissolve'?record.dissolve:record);
     if(!holder)return false;const params={...holder.params},mapping=fieldMap(n.op);
-    if(n.op==='naturalMaterial')Object.assign(params,materialSettings(n.materialParams));
+    if(procedural(n.op)&&fingerprint(n.materialParams??null)!==fingerprint(before.materialParams??null)){
+      Object.assign(params,settingsFor(n.op,n.materialParams));params[mapping.value]=n.value;
+    }
     if(Object.hasOwn(multiOps,n.op))Object.assign(params,multiSettings(n.op,n.multiSettings));
     if(Object.hasOwn(mapFilters,n.op))Object.assign(params,mapSettings(n.op,n.mapSettings));
     if(n.value!==before.value&&n.op!=='equalize')params[mapping.value]=n.value;
@@ -128,7 +130,8 @@ function projectAsset(root,a,raw,prior){
   const view=a.view||'texture',isMesh=['mesh','fracture'].includes(view);
   if(view==='volume'){
     const v=s.advanced.volume;record.kind='texture';record.generator=v.type==='liquid'?'tex.liquid':'tex.fluid';
-    record.params=saveVolume(v,record.params,s.color);
+    record.params=saveVolume(v,record.params,s.color);record.params.seed=s.seed;
+    if(v.nativeVolume&&v.type!=='liquid'&&v.sources.length)record.params.ex=v.sourceX+v.sources.at(-1).x-1;
     if(v.sources.length)record.params.spread=2*Math.hypot(v.sources[0].x-v.sourceX,v.sources[0].y-v.sourceY);
   }else if(isMesh){
     record.kind='mesh';
@@ -151,6 +154,10 @@ function projectAsset(root,a,raw,prior){
     if(generator){record.generator=generator.gen;record.params={...generator.params};delete record.graph;
       if(record.anim?.tracks)record.anim.tracks=record.anim.tracks.map(tr=>tr.target==='node:'+generator.id?{...tr,target:'base'}:tr);
     }
+  }
+  if(view==='texture'&&(!same('wrap')||s.wrap)){
+    if(record.graph?.nodes)for(const n of record.graph.nodes){if(n.op==='gen')n.params={...n.params,d_wrap:!!s.wrap};}
+    else record.params={...record.params,d_wrap:!!s.wrap};
   }
   if(record.kind==='texture'){record.texExport={...raw?.texExport,...textureOptions(s)};record.flipbook={...raw?.flipbook,...flipbook(s)};}
   record.emberWorkspace={signature:fingerprint(record),state:s,view,graphView:!!a.graphView,layerView:!!a.layerView,preferredFormat:a.preferredFormat};

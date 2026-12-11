@@ -1,0 +1,357 @@
+[
+  {
+    "key": "perlin",
+    "params": {},
+    "time": 0,
+    "mae": 0.03006
+  },
+  {
+    "key": "perlin",
+    "params": {
+      "scaleX": 7,
+      "scaleY": 3,
+      "seed": 77,
+      "octaves": 6,
+      "persistence": 0.67,
+      "warp": 0.8,
+      "mode": "ridged"
+    },
+    "time": 0,
+    "mae": 0.02832
+  },
+  {
+    "key": "perlin",
+    "params": {
+      "mode": "value"
+    },
+    "time": 0,
+    "mae": 0.03082
+  },
+  {
+    "key": "perlin",
+    "params": {
+      "mode": "turb"
+    },
+    "time": 0,
+    "mae": 0.01855
+  },
+  {
+    "key": "perlin",
+    "params": {
+      "d_repX": 2,
+      "d_repY": 3,
+      "d_offX": 0.12,
+      "d_rotSafe": "90"
+    },
+    "time": 0,
+    "mae": 0.03754
+  },
+  {
+    "key": "perlin",
+    "params": {
+      "d_tileSafe": false,
+      "d_scaleX": 2,
+      "d_scaleY": 0.75,
+      "d_rot": 37
+    },
+    "time": 0,
+    "mae": 0.03136
+  },
+  {
+    "key": "voronoi",
+    "params": {},
+    "time": 0,
+    "mae": 0.03082
+  },
+  {
+    "key": "voronoi",
+    "params": {
+      "mode": "cells",
+      "metric": "manhattan",
+      "seed": 19
+    },
+    "time": 0,
+    "mae": 0.07693
+  },
+  {
+    "key": "voronoi",
+    "params": {
+      "mode": "edge",
+      "metric": "cheby",
+      "octaves": 3
+    },
+    "time": 0,
+    "mae": 0.01617
+  },
+  {
+    "key": "cells",
+    "params": {
+      "type": "cracks",
+      "aspectY": 1.4,
+      "seed": 42
+    },
+    "time": 0,
+    "mae": 0.03092
+  },
+  {
+    "key": "cells",
+    "params": {
+      "type": "cells",
+      "aspectY": 1.4,
+      "seed": 42
+    },
+    "time": 0,
+    "mae": 0.01519
+  },
+  {
+    "key": "cells",
+    "params": {
+      "type": "crystal",
+      "aspectY": 1.4,
+      "seed": 42
+    },
+    "time": 0,
+    "mae": 0.03027
+  },
+  {
+    "key": "cells",
+    "params": {
+      "type": "blocks",
+      "aspectY": 1.4,
+      "seed": 42
+    },
+    "time": 0,
+    "mae": 0.01975
+  },
+  {
+    "key": "cells",
+    "params": {
+      "type": "voronoi",
+      "aspectY": 1.4,
+      "seed": 42
+    },
+    "time": 0,
+    "mae": 0.03049
+  },
+  {
+    "key": "pattern",
+    "params": {
+      "mode": "stripesX"
+    },
+    "time": 0,
+    "mae": 0
+  },
+  {
+    "key": "pattern",
+    "params": {
+      "mode": "stripesY"
+    },
+    "time": 0,
+    "mae": 0
+  },
+  {
+    "key": "pattern",
+    "params": {
+      "mode": "grid"
+    },
+    "time": 0,
+    "mae": 0
+  },
+  {
+    "key": "pattern",
+    "params": {
+      "mode": "dots"
+    },
+    "time": 0,
+    "mae": 0
+  },
+  {
+    "key": "pattern",
+    "params": {
+      "mode": "checker"
+    },
+    "time": 0,
+    "mae": 0
+  },
+  {
+    "key": "pattern",
+    "params": {
+      "mode": "diagonal"
+    },
+    "time": 0,
+    "mae": 0
+  },
+  {
+    "key": "pattern",
+    "params": {
+      "mode": "wave"
+    },
+    "time": 0,
+    "mae": 0
+  },
+  {
+    "key": "pattern",
+    "params": {
+      "mode": "zigzag"
+    },
+    "time": 0,
+    "mae": 0
+  },
+  {
+    "key": "pattern",
+    "params": {
+      "mode": "hex"
+    },
+    "time": 0,
+    "mae": 0
+  },
+  {
+    "key": "voronoiFacet",
+    "params": {
+      "mode": "facet"
+    },
+    "time": 0,
+    "mae": 0.03082
+  },
+  {
+    "key": "voronoiFacet",
+    "params": {
+      "mode": "flat"
+    },
+    "time": 0,
+    "mae": 0
+  },
+  {
+    "key": "voronoiFacet",
+    "params": {
+      "mode": "edge"
+    },
+    "time": 0,
+    "mae": 0.00152
+  },
+  {
+    "key": "voronoiFacet",
+    "params": {
+      "mode": "flatEdge"
+    },
+    "time": 0,
+    "mae": 0.00076
+  },
+  {
+    "key": "voronoiFacet",
+    "params": {
+      "mode": "facetFlat"
+    },
+    "time": 0,
+    "mae": 0.03266
+  },
+  {
+    "key": "pyramidGrid",
+    "params": {
+      "shape": "square",
+      "cellHeight": 0.5,
+      "line": 0.16,
+      "invert": true
+    },
+    "time": 0,
+    "mae": 0.02908
+  },
+  {
+    "key": "pyramidGrid",
+    "params": {
+      "shape": "diamond",
+      "cellHeight": 0.5,
+      "line": 0.16,
+      "invert": true
+    },
+    "time": 0,
+    "mae": 0.03255
+  },
+  {
+    "key": "pyramidGrid",
+    "params": {
+      "shape": "ridge",
+      "cellHeight": 0.5,
+      "line": 0.16,
+      "invert": true
+    },
+    "time": 0,
+    "mae": 0.02908
+  },
+  {
+    "key": "pyramidGrid",
+    "params": {
+      "shape": "round",
+      "cellHeight": 0.5,
+      "line": 0.16,
+      "invert": true
+    },
+    "time": 0,
+    "mae": 0.01823
+  },
+  {
+    "key": "warpLines",
+    "params": {},
+    "time": 0,
+    "mae": 0.03255
+  },
+  {
+    "key": "warpLines",
+    "params": {
+      "mode": "gridContour",
+      "seed": 28
+    },
+    "time": 0,
+    "mae": 0.03255
+  },
+  {
+    "key": "material",
+    "params": {
+      "type": "wood",
+      "d_repX": 3,
+      "d_repY": 2,
+      "d_rotSafe": "90",
+      "seed": 23
+    },
+    "time": 0,
+    "mae": 0.0332
+  },
+  {
+    "key": "caustics",
+    "params": {},
+    "time": 0,
+    "mae": 0.02268
+  },
+  {
+    "key": "caustics",
+    "params": {},
+    "time": 0.25,
+    "mae": 0.02745
+  },
+  {
+    "key": "caustics",
+    "params": {
+      "phase": 0.125
+    },
+    "time": 0.5,
+    "mae": 0.02517
+  },
+  {
+    "key": "caustics",
+    "params": {
+      "phase": 0.375,
+      "seed": 8
+    },
+    "time": 0,
+    "mae": 0.02431
+  },
+  {
+    "key": "caustics",
+    "params": {
+      "phase": 0.75,
+      "layer2": 1
+    },
+    "time": 0,
+    "mae": 0.0255
+  }
+]

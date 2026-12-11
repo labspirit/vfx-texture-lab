@@ -1,7 +1,19 @@
 const bounded=(v,lo,hi,d)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d;
 const choice=(v,list,d)=>list.includes(v)?v:d;
 export function volumeOptions(p={}){
-  return {rate:Math.round(bounded(Number(p.rate),15,60,60)),gasGrid:Math.round(bounded(Number(p.gasGrid??p.grid),48,512,256)),
+  return {
+    shape:choice(p.shape,['circle','ring','box','line','none','field'],'circle'),eW:bounded(p.eW,.01,4,.5),eH:bounded(p.eH,.01,4,.12),eAngle:bounded(p.eAngle,-360,360,0),
+    pulse:choice(p.pulse,['pulse','constant','burst'],'constant'),pulseRate:bounded(p.pulseRate,0,30,2),spread:bounded(p.spread,0,4,.4),
+    move:choice(p.move,['linear','none','orbit','wave'],'none'),moveX:bounded(p.moveX,-4,4,.5),moveY:bounded(p.moveY,-4,4,0),
+    obstacle:choice(p.obstacle,['box','circle','none'],'none'),ox:bounded(p.ox,-3,3,0),oy:bounded(p.oy,-3,3,.1),
+    oRadius:bounded(p.oRadius,0,2,.18),oW:bounded(p.oW,.001,4,.6),oH:bounded(p.oH,.001,4,.08),
+    sixAbsorb:bounded(p.sixAbsorb,0,10,1.5),sixLayout:p.sixLayout==='unreal'?'unreal':'unity',sixEmit:p.sixEmit!==false,
+    lightElev:bounded(p.lightElev,-1,1,.15),scatter:bounded(p.scatter,0,1,.3),volDepth:bounded(p.volDepth,.01,2,.3),
+    shade:bounded(p.shade,0,1,.65),ambient:bounded(p.ambient,0,1,.2),detail:bounded(p.detail,0,1,.6),intensity:bounded(p.intensity,0,10,1.15),
+    alphaThresh:bounded(p.alphaThresh,0,1,.02),alphaSoft:bounded(p.alphaSoft,.001,1,.5),alphaPow:bounded(p.alphaPow,.01,10,1),
+    black:bounded(p.black,0,1,.02),white:bounded(p.white,0,1,1),gamma:bounded(p.gamma,.01,10,1),flameTemp:bounded(p.flameTemp,0,5,1),
+    meshFill:bounded(p.meshFill,0,1,.6),meshDetail:choice(String(p.meshDetail),['1','2','3'],'2'),tint:bounded(p.tint,0,5,1),
+    rate:Math.round(bounded(Number(p.rate),15,60,60)),gasGrid:Math.round(bounded(Number(p.gasGrid??p.grid),48,512,256)),
     iters:Math.round(bounded(p.iters,4,64,24)),drag:bounded(p.drag,0,5,.15),cooling:bounded(p.cooling,0,10,1.4),densDecay:bounded(p.densDecay,0,10,.35),
     eVX:bounded(p.eVX,-10,10,0),eVY:bounded(p.eVY,-10,10,.8),heat:bounded(p.heat,0,20,4),weight:bounded(p.weight,0,5,.25),
     eNoise:bounded(p.eNoise,0,1,.5),eNoiseScale:bounded(p.eNoiseScale,1,64,9),vorticity:bounded(p.vorticity,0,10,2.5),
@@ -16,7 +28,7 @@ export function volumeOptions(p={}){
     quality:Math.round(bounded(Number(p.quality),24,192,128)),autoArea:p.autoArea!==false,area:bounded(p.area,.2,6,1.1),fit:p.fit!==false,margin:bounded(p.margin,0,.4,.06),smooth:bounded(p.smooth,0,1,.5),meshThick:bounded(p.meshThick,0,2,.3),dropMin:bounded(p.dropMin,0,2,.35),cutLen:bounded(p.cutLen,0,5,1),cutAngle:bounded(p.cutAngle,-180,180,0),swing:bounded(p.swing,0,2,.6),chaos:bounded(p.chaos,0,1,.55),tension:bounded(p.tension,0,1,.6),viscosity:bounded(p.viscosity,0,1,.1),camTilt:bounded(p.camTilt,-85,85,12),zoom:bounded(p.zoom,.1,5,1),output:choice(p.output,['color','alpha','density','normal','emission','flow','temperature','sixPos','sixNeg'],'color')};
 }
 export function loadVolume(id,p,cfg){
-  const liquid=id==='liquid',opts=volumeOptions({...p,duration:p.duration??(liquid?1:2)});
+  const liquid=id==='liquid',opts=volumeOptions({lightAngle:liquid?0:60,...p,duration:p.duration??(liquid?1:2)});
   cfg.nativeVolume=opts;cfg.type=liquid?'liquid':p.style==='smoke'?'smoke':'fire';
   if(liquid){
     cfg.sourceX=bounded(.5+(p.ox||0)*.25,.1,.9,.5);cfg.sourceY=bounded(.76+(p.oy||0)*.25,.1,.9,.76);
@@ -33,7 +45,10 @@ export function saveVolume(v,p,color){
     emitTime:n.emitTime,speed:n.speed,gravity:n.gravity,floor:n.floor,floorY:n.floorY,angle:n.angle,cone:n.cone,look:n.look,phase:n.phase,duration:n.duration,zoom:n.zoom,output:n.output,exposure:n.exposure,reflect:n.reflect,refraction:n.refraction,foam:n.foam,lightAngle:n.lightAngle,normalDX:n.normalDX};
   return {...p,style:n&&v.type==='fire'&&['gradient','energy'].includes(n.style)?n.style:v.type,ex:v.sourceX*2-1,ey:v.sourceY*2-1,eRadius:2*v.radius,amount:v.density*(n?5:1),buoyancy:v.lift,windX:v.wind,turb:v.curl,count:1+v.sources.length,
     pulse:v.emission==='burst'?'burst':(n?(p?.pulse==='burst'?'constant':p?.pulse||'constant'):'continuous'),move:v.emission==='orbit'?'orbit':'none',out_colorB:color,
-    ...(n?{grid:String(n.gasGrid),rate:String(n.rate),heat:n.heat,eVX:n.eVX,eVY:n.eVY,drag:n.drag,cooling:n.cooling,densDecay:n.densDecay,vorticity:n.vorticity,weight:n.weight,eNoise:n.eNoise,eNoiseScale:n.eNoiseScale,turbScale:n.turbScale,turbSpeed:n.turbSpeed,autoExposure:n.autoExposure,motionBlend:n.motionBlend,iters:n.iters,burstLen:n.burstLen,duration:n.duration,warmup:n.warmup,loop:n.loop,phase:n.phase,loopBlend:n.loopBlend,exposure:n.exposure,smokeColor:n.smokeColor,output:n.output}:{})};
+    ...(n?{shape:n.shape,pulse:v.emission==='burst'?'burst':n.pulse==='pulse'?'pulse':'constant',pulseRate:n.pulseRate,
+      move:v.emission==='orbit'?'orbit':n.move==='orbit'?'none':n.move,obstacle:n.obstacle,ox:n.ox,oy:n.oy,oRadius:n.oRadius,oW:n.oW,oH:n.oH,
+      lightAngle:n.lightAngle,lightElev:n.lightElev,sixLayout:n.sixLayout,sixEmit:n.sixEmit,volDepth:n.volDepth,sixAbsorb:n.sixAbsorb,
+      grid:String(n.gasGrid),rate:String(n.rate),heat:n.heat,eVX:n.eVX,eVY:n.eVY,drag:n.drag,cooling:n.cooling,densDecay:n.densDecay,vorticity:n.vorticity,weight:n.weight,eNoise:n.eNoise,eNoiseScale:n.eNoiseScale,turbScale:n.turbScale,turbSpeed:n.turbSpeed,autoExposure:n.autoExposure,motionBlend:n.motionBlend,iters:n.iters,burstLen:n.burstLen,duration:n.duration,warmup:n.warmup,loop:n.loop,phase:n.phase,loopBlend:n.loopBlend,exposure:n.exposure,smokeColor:n.smokeColor,output:n.output}:{})};
 }
 // Evaluate the same seeded spray for arbitrary sample times, including backwards timeline seeks.
 export function liquidBurst(cfg,seed){

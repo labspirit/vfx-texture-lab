@@ -1,3 +1,4 @@
+import {primaryKey,procedural,settingsFor} from './procedural.mjs';
 import {defaults} from './state.mjs';
 import {recipe} from './texture.mjs';
 
@@ -23,6 +24,10 @@ export function makeAsset(name,source,color){
   if(view==='mesh')state.form=variant;
   else if(source==='Flux')state.nodes=recipe('Flux');
   else state.nodes=[{op:variant||kind,value:source==='fbm'?5:1,a:0,b:0,keys:[]}];
+  if(procedural(source)){
+    const p=state.nodes[0].materialParams=settingsFor(source);state.nodes[0].value=p[primaryKey(source)];
+    state.size=1024;state.seed=1;state.color='#ffffff';state.seconds=16/24;state.columns=4;
+  }
   if(color)state.color=color;
   if(source==='trail'){state.size=1024;state.outputHeight=256;state.seconds=16/24;state.columns=4;}
   return {name,view,state,layerView:view==='texture'};

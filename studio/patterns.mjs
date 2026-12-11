@@ -12,8 +12,8 @@ function cells(x,y,seed){
   return [Math.sqrt(first),Math.sqrt(second)];
 }
 export const generators={naturalMaterial:'자연 재질',
-  trail:'트레일 / 검기',bandRing:'반경 · 두께 링',image:'입력 이미지',caustics:'수면 집광',saber:'광선검',sigil:'마법진',glyphs:'격자 문자',chevron:'V자',bolt:'분기 번개',spray:'입자 분사',pathSpray:'경로 입자',splash:'비말',lens:'렌즈 플레어',digital:'디지털 신호',pyramidGrid:'피라미드 타일',facet:'결정 면',streak:'흐름 섬유',wisp:'연기 실선',auraBeam:'오라 빔',smokeRamp:'상승 연기',gradient:'선형 그라데이션',solid:'단색',voronoi:'셀 거리',cracks:'균열망',fbm:'프랙털 구름',billow:'빌로우',ridged:'능선 노이즈',marble:'대리석',wood:'나뭇결',
-  hex:'육각 격자',weave:'직조',dots:'하프톤',checker:'체커',stripes:'평행선',truchet:'곡선 타일',
+  trail:'트레일 / 검기',bandRing:'반경 · 두께 링',image:'입력 이미지',caustics:'코스틱 (물빛)',saber:'광선검',sigil:'마법진',glyphs:'격자 문자',chevron:'V자',bolt:'분기 번개',spray:'입자 분사',pathSpray:'경로 입자',splash:'비말',lens:'렌즈 플레어',digital:'디지털 신호',pyramidGrid:'각뿔 그리드 (피라미드 타일)',facet:'보로노이 다면체 / 평면 셀',streak:'흐름 섬유',wisp:'연기 실선',auraBeam:'오라 빔',smokeRamp:'상승 연기',gradient:'선형 그라데이션',solid:'단색',voronoi:'보로노이 (셀)',cracks:'셀 · 크리스털 · 균열 (Cells / Crystal)',fbm:'펄린 노이즈',billow:'빌로우',ridged:'능선 노이즈',marble:'대리석',wood:'나뭇결',
+  hex:'육각 격자',weave:'직조',dots:'하프톤',checker:'패턴 (줄/격자/점…)',warpLines:'왜곡 라인 / 무아레',stripes:'평행선',truchet:'곡선 타일',
   star:'별',pie:'쿨다운 부채꼴',gauge:'게이지',panel:'패널 테두리',polygon:'다각형',cross:'십자 섬광',
   beam:'빔',lightning:'번개',flame:'화염',smoke:'연기',ripples:'동심 파문',portal:'포털'
 };

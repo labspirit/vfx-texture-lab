@@ -1,5 +1,5 @@
+import {primaryKey,procedural,settingsFor} from './procedural.mjs';
 import {loadVolume,volumeOptions} from './native-volume.mjs';
-import {materialSettings} from './natural-material.mjs';
 import {multiOps,multiSettings} from './multi-texture.mjs';
 import {mapFilters,mapSettings} from './map-filters.mjs';
 import {trailFields} from './trail.mjs';
@@ -9,12 +9,12 @@ import {defaults,readState} from './state.mjs';
 import {applyTracks,decodeFilter,readSpline,fingerprint,blendModes} from './native-fields.mjs';
 export const tex={
  image:'image',flowmap:'advection',fluid:'smoke',liquid:'caustics',normal:'fbm',caustics:'caustics',saber:'saber',sigil:'sigil',glyphs:'glyphs',vshape:'chevron',bolt:'bolt',emitter:'spray',pathEmitter:'pathSpray',splash:'splash',lensflare:'lens',material:'naturalMaterial',digital:'digital',pyramidGrid:'pyramidGrid',voronoiFacet:'facet',auraBeam:'auraBeam',smokeRamp:'smokeRamp',perlin:'fbm',ring:'bandRing',glow:'flare',voronoi:'voronoi',cells:'cracks',gradient:'gradient',shape:'polygon',pattern:'checker',flare:'flare',rays:'rays',solid:'solid',
- aura:'portal',beam:'beam',trail:'trail',lightning:'lightning',smoke:'smoke',fire:'flame',grain:'stripes',weave:'weave',smokeWarp:'advection',warpLines:'marble',smokeWisp:'wisp',streakFlow:'streak'
+ aura:'portal',beam:'beam',trail:'trail',lightning:'lightning',smoke:'smoke',fire:'flame',grain:'stripes',weave:'weave',smokeWarp:'advection',warpLines:'warpLines',smokeWisp:'wisp',streakFlow:'streak'
 };
 export const mesh={gimmick:'rock',imported:'import',tube:'cylinder',sphere:'sphere',torus:'torus',box:'box',plane:'plane',slash:'arc',ribbon:'loft',ring:'torus',disc:'disc',helix:'helix',sweep:'spline',uiRect:'panel',uiBar:'bar',uiRing:'progress',uiRadial:'radial',uiPolygon:'ngon',uiOutline:'outline',fragments:'chips',cross:'cross'};
 const number=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
 function generatorTracks(id,params){
-  const tracks={};
+  const tracks={};if(procedural(tex[id]))return tracks;
   const fields=[['stretchX','stretchX',.05,16],['stretchY','stretchY',.05,16],['phase','phase',-1,1]];
   if(id==='trail')for(const [key,[,min,max,,nativeKey]] of Object.entries(trailFields))fields.push([nativeKey,key,min,max]);
   if(id==='ring')fields.push(['radius','radius',0,1.5],['thickness','width',.002,1],['softInner','softInner',.001,1],['softOuter','softOuter',.001,1]);
@@ -43,6 +43,7 @@ function textureGraph(graph,images){
       }
       if(!op||['fluid','liquid','normal','flowmap'].includes(key))throw Error(String(node.gen));
       value=number(node.params?.scale,0,64)?node.params.scale:key==='ring'||key==='image'?1:4;tracks=generatorTracks(key,node.params||{});
+      if(procedural(op)){const p=multi.materialParams=settingsFor(op,node.params);value=p[primaryKey(op)];}
     }else if(Object.hasOwn(multiOps,node.op)||node.op==='blend'&&upstream(node,'mask')){
       op=node.op==='blend'?'maskedBlend':node.op;value=1;
       const inputs={};for(const port of multiOps[op].ports){const from=upstream(node,port);if(from!=null)inputs[port]=visit(from);}
@@ -53,7 +54,7 @@ function textureGraph(graph,images){
       a=visit(upstream(node,'a'));b=visit(upstream(node,'b'));value=number(node.params?.opacity,0,1)?node.params.opacity:1;
     }else{const filter=decodeFilter(node.op,node.params||{});if(!filter)throw Error(String(node.op));({op,value,tracks}=filter);a=visit(upstream(node,'in'));b=a;}
     const index=nodes.length;if(index>=32)throw Error('노드 수');
-    nodes.push({op,value,a,b,tracks,...multi,keys:[],nativeId:node.id,...(op==='naturalMaterial'?{materialParams:materialSettings(node.params)}:{}),...(Object.hasOwn(mapFilters,op)?{mapSettings:mapSettings(op,node.params)}:{}),...(op==='distortRG'?{distort:node.params?.distort??.05}:{}),...(/^#[0-9a-f]{6}$/i.test(node.params?.out_colorB)?{tint:node.params.out_colorB}:{}),...(Number.isFinite(node.x)&&Number.isFinite(node.y)?{xy:[node.x-originX+12,node.y-originY+12].map(v=>Math.max(0,Math.min(2400,v)))}:{})});indices.set(id,index);visiting.delete(id);return index;
+    nodes.push({op,value,a,b,tracks,...multi,keys:[],nativeId:node.id,...(Object.hasOwn(mapFilters,op)?{mapSettings:mapSettings(op,node.params)}:{}),...(op==='distortRG'?{distort:node.params?.distort??.05}:{}),...(/^#[0-9a-f]{6}$/i.test(node.params?.out_colorB)?{tint:node.params.out_colorB}:{}),...(Number.isFinite(node.x)&&Number.isFinite(node.y)?{xy:[node.x-originX+12,node.y-originY+12].map(v=>Math.max(0,Math.min(2400,v)))}:{})});indices.set(id,index);visiting.delete(id);return index;
   }
   if(!output)throw Error('메인 출력 없음');visit(upstream(output,'in'));return nodes;
 }
@@ -95,15 +96,26 @@ export function importNative(data){
       }
       if(id==='fluid'||id==='liquid'){view='volume';const cfg=s.advanced.volume;loadVolume(id,p,cfg);
         cfg.emission=p.move==='orbit'?'orbit':p.pulse==='burst'?'burst':'continuous';
-        for(let i=1;i<Math.min(8,p.count||1);i++){const a=i*2*Math.PI/p.count,r=(p.spread??.4)/2;cfg.sources.push({x:Math.min(1,Math.max(0,cfg.sourceX+r*Math.cos(a))),y:Math.min(1,Math.max(0,cfg.sourceY+r*Math.sin(a))),z:.5,radius:cfg.radius,amount:1,start:0,end:1,mode:cfg.emission});}}
+        const count=Math.min(8,Math.max(1,Math.round(p.count||1))),spacing=cfg.nativeVolume.spread/2;
+        const center=cfg.sourceX;
+        for(let i=0;i<count;i++){
+          const x=Math.min(1,Math.max(0,center+(i-(count-1)/2)*spacing));
+          if(i===0)cfg.sourceX=x;
+          else cfg.sources.push({x,y:cfg.sourceY,z:.5,radius:cfg.radius,amount:1,start:0,end:1,mode:cfg.emission});
+        }
+      }
       if(id==='flowmap'){
         preferredFormat='flow';s.advanced.flow.mode=({direction:'fixed',radial:'radial',curl:'curl',gradient:'gradient',swirl:'swirl'})[p.mode]||'curl';
         if(number(p.strength,0,2))s.advanced.flow.strength=p.strength;
       }
+      if(p.d_wrap===true)s.wrap=true;
       if(id==='normal')preferredFormat='normal';
       const amount=(id==='rays'?p.count:undefined)??p.scale??p.scaleX??p.frequency??(id==='ring'||id==='image'?1:4);
       s.nodes=[{op:id==='normal'?({ridged:'ridged',cells:'voronoi',crack:'cracks'})[p.source]||'fbm':tex[id],value:number(amount,0,64)?amount:id==='trail'?1:4,a:0,b:0,keys:[],tracks:generatorTracks(id,p)}];
-      if(id==='material')s.nodes[0].materialParams=materialSettings({...p,seed:undefined});
+      if(procedural(tex[id])&&!['normal','liquid'].includes(id)){
+        const n=s.nodes[0],settings=n.materialParams=settingsFor(n.op,{...p,seed:undefined});
+        n.value=settings[primaryKey(n.op)];
+      }
       if(item.graph){
         try{s.nodes=textureGraph(item.graph,data.images);}
         catch(e){if(isGraph){skipped.push(name+' ('+e.message+')');continue;}}
@@ -120,8 +132,8 @@ export function importNative(data){
         for(const layer of Array.isArray(item.layers)?item.layers:[]){
           const key=layer?.generator?.split('.')[1],op=tex[key],blend=blendModes[layer?.blend??0];
           if(!op||!blend||s.nodes.length>29||['image','fluid','liquid'].includes(key))continue;
-          const params=layer.params||{},i=s.nodes.length;
-          s.nodes.push({op,value:number(params.scale,0,64)?params.scale:1,a:0,b:0,keys:[],tracks:generatorTracks(key,params),nativeTarget:'layer:'+layer.id,...(key==='material'?{materialParams:materialSettings(params)}:{}),...(layer.name?{layerName:layer.name}:{}),...(/^#[0-9a-f]{6}$/i.test(params.out_colorB)?{tint:params.out_colorB}:{})},
+          const params=layer.params||{},i=s.nodes.length,proc=procedural(op)?settingsFor(op,params):null;
+          s.nodes.push({op,...(proc?{materialParams:proc}:{}),value:proc?proc[primaryKey(op)]:number(params.scale,0,64)?params.scale:1,a:0,b:0,keys:[],tracks:generatorTracks(key,params),nativeTarget:'layer:'+layer.id,...(layer.name?{layerName:layer.name}:{}),...(/^#[0-9a-f]{6}$/i.test(params.out_colorB)?{tint:params.out_colorB}:{})},
             {op:blend,value:number(layer.opacity,0,1)?layer.opacity:1,a:i-1,b:i,keys:[],nativeTarget:'blend:'+layer.id,...(blend==='distortRG'?{distort:Math.max(0,Math.min(.5,Number.isFinite(layer.distort)?layer.distort:.05))}:{}),...(layer.enabled===false?{layerDisabled:true}:{})});
         }
         const grade=item.grade?.params||{};
@@ -130,7 +142,8 @@ export function importNative(data){
       }
       applyTracks(s,item.anim);
       const anim=item.flipbook||item.anim||{};if(Number.isInteger(anim.cols)&&Number.isInteger(anim.rows)&&anim.cols*anim.rows>=2&&anim.cols*anim.rows<=64){
-        s.frames=anim.cols*anim.rows;if([1,2,4,8].includes(anim.cols))s.columns=anim.cols;if(number(anim.fps,1,120))s.seconds=Math.max(.2,Math.min(8,s.frames/anim.fps));
+        s.frames=Number.isInteger(anim.frames)&&anim.frames>=2&&anim.frames<=anim.cols*anim.rows?anim.frames:anim.cols*anim.rows;
+        s.includeEnd=anim.includeEnd===true;s.columns=anim.cols;if(number(anim.fps,1,120))s.seconds=Math.max(.2,Math.min(8,s.frames/anim.fps));
       }
     }else{
       s.form=mesh[id];
