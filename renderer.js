@@ -21,7 +21,12 @@ float field(float type,float radius,vec2 p,float scale,float warp,float seed,vec
  float rr=r+(n-.45)*warp*.3,v=0.;vec2 q=p*scale*2.+shift+orbit*.2,g=floor(q),f=fract(q);
  if(type<.5){float d=abs(rr-radius);v=exp(-d*d/.0007)*(.4+fine*.9)+exp(-d*d/.006)*.14;}
  else if(type<1.5)v=n*.5+fine*.6;
- else if(type<2.5)v=exp(-r*r/(radius*radius*.3))*.65;
+ else if(type<2.5){
+  if(scale<0.){
+   float edge=max(.002,radius*warp*.47);
+   v=pow(1.-smoothstep(radius-1.4*edge,radius+.6*edge,r),-scale);
+  }else v=exp(-r*r/(radius*radius*.3))*.65;
+ }
  else if(type<3.5){float rays=pow(max(0.,cos(a*41.+sin(a*7.)*2.+t)),18.);v=rays*exp(-pow((r-radius)/.22,2.));}
  else if(type<4.5){float h=(p.y+1.)*.5;float width=max(.015,(1.-h)*radius*.7);float x=p.x+(n-.5)*warp*.8;v=(1.-smoothstep(width*.15,width,abs(x)))*(1.-smoothstep(.6,1.,h))*smoothstep(0.,.08,h)*(.15+pow(max(0.,1.-abs(n-.48)*2.),5.)*.6+fine*.35);}
  else if(type<5.5){float x=sin(p.y*7.+t)*.12+(n-.5)*.25;v=exp(-pow((p.x-x)*80.,2.))*(1.-smoothstep(.65,1.,abs(p.y)));}
@@ -71,8 +76,9 @@ class Renderer {
   if(gl.isContextLost())throw Error('그래픽 연결이 중단되었습니다. 새로고침 후 프리셋을 다시 열어주세요.');
   if(size!==this.size){this.canvas.width=size;this.canvas.height=size;gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.texture,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('출력 버퍼를 만들지 못했습니다. 해상도를 낮춰주세요.');this.size=size;}
   gl.viewport(0,0,size,size);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);this.use(this.source);
-  const layers=options.material===undefined?state.layers:[{...state.layers[0],type:options.material,opacity:1,visible:true,blend:'add',radius:.62,seed:42,rotation:0,offsetX:0,offsetY:0,scaleX:1,scaleY:1,polar:false,invert:false}];
-  const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));p.push(...(l?[l.radius,l.noise,l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[l.scrollX,l.scrollY,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
+  const layers=options.material===undefined?state.layers:[{...state.layers[0],type:options.material,opacity:1,visible:true,blend:'add',radius:options.material===2 ? .5 : .62,softness:.2,power:1,seed:42,rotation:0,offsetX:0,offsetY:0,scaleX:1,scaleY:1,polar:false,invert:false}];
+  const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
+  p.push(...(l?[l.radius,disk?-l.power:l.noise,disk?l.softness:l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[l.scrollX,l.scrollY,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
   for(const [key,value]of [['layers',a],['params',p],['transforms',tr],['motion',m]])gl.uniform4fv(this.source.loc(key+'[0]'),new Float32Array(value));gl.uniform1fv(this.source.loc('seeds[0]'),new Float32Array(seeds));gl.uniform1f(this.source.loc('time'),time);gl.uniform1f(this.source.loc('loop'),state.loop?1:0);
   for(let i=0;i<layers.length;i++){if(!layers[i].visible)continue;if(!this.layerTextures[i])this.layerTextures[i]=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.layerTextures[i]);if(this.layerSizes[i]!==size){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);this.layerSizes[i]=size;}gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.layerTextures[i],0);gl.uniform1f(this.source.loc('activeLayer'),i);gl.drawArrays(gl.TRIANGLES,0,6);}
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.texture,0);this.use(this.composite);gl.uniform4fv(this.composite.loc('layers[0]'),new Float32Array(a));gl.uniform1fv(this.composite.loc('polar[0]'),new Float32Array(Array.from({length:8},(_,i)=>layers[i]?.polar?1:0)));gl.uniform1f(this.composite.loc('resolution'),size);for(let i=0;i<8;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,layers[i]?.visible?this.layerTextures[i]:this.zero);gl.uniform1i(this.composite.loc('image'+i),i);}gl.drawArrays(gl.TRIANGLES,0,6);
