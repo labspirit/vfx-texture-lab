@@ -20,7 +20,6 @@
   ['Tiles','RandomTiles PyramidPattern Bricks Mosaic'],
   ['Lines','Zigzag Crosshatch Scanline FlowLines Stripe'],
   ['Fabric','Fabric Weave'],
-  ['Warp','Twirl DistortionWave'],
   ['Clouds','Cloud Smoke ToxicCloud'],
   ['Plasma','Plasma PlasmaV2'],
   ['Portal','CosmicPortal Wormhole'],
@@ -28,19 +27,30 @@
   ['Water','WaterTurbulence Caustics'],
   ['Glitch','AnalogGlitch CyberBlock GlitchBlock'],
   ['Grunge','Grunge GrungeV2'],
-  ['Grain','Grain PixelNoise'],
   ['Electric','Electric Lightning Energy'],
   ['Symmetry','Kaleido SymmetricNoise']
  ];
- const groups=[],byType=new Map();
+ // A mode keeps its shader and parameter family when its library card is merged.
+ const mergedInto={
+  Petals:'Radial Burst',Spark:'Radial Burst',MetaBalls:'Shape',Fabric:'Grid',
+  PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',FractalCamo:'Noise',MarbleNoise:'Noise',
+  Lava:'Clouds',Squiggles:'Grunge',Wood:'Ripple',Aurora:'Energy Wave',
+  Twirl:'Portal',DistortionWave:'Water'
+ };
+ const groups=[],byType=new Map(),sourceByType=new Map();
+ const familyOf=id=>sourceByType.get(id)??byType.get(id).title;
  function register(title,names){
   const types=names.map(name=>M.materials.findIndex(m=>m[0]===name));
-  const group={title,types,primary:types[0]};
+  const target=mergedInto[title];
+  const group=target?groups.find(g=>g.title===target):{title,types:[],primary:types[0]};
+  if(!group)throw Error('누락된 생성기 '+target);
+  group.types.push(...types);
   for(const id of types){
    if(id<0||byType.has(id))throw Error('잘못된 소재 그룹 '+title);
+   sourceByType.set(id,title);
    byType.set(id,group);
   }
-  groups.push(group);
+  if(!target)groups.push(group);
  }
  register('Energy Wave',EmberWave.modes.map(m=>m[0]));
  for(const [title,names] of families){
@@ -95,7 +105,7 @@
  const common=[['Pivot','pivotX pivotY'],['Domain Warp','warp frequency iterations twist randomSeed'],['Animation','rate phase evolution'],['Output','brightness contrast gamma']];
  const initial=Object.fromEntries(Object.entries(controls).map(([key,row])=>[key,row[4]??0]));
  function sections(layer){
-  return [...(layer.values&&!M.isEffect(layer)?special[byType.get(layer.type).title]||[]:[]),...common];
+  return [...(layer.values&&!M.isEffect(layer)?special[familyOf(layer.type)]||[]:[]),...common];
  }
  function validate(raw,layer){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('생성기 설정 오류');
@@ -110,5 +120,5 @@
   }
   return result;
  }
- globalThis.EmberGenerators={groups,byType,controls,initial,sections,validate};
+ globalThis.EmberGenerators={groups,byType,familyOf,controls,initial,sections,validate};
 })();

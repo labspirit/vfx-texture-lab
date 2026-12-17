@@ -161,7 +161,7 @@ upgrade.onclick=()=>selectType(layer().type);
 $('source-controls').before(upgrade);
 let modifierFamily;
 function syncModifiers(){
- const family=G.byType.get(layer().type).title+Boolean(layer().values)+M.isEffect(layer());
+ const family=G.familyOf(layer().type)+Boolean(layer().values)+M.isEffect(layer());
  if(family!==modifierFamily){
   modifierFamily=family;
   for(const key of ranges.keys())if(key.startsWith('mod-'))ranges.delete(key);

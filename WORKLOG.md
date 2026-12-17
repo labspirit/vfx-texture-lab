@@ -41,3 +41,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T07:29:39.237Z — Add seeded beam variation controls and one-click ray shuffle
 
 - 2026-12-17T07:54:40.104Z — Add independent fine ray profiles and retire GodRay and LaserBeam
+
+- 2026-12-17T08:10:05.467Z — Consolidate library into 25 generators, preserve preset kernels and retire Grain

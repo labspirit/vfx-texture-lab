@@ -95,7 +95,7 @@
  value=mix(value,beam,gen_rayMix);`;
  function modifier(name){
   const id=EmberModel.materials.findIndex(item=>item[0]===name);
-  const family=G.byType.get(id).title;
+  const family=G.familyOf(id);
   const raw='field'+name;
   const call=raw+'(p,length(p),atan(p.y,p.x),t)';
   let before='',after='';

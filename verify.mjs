@@ -6,7 +6,7 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./energy-effects.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
 const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
-assert.equal(M.materials.length,164);assert.equal(new Set(M.materialOrder).size,154);
+assert.equal(M.materials.length,164);assert.equal(new Set(M.materialOrder).size,153);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
 assert.equal(Object.values(EmberParameters).flat().length,1302);
 for(const index of M.materialOrder){
@@ -44,7 +44,7 @@ for(const [i,entry] of EmberEffects.entries.entries()){
  assert.equal(M.materials[type][0],entry.name);
 }
 assert.ok(EmberWave.curve(EmberWave.profiles.Linear).every((v,i)=>v===i));
-for(const name of ['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam']){
+for(const name of ['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam','Grain']){
  const i=M.materials.findIndex(m=>m[0]===name);
  assert.ok(i>=0&&!M.materialOrder.includes(i));
  const saved=M.newScene();saved.layers=[M.procedural(i)];
@@ -92,12 +92,20 @@ delete migrated.layers[0].tileMethod;
 assert.equal(M.validate(migrated).layers[0].tileMethod,'blend');
 assert.equal(M.validate(migrated).temporal,false);
 assert.equal(EmberGenerators.byType.size,164);
-assert.equal(EmberGenerators.groups.length,39);
+assert.equal(EmberGenerators.groups.length,25);
 for(const [title,name] of Object.entries({Fire:'Wild Flame',Ripple:'Broken Ripple',Spiral:'Energy Spiral',Beams:'Spotlight'})){
  const group=EmberGenerators.groups.find(g=>g.title===title);
  assert.equal(M.materials[group.primary][0],name);
 }
-for(const group of EmberGenerators.groups)assert.ok(group.types.every(id=>M.materialOrder.includes(id)));
+assert.deepEqual(EmberGenerators.groups.flatMap(g=>g.types).sort((a,b)=>a-b),[...M.materialOrder].sort((a,b)=>a-b));
+for(const [name,title] of Object.entries({Flower:'Radial Burst',Spark:'Radial Burst',MetaBalls:'Shape',
+ Fabric:'Grid',Weave:'Grid',PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',
+ FractalCamo:'Noise',MarbleNoise:'Noise',Lava:'Clouds',Squiggles:'Grunge',Wood:'Ripple',
+ Aurora:'Energy Wave',Twirl:'Portal',DistortionWave:'Water'})){
+ const id=M.materials.findIndex(m=>m[0]===name);
+ assert.equal(EmberGenerators.byType.get(id).title,title,name);
+ assert.notEqual(EmberGenerators.familyOf(id),title);
+}
 assert.deepEqual(M.materials.slice(141,144).map(m=>m[0]),['Light Shafts','Laser Core','Veil Rays']);
 const custom=M.newScene();
 custom.layers[0].mods={stroke:.05,fill:2,warp:.3};

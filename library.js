@@ -37,7 +37,11 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   return b;
  }
  for(const [id,title] of M.categories)$('category').add(new Option(title,id));
- $('material').onchange=e=>selectType(Number(e.target.value),!M.hasSection(layer())&&!M.isEffect({type:Number(e.target.value)}),true);
+ $('material').onchange=e=>{
+  const id=Number(e.target.value);
+  const carry=G.familyOf(id)===G.familyOf(layer().type)&&!M.hasSection(layer())&&!M.hasSection({type:id});
+  selectType(id,carry,true);
+ };
  const cards=new Map();
  for(const id of M.materialOrder){
   const name=nameOf(id);
@@ -47,15 +51,8 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   canvas.width=canvas.height=64;
   const label=document.createElement('span');
   const pick=button('',()=>{
-   if(tab==='generators'){
-    const group=groupOf(id);
-    const query=$('search').value.trim().toLowerCase();
-    const candidates=group.types.filter(matchesFilter);
-    const match=query===group.title.toLowerCase()&&candidates.includes(id)?id:
-     candidates.find(i=>nameOf(i).toLowerCase()===query);
-    const selected=candidates.includes(layer().type)&&(!M.isEffect({type:id})||M.isEffect(layer()))?layer().type:candidates[0]??id;
-    selectType(match??selected);
-   }else selectType(id,false,true);
+   if(tab==='generators')selectType(id);
+   else selectType(id,false,true);
   });
   pick.dataset.material=id;
   pick.append(canvas,label);
@@ -70,31 +67,42 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   $('materials').append(card);
   cards.set(id,{card,pick,star,label,canvas});
  }
- let matchesFilter=()=>true;
+
  function filter(){
   const query=$('search').value.trim().toLowerCase(),category=$('category').value;
   const matches=id=>{
    const [name,label,cat]=M.materials[id];
    return (category==='all'||cat===category)&&
-    (name+' '+label+' '+groupOf(id).title).toLowerCase().includes(query)&&
+    (name+' '+label+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
     (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
   };
-  matchesFilter=matches;
+
   let count=0;
   const grouped=tab==='generators';
   $('materials').classList.toggle('grouped',grouped);
   $('materials').hidden=tab==='saved';
   $('saved-list').hidden=tab!=='saved';
   document.querySelector('.library-modes').hidden=tab==='saved';
+  // Show the actual matched preset, including its thumbnail and favorite,
+  // rather than always showing the first member of the generator.
+  const visible=new Map();
+  if(grouped)for(const group of G.groups){
+   const ids=group.types.filter(matches);
+   if(!ids.length)continue;
+   const exact=query===group.title.toLowerCase()&&ids.includes(group.primary)?group.primary:
+    ids.find(id=>nameOf(id).toLowerCase()===query);
+   const fallback=mode==='recent'?ids.reduce((a,b)=>recent.indexOf(a)<recent.indexOf(b)?a:b):ids[0];
+   visible.set(group,exact??(ids.includes(layer().type)?layer().type:fallback));
+  }
   for(const [id,{card,pick,star,label}] of cards){
    const group=groupOf(id);
    const members=grouped?group.types:[id];
-   card.hidden=tab==='saved'||(grouped&&group.primary!==id)||!members.some(matches);
+   card.hidden=tab==='saved'||(grouped?visible.get(group)!==id:!matches(id));
    if(card.hidden)continue;
    count++;
-   const title=grouped?group.title:nameOf(id);
+   const title=grouped&&(!query||id===group.primary)?group.title:nameOf(id);
    label.textContent=title;
-   pick.title=grouped?group.types.map(nameOf).join(' · '):title;
+   pick.title=grouped?group.title+' ('+members.length+') · '+members.map(nameOf).join(' · '):title;
    pick.setAttribute('aria-label',title+(grouped?' 생성기':' 프리셋'));
    pick.setAttribute('aria-pressed',String(members.includes(layer().type)));
    star.setAttribute('aria-pressed',String(favorites.has(id)));
@@ -170,7 +178,24 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   if(lastGroup!==group){
    lastGroup=group;
    $('material').replaceChildren();
-   for(const id of group.types)$('material').add(new Option(nameOf(id),id));
+   const families=new Map();
+   for(const id of group.types){
+    const family=G.familyOf(id);
+    if(!families.has(family))families.set(family,[]);
+    families.get(family).push(id);
+   }
+   const extras=[];
+   for(const [family,ids] of families){
+    if(ids.length===1&&families.size>1){extras.push(...ids);continue;}
+    const parent=families.size===1?$('material'):document.createElement('optgroup');
+    if(parent!==$('material')){parent.label=family;$('material').append(parent);}
+    for(const id of ids)parent.append(new Option(nameOf(id),id));
+   }
+   if(extras.length){
+    const more=document.createElement('optgroup');more.label='추가 프리셋';
+    for(const id of extras)more.append(new Option(nameOf(id),id));
+    $('material').append(more);
+   }
    $('material').parentElement.hidden=group.types.length===1;
   }
   $('material').value=layer().type;
