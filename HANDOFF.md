@@ -2,6 +2,14 @@
 
 이 파일을 읽고 기존 소스에서 작업을 계속한다. 기본 실행 파일은 **Ember.html**이며, 프로젝트 폴더 전체가 개발 원본이다.
 
+## 2026-12-17 Fire, Ripple, Spiral, Beams 개선
+
+- energy-effects.js에 18개 설정과 단면 커브를 쓰는 프리셋을 그룹마다 4종 추가했다. Fire는 위로 흐르고 갈라지는 불꽃, Ripple은 각 파면의 나이에 따른 감쇠, Spiral은 중심 감김과 팔 단면을 조절한다.
+- 새 Beams는 한 단면이 진행 방향을 따라 확산하는 방식이다. 기본 모드는 Soft Beam이며 기존 여러 광선 모드와 ID는 유지한다. 생성기에서 그룹 이름을 정확히 검색해도 새 기본 모드가 열린다.
+- Particles의 Bokeh, Shimmer, Speckle, SparkBurst와 Crack은 생성기·프리셋에서 제외했다. 기존 레이어를 열 수 있도록 ID와 수식을 유지했다. 현재 39개 그룹과 152개 프리셋이다.
+- node verify.mjs, Chrome localhost WebGL 711/711 통과. 단일 HTML에서 모드 16종 전환, 기존 모드 복귀, 제외 소재 검색, 실행 취소, 커브 저장과 재로딩, 512×512 PNG 출력을 확인했다. preview-flow-comparison.png, preview-flow-effects.png, preview-soft-beam-editor.png 참조.
+- Auto에서는 새 불꽃·파문·나선에 Offset Blend, 빔에 Axis + Fade를 쓴다. 가장자리 밝기는 혼합 또는 감쇠될 수 있다. 다음 점검 대상은 파문 수를 최대로 높였을 때의 4K 성능이다.
+
 ## 2026-12-17 단면 커브를 사용하는 이펙트 17종
 
 - energy-effects.js의 네 수식을 기존 Ring, Radial Burst, Electric, Beams 그룹에 연결했다. 링 8종, 나머지 각 3종을 더해 41개 그룹에 프리셋 141종이다. 기존 ID와 수식은 남겨두고 새 프리셋을 각 그룹 앞에 배치했다.

@@ -4,12 +4,12 @@ const materials=[['Ring','링','shape'],['FbmNoise','노이즈','natural'],['Cir
 const categories=EmberCatalog.groups.map(([id,label])=>[id,label]);
 const originalOrder=[];for(const [category,,names]of EmberCatalog.groups)for(const name of names.split(' ')){let index=materials.findIndex(m=>m[0]===name);if(index<0){index=materials.length;materials.push([name,name,category]);}else materials[index][2]=category;originalOrder.push(index);}for(const name of ['Stripe','Slash'])originalOrder.push(materials.findIndex(m=>m[0]===name));
 // Old IDs remain readable in layer and project files.
-const retired=new Set(['BevelSquare','Matrix','Slash']);
+const retired=new Set(['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack']);
 const firstWave=materials.length;
 categories.push(['waves','에너지 파형']);
 const waveIds=EmberWave.modes.map(([name,label])=>materials.push([name,label,'waves'])-1);
 const firstEffect=materials.length;
-const effectIds=EmberEffects.entries.map(({name,label,family})=>materials.push([name,label,family==='Electric'?'other':'radial'])-1);
+const effectIds=EmberEffects.entries.map(({name,label,family})=>materials.push([name,label,family==='Electric'?'other':family==='Fire'?'natural':'radial'])-1);
 const materialOrder=[...waveIds,...effectIds,...originalOrder.filter(i=>!retired.has(materials[i][0]))];
 const isWave=l=>l.type>=firstWave&&l.type<firstEffect;
 const isEffect=l=>l.type>=firstEffect;

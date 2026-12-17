@@ -51,7 +51,8 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
     const group=groupOf(id);
     const query=$('search').value.trim().toLowerCase();
     const candidates=group.types.filter(matchesFilter);
-    const match=candidates.find(i=>nameOf(i).toLowerCase()===query);
+    const match=query===group.title.toLowerCase()&&candidates.includes(id)?id:
+     candidates.find(i=>nameOf(i).toLowerCase()===query);
     const selected=candidates.includes(layer().type)&&(!M.isEffect({type:id})||M.isEffect(layer()))?layer().type:candidates[0]??id;
     selectType(match??selected);
    }else selectType(id,false,true);

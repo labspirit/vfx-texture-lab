@@ -17,7 +17,6 @@
   ['Spiral','Spiral SpiralV2 Swirl'],
   ['Beams','GodRay LaserBeam'],
   ['Petals','Flower'],
-  ['Particles','Bokeh Shimmer Speckle SparkBurst'],
   ['Tiles','RandomTiles PyramidPattern Bricks Mosaic'],
   ['Lines','Zigzag Crosshatch Scanline FlowLines Stripe'],
   ['Fabric','Fabric Weave'],
@@ -44,7 +43,12 @@
   groups.push(group);
  }
  register('Energy Wave',EmberWave.modes.map(m=>m[0]));
- for(const [title,names] of families)register(title,[...(EmberEffects.families[title]||[]).map(m=>m[0]),...names.split(' ')]);
+ for(const [title,names] of families){
+  const modes=(EmberEffects.families[title]||[]).map(m=>m[0]);
+  // Keep saved beam IDs stable, but open on a continuous volume instead of a ray stack.
+  if(title==='Beams')modes.push(...modes.splice(0,3));
+  register(title,[...modes,...names.split(' ')]);
+ }
  for(const id of M.materialOrder)if(!byType.has(id)){
   const name=M.materials[id][0];
   register(name,[name]);

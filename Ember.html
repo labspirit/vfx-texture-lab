@@ -1431,12 +1431,38 @@ const families={
  Beams:[
   ['Light Shafts','빛기둥','Gaussian',[11,.036,1.56,.58,.49,.014,0,37, .78,.84,.56,4,.32, .52,.52,.17,.28,.11]],
   ['Laser Core','레이저 코어','Sharp',[3,.022,.16,.04,.12,.011,90,26, .31,.59,.16,9,.12, .22,.35,.44,.4,.29]],
-  ['Veil Rays','장막 광선','Plateau',[24,.023,1.88,.16,.68,.049,0,41, .81,.81,.82,5,.19, .4,.57,.11,.38,.17]]
+  ['Veil Rays','장막 광선','Plateau',[24,.023,1.88,.16,.68,.049,0,41, .81,.81,.82,5,.19, .4,.57,.11,.38,.17]],
+  ['Soft Beam','부드러운 광선','Gaussian',[.077,.285,1.05,.014,.14,.09,22,12, .26,.13,.12,3,.31, .37,.39,.21,.06,.14]],
+  ['Mist Cone','안개 빛기둥','Plateau',[.047,.56,.98,.035,.52,.04,348,42, .64,.25,.28,4,.29, .24,.32,.17,.21,.13]],
+  ['Plasma Beam','플라즈마 빔','Sharp',[.082,.04,.98,.09,.42,.49,90,7, .83,.52,.31,6,.31, .62,.44,.47,.46,.31]],
+  ['Ribbon Beam','리본 빔','Double',[.114,.085,1.06,.26,.26,.04,55,18, .53,.31,.44,4,.3, .37,.62,.18,.34,.21]]
+ ],
+ Fire:[
+  ['Wild Flame','갈라지는 불꽃','Gaussian',[.98,.49,5,.32,.87,.79,0,21, .71,.42,.34,6,.2, .28,.33,.19,.32,.44]],
+  ['Torch','횃불','Plateau',[.88,.24,3,.29,.63,.93,0,7, .63,.37,.26,4,.26, .38,.41,.28,.31,.47]],
+  ['Flame Wall','화염 장벽','Gaussian',[.93,1.54,7,.17,.96,.21,0,37, .77,.39,.46,8,.22, .35,.35,.12,.28,.37]],
+  ['Ghost Fire','도깨비불','Double',[.9,.46,4,.48,.53,.74,0,15, .63,.39,.69,5,.29, .31,.32,.32,.27,.29]]
+ ],
+ Ripple:[
+  ['Broken Ripple','끊어진 파문','Asymmetric',[5,.027,.93,.14,.048,.53,0,35, .73,.58,.9,10,.19, .53,.13,.19,.44,.19]],
+  ['Water Echo','물결 잔향','Double',[4,.046,.97,.05,.029,.72,0,13, .59,.35,.36,7,.25, .26,.22,.15,.33,.14]],
+  ['Pulse Front','맥동 파면','Sharp',[3,.047,.94,.22,.012,.29,0,18, .47,.22,.22,5,.25, .69,.08,.37,.18,.33]],
+  ['Rain Rings','빗방울 파문','Gaussian',[7,.014,.98,.06,.063,.63,0,9, .84,.73,.82,13,.22, .36,.23,.12,.61,.16]]
+ ],
+ Spiral:[
+  ['Energy Spiral','에너지 나선','Asymmetric',[3,.087,1.21,.95,.09,.49,0,18, .82,.61,.71,8,.18, .56,.13,.22,.48,.16]],
+  ['Vortex','흡입 소용돌이','Gaussian',[5,.12,.76,.98,.04,.88,0,11, .68,.47,.41,6,.29, .38,.41,.2,.29,.21]],
+  ['Twin Helix','이중 나선','Double',[2,.091,-1.63,.95,.14,.25,0,8, .37,.23,.26,5,.24, .26,.19,.2,.17,-.13]],
+  ['Frayed Spiral','흩어지는 나선','Sharp',[4,.112,1.05,1,.18,.71,0,43, .93,.86,.94,14,.14, .7,.21,.19,.84,.12]]
  ]
 };
 const unit=label=>[label,0,1,.01],count=(name,n,lo=1)=>[name,lo,n,1];
 const width=['두께',.003,.24,.001];
 const shape={
+ Fire:[['높이',.1,1.5,.01],['밑동 폭',.05,2,.01],count('갈래 밀도',24),unit('휘어짐'),unit('갈라짐'),unit('끝 좁히기')],
+ Ripple:[count('파문 수',18),width,['외곽 반경',.1,1.5,.01],unit('중심 비우기'),['굴곡',0,.3,.001],unit('거리 감쇠')],
+ Spiral:[count('팔 개수',12),['폭',.006,.35,.001],['회전 수',-5,5,.01],['반경',.1,1.5,.01],unit('중심 비우기'),unit('중심 감김')],
+ Volume:[['시작 폭',.003,1,.001],['확산',-.8,1,.01],['길이',.1,1.5,.01],unit('휘어짐'),unit('안개'),unit('중심광')],
  Ring:[['반경',.05,1.4,.01],width,unit('진폭'),count('파동 수',120),count('링 개수',6),['링 간격',0,.5,.001]],
  'Radial Burst':[count('광선 수',180,3),['길이',.05,1.5,.01],['폭',.02,1,.01],unit('중심 비우기'),unit('길이 편차'),unit('각도 편차')],
  Electric:[unit('진폭'),width,count('굴곡 수',48),count('가지 수',10,0),unit('분기 길이'),unit('분기 폭')],
@@ -1444,11 +1470,12 @@ const shape={
 };
 const entries=[];
 for(const [family,rows] of Object.entries(families)){
- const ring=family==='Ring';
- const specs=[...shape[family],['방향 (°)',0,360,1],count('시드',9999,0),
+ const ring=family==='Ring'||family==='Ripple';
+ for(const [index,[name,label,profile,values]] of rows.entries()){
+  const form=family==='Beams'&&index>=3?'Volume':family;
+  const specs=[...shape[form],['방향 (°)',0,360,1],count('시드',9999,0),
   unit('불규칙성'),unit('두께 편차'),unit('끊김'),count('끊김 빈도',64),['경계 부드러움',.01,.5,.01],
   unit(ring?'안쪽 번짐':'왼쪽 번짐'),unit(ring?'바깥 번짐':'오른쪽 번짐'),unit('잔광'),unit('미세 결'),['흐름 속도',-2,2,.01]];
- for(const [name,label,profile,values] of rows){
   EmberParameters[name]=specs.map((s,i)=>[...s,values[i]]);
   entries.push({family,name,label,profile});
  }
@@ -1561,7 +1588,80 @@ const bodies={
   total+=.92*sectionAt(d,P[1]*(.93-.48*t),v,g)*breaksAt(u,i+53.,time)*fade;
  }
  return total;`,
+ Fire:`
+ // Upward advection with a low frequency bend and a warped, finer fuel field.
+ float y=(.5+.5*p.y)/P[0];
+ vec2 q=vec2(p.x,y-time)*vec2(1.75,1.4)+rnd(9.,1.)*52.;
+ float drift=simplex(q*.79)-.5;
+ float x=p.x-P[3]*y*(1.6*drift+.43*sin(time*4.+3.*y));
+ vec2 flow=vec2(x*P[2]*.82,(y-time)*P[2]*.44)+rnd(5.,8.)*36.;
+ flow+=P[8]*vec2(1.8*drift,simplex(q+7.)-.5);
+ float coarse=simplex(flow),fine=simplex(flow*2.24+1.71);
+ float grain=simplex(flow*3.9+.33*fine);
+ float heat=.68*coarse+.32*fine+P[16]*.34*(grain-.5);
+ float v=signalAt(y-time,5.,17.,time);
+ float w=P[1]*max(.04,1.-P[5]*y)*(.86+.36*v);
+ float contour=y+P[4]*(.5-heat)*(.29+.93*y)+.14*abs(x)/w;
+ float burn=1.-smoothstep(.59-.39*P[12],.79+.5*P[12],contour);
+ float gaps=breaksAt(x*.46+.11*drift+y*.2,29.,time*3.);
+ float glow=sectionAt(x,w,v,mix(.5,grain,.25+.6*y));
+ float tips=1.-smoothstep(.82,1.09,y);
+ float edge=exp(-abs(contour-.69)*11.)*P[15];
+ float light=tips*(burn*glow*(.76+.68*heat)+edge*glow)*gaps;
+ return light/(1.+.23*light);`,
+ Ripple:`
+ // Evaluate each expanding front at its own age. Fade both ends of its lifetime.
+ float r=length(p),a=atan(p.y,p.x)/(2.*PI);
+ float total=0.;
+ for(int j=0;j<18;j++){
+  float i=float(j);if(i>=P[0])break;
+  float age=fract((i+.46)/P[0]+time);
+  float radius=P[2]*mix(P[3],1.,age);
+  float u=a+i*.231+.13*time;
+  float d=r-radius-P[4]*rough(u,7.,i*9.,time*2.);
+  float v=signalAt(u,13.,31.+i,time);
+  float g=signalAt(u,173.,13.+i,time);
+  float envelope=smoothstep(0.,.12,age)*(1.-smoothstep(.76,1.,age))*(1.-P[5]*age);
+  total+=envelope*sectionAt(d,P[1],v,g)*breaksAt(u,i*8.,time);
+ }
+ return total*smoothstep(0.,.045,r);`,
+ Spiral:`
+ // Periodic signed distance to the nearest arm. Evaluate breakup in Cartesian space
+ // so that crossing atan's branch cut cannot introduce a radial seam.
+ float r=length(p)/P[3],a=atan(p.y,p.x)/(2.*PI);
+ float turn=mix(r,log(1.+8.*r)/log(9.),P[5]);
+ float spin=time*2.*PI;
+ vec2 q=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*p/P[3]+rnd(3.,4.)*45.;
+ float low=simplex(q*3.+time),v=simplex(q*8.+time);
+ float grain=simplex(q*61.);
+ float shift=P[8]*(.24*(low-.5)+.11*(v-.5)+.019*P[16]*(grain-.5));
+ float phase=P[0]*(a+turn*P[2]-time)+shift;
+ float d=fract(phase+.5)-.5;
+ float m=.68*simplex(q*P[11]*.59+time)+.32*simplex(q*P[11]*1.3);
+ float gate=mix(1.,smoothstep(.41-P[12],.41+P[12],m),P[10]);
+ float fade=smoothstep(P[4],P[4]+.08,r)*(1.-smoothstep(.64,1.,r));
+ float w=P[1]*max(.1,1.2-.57*r);
+ float sum=sectionAt(d,w,v,grain);
+ sum+=sectionAt(d-1.,w,v,grain)+sectionAt(d+1.,w,v,grain);
+ return sum*gate*fade;`,
  Beams:`
+ if(kind>2.5){
+  // One soft volume, sampled across a curved axis. Fog has no repeated line spacing.
+  float y=(.5-.5*p.y)/P[2];
+  float u=y-time;
+  float bend=P[3]*(.46*sin(u*6.+P[7])+.67*rough(u,2.,2.,time));
+  float x=p.x-bend;
+  float width=max(.003,P[0]+P[1]*y);
+  vec2 uv=vec2(x*2.65,u*2.1)+rnd(5.,9.)*47.;
+  float fog=simplex(uv),grain=simplex(uv*3.3+fog);
+  float v=.5+P[8]*(.68*fog+.32*grain-.5);
+  float mist=mix(1.,.21+1.36*v,P[4]);
+  float soft=sectionAt(x,width,v,grain);
+  float core=exp(-abs(x)/(.16*width)) * P[5];
+  float falloff=(1.-smoothstep(.16,1.,y))*smoothstep(-.11,.075,y);
+  float light=(soft+core)*mist*falloff*breaksAt(u+x*.33,3.,time);
+  return light/(1.+.28*light);
+ }
  float y=.5-.5*p.y,u=y-time;
  float span=P[2]*(1.+P[3]*(y-.5)*1.65);
  float total=0.;
@@ -1593,12 +1693,12 @@ const materials=[['Ring','링','shape'],['FbmNoise','노이즈','natural'],['Cir
 const categories=EmberCatalog.groups.map(([id,label])=>[id,label]);
 const originalOrder=[];for(const [category,,names]of EmberCatalog.groups)for(const name of names.split(' ')){let index=materials.findIndex(m=>m[0]===name);if(index<0){index=materials.length;materials.push([name,name,category]);}else materials[index][2]=category;originalOrder.push(index);}for(const name of ['Stripe','Slash'])originalOrder.push(materials.findIndex(m=>m[0]===name));
 // Old IDs remain readable in layer and project files.
-const retired=new Set(['BevelSquare','Matrix','Slash']);
+const retired=new Set(['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack']);
 const firstWave=materials.length;
 categories.push(['waves','에너지 파형']);
 const waveIds=EmberWave.modes.map(([name,label])=>materials.push([name,label,'waves'])-1);
 const firstEffect=materials.length;
-const effectIds=EmberEffects.entries.map(({name,label,family})=>materials.push([name,label,family==='Electric'?'other':'radial'])-1);
+const effectIds=EmberEffects.entries.map(({name,label,family})=>materials.push([name,label,family==='Electric'?'other':family==='Fire'?'natural':'radial'])-1);
 const materialOrder=[...waveIds,...effectIds,...originalOrder.filter(i=>!retired.has(materials[i][0]))];
 const isWave=l=>l.type>=firstWave&&l.type<firstEffect;
 const isEffect=l=>l.type>=firstEffect;
@@ -1754,7 +1854,6 @@ globalThis.EmberModel={firstWave,firstEffect,isEffect,hasSection,isWave,defaultP
   ['Spiral','Spiral SpiralV2 Swirl'],
   ['Beams','GodRay LaserBeam'],
   ['Petals','Flower'],
-  ['Particles','Bokeh Shimmer Speckle SparkBurst'],
   ['Tiles','RandomTiles PyramidPattern Bricks Mosaic'],
   ['Lines','Zigzag Crosshatch Scanline FlowLines Stripe'],
   ['Fabric','Fabric Weave'],
@@ -1781,7 +1880,12 @@ globalThis.EmberModel={firstWave,firstEffect,isEffect,hasSection,isWave,defaultP
   groups.push(group);
  }
  register('Energy Wave',EmberWave.modes.map(m=>m[0]));
- for(const [title,names] of families)register(title,[...(EmberEffects.families[title]||[]).map(m=>m[0]),...names.split(' ')]);
+ for(const [title,names] of families){
+  const modes=(EmberEffects.families[title]||[]).map(m=>m[0]);
+  // Keep saved beam IDs stable, but open on a continuous volume instead of a ray stack.
+  if(title==='Beams')modes.push(...modes.splice(0,3));
+  register(title,[...modes,...names.split(' ')]);
+ }
  for(const id of M.materialOrder)if(!byType.has(id)){
   const name=M.materials[id][0];
   register(name,[name]);
@@ -2841,7 +2945,8 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
     const group=groupOf(id);
     const query=$('search').value.trim().toLowerCase();
     const candidates=group.types.filter(matchesFilter);
-    const match=candidates.find(i=>nameOf(i).toLowerCase()===query);
+    const match=query===group.title.toLowerCase()&&candidates.includes(id)?id:
+     candidates.find(i=>nameOf(i).toLowerCase()===query);
     const selected=candidates.includes(layer().type)&&(!M.isEffect({type:id})||M.isEffect(layer()))?layer().type:candidates[0]??id;
     selectType(match??selected);
    }else selectType(id,false,true);
