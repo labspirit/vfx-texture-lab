@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../energy-wave.js"></script><script src="../model.js"></script><script src="../generators.js"></script><script src="../generator-shader.js"></script><script src="../post-shader.js"></script><script src="../tiling.js"></script><script src="../renderer.js"></script><script>
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../energy-wave.js"></script><script src="../energy-effects.js"></script><script src="../model.js"></script><script src="../generators.js"></script><script src="../generator-shader.js"></script><script src="../post-shader.js"></script><script src="../tiling.js"></script><script src="../renderer.js"></script><script>
 (async()=>{
  const M=EmberModel,renderer=new EmberRenderer(),canvas=document.createElement('canvas');let failures=0,total=0;const results=[];
  const s=M.defaults();s.layers=[{...M.layer(0),offsetX:.13,offsetY:-.08,radius:.57},{...M.layer(1),opacity:.32,seed:87},{...M.layer(3),opacity:.4,offsetY:.2,rotation:19}];for(const effect of Object.values(s.effects))effect.enabled=false;
@@ -179,10 +179,16 @@
   const ratio=edge*(n-1)/Math.max(1,inside);
   row('경계 기울기 · '+name,ratio>.1&&ratio<3,'ratio '+ratio.toFixed(3));
  }
- for(const index of [2,...EmberWave.modes.map((_,i)=>M.firstWave+i)]){
+ for(const index of [2,...M.materialOrder.filter(i=>i>=M.firstWave)]){
   const test=M.newScene(),l=M.procedural(index);test.layers=[l];
   const start=render(test,96,{time:0});
-  if(M.isWave(l))row('Wave motion '+index,difference(start,render(test,96,{time:.4})).changed>0,'animation');
+  if(M.hasSection(l))row('Wave motion '+index,difference(start,render(test,96,{time:.4})).changed>0,'animation');
+  if(M.isEffect(l)){
+   const tile=M.clone(test);tile.temporal=tile.tiling=tile.tileLock=true;
+   const edge=edges(render(tile,96,{time:.33}));
+   const loop=difference(render(tile,96,{time:0}),render(tile,96,{time:1}));
+   row('Locked '+M.materials[index][0],edge.max<=2&&loop.changed===0,'edge '+edge.max+' loop '+loop.changed);
+  }
   if(index===M.firstWave){
    for(const slot of [16,17]){
     const original=l.values[slot];l.values[slot]=0;

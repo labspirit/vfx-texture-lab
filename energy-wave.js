@@ -52,7 +52,7 @@ function curve(points){
  }
  return samples;
 }
-const shader=`
+const noise=`
 float waveRandom(float i,float period,float seed){
  return hash1v2(vec2(mod(i,period)+.71,mod(seed,127.)+floor(seed/127.)*.137));
 }
@@ -63,6 +63,8 @@ float waveNoise(float u,float freq,float seed,float phase,float sharp){
  float w=mix(waveRandom(i,freq,seed+7.),waveRandom(i+1.,freq,seed+7.),f);
  return .5+(v-.5)*cos(phase)+(w-.5)*sin(phase);
 }
+`;
+const shader=noise+`
 float waveBand(float x,float y,float seed,float t){
  float u=y+P[14]*t,phase=t*P[15]*3.;
  // Periodic phase distortion breaks the shared rhythm without changing the loop period.
@@ -161,5 +163,5 @@ float energyWave(vec2 p,float t){
  return total;
 }
 `;
-globalThis.EmberWave={modes,profiles,curve,validate,shader,index:name=>modes.findIndex(m=>m[0]===name)};
+globalThis.EmberWave={modes,profiles,curve,validate,noise,shader,index:name=>modes.findIndex(m=>m[0]===name)};
 })();

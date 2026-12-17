@@ -37,7 +37,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   return b;
  }
  for(const [id,title] of M.categories)$('category').add(new Option(title,id));
- $('material').onchange=e=>selectType(Number(e.target.value),!M.isWave(layer()),true);
+ $('material').onchange=e=>selectType(Number(e.target.value),!M.hasSection(layer())&&!M.isEffect({type:Number(e.target.value)}),true);
  const cards=new Map();
  for(const id of M.materialOrder){
   const name=nameOf(id);
@@ -52,7 +52,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
     const query=$('search').value.trim().toLowerCase();
     const candidates=group.types.filter(matchesFilter);
     const match=candidates.find(i=>nameOf(i).toLowerCase()===query);
-    const selected=candidates.includes(layer().type)?layer().type:candidates[0]??id;
+    const selected=candidates.includes(layer().type)&&(!M.isEffect({type:id})||M.isEffect(layer()))?layer().type:candidates[0]??id;
     selectType(match??selected);
    }else selectType(id,false,true);
   });

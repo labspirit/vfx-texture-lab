@@ -3,18 +3,28 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 const root=path.dirname(fileURLToPath(import.meta.url));
-await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
+await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./energy-effects.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
 const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
-assert.equal(M.materials.length,127);assert.equal(new Set(M.materialOrder).size,124);
+assert.equal(M.materials.length,144);assert.equal(new Set(M.materialOrder).size,141);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
-assert.equal(Object.values(EmberParameters).flat().length,537);
+assert.equal(Object.values(EmberParameters).flat().length,843);
 for(const index of M.materialOrder){
  const scene=M.newScene();
  scene.layers[0]=M.procedural(index);
  assert.deepEqual(M.validate(scene),scene);
 }
 assert.equal(EmberWave.modes.length,8);
+assert.deepEqual(Object.values(EmberEffects.families).map(m=>m.length),[8,3,3,3]);
+for(const [i,entry] of EmberEffects.entries.entries()){
+ const type=M.firstEffect+i,l=M.procedural(type);
+ assert.equal(EmberGenerators.byType.get(type).title,entry.family);
+ assert.equal(l.values.length,18);
+ assert.ok(EmberWave.profiles[M.defaultProfile(l)]);
+ assert.equal(M.isWave(l),false);
+ assert.equal(M.isEffect(l),true);
+ assert.equal(M.materials[type][0],entry.name);
+}
 assert.ok(EmberWave.curve(EmberWave.profiles.Linear).every((v,i)=>v===i));
 for(const name of ['BevelSquare','Matrix','Slash']){
  const i=M.materials.findIndex(m=>m[0]===name);
@@ -63,7 +73,7 @@ for(const key of Object.keys(M.tileDefaults))delete migrated[key];
 delete migrated.layers[0].tileMethod;
 assert.equal(M.validate(migrated).layers[0].tileMethod,'blend');
 assert.equal(M.validate(migrated).temporal,false);
-assert.equal(EmberGenerators.byType.size,127);
+assert.equal(EmberGenerators.byType.size,144);
 assert.equal(EmberGenerators.groups.length,41);
 const custom=M.newScene();
 custom.layers[0].mods={stroke:.05,fill:2,warp:.3};

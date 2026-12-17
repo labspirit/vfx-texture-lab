@@ -84,7 +84,7 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
   else paint();
  };
  return ()=>{
-  const wave=M.isWave(layer());
+  const wave=M.hasSection(layer());
   if(lastWave!==wave){if(wave){wasOpen=blend.open;blend.open=false;}else if(lastWave)blend.open=wasOpen;
    root.open=wave;selected=0;lastWave=wave;}
   root.querySelector('small').textContent=(wave?'X 단면 · Y 밝기':'X 입력 밝기 · Y 출력 밝기')+'  /  클릭으로 점 추가';

@@ -161,7 +161,7 @@ upgrade.onclick=()=>selectType(layer().type);
 $('source-controls').before(upgrade);
 let modifierFamily;
 function syncModifiers(){
- const family=G.byType.get(layer().type).title+Boolean(layer().values);
+ const family=G.byType.get(layer().type).title+Boolean(layer().values)+M.isEffect(layer());
  if(family!==modifierFamily){
   modifierFamily=family;
   for(const key of ranges.keys())if(key.startsWith('mod-'))ranges.delete(key);
@@ -243,7 +243,15 @@ function syncParameters(name){
  $('source-controls').hidden=!!spec;
  spec?.forEach(([label,min,max,step],i)=>{
   let container='procedural-controls';
-  if(M.isWave(layer())&&i>=8){
+  if(M.isEffect(layer())&&i>=8){
+   const [id,title]=i<10?['variation','불규칙성']:i<13?['breakup','끊김']:i<17?['spread','번짐 · 디테일']:['flow','움직임'];
+   container='fx-'+id;
+   if(!$(container)){
+    const d=document.createElement('details');
+    d.innerHTML='<summary>'+title+'</summary><div class="fields" id="'+container+'"></div>';
+    $('wave-groups').append(d);
+   }
+  }else if(M.isWave(layer())&&i>=8){
    container=i<12||i>=16?'wave-peaks':'wave-detail';
    if(i===8||i===12){
     const d=document.createElement('details');

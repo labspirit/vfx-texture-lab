@@ -44,7 +44,7 @@
   groups.push(group);
  }
  register('Energy Wave',EmberWave.modes.map(m=>m[0]));
- for(const [title,names] of families)register(title,names.split(' '));
+ for(const [title,names] of families)register(title,[...(EmberEffects.families[title]||[]).map(m=>m[0]),...names.split(' ')]);
  for(const id of M.materialOrder)if(!byType.has(id)){
   const name=M.materials[id][0];
   register(name,[name]);
@@ -88,7 +88,7 @@
  const common=[['Pivot','pivotX pivotY'],['Domain Warp','warp frequency iterations twist randomSeed'],['Animation','rate phase evolution'],['Output','brightness contrast gamma']];
  const initial=Object.fromEntries(Object.entries(controls).map(([key,row])=>[key,row[4]??0]));
  function sections(layer){
-  return [...(layer.values?special[byType.get(layer.type).title]||[]:[]),...common];
+  return [...(layer.values&&!M.isEffect(layer)?special[byType.get(layer.type).title]||[]:[]),...common];
  }
  function validate(raw,layer){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('생성기 설정 오류');
