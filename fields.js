@@ -1,6 +1,6 @@
 // Scalar fields use normalized coordinates and seconds. Only the active family runs.
 globalThis.EmberFieldMath = `
-uniform float P[23], kind, seconds;
+uniform float P[27], kind, seconds;
 uniform vec4 placement;
 uniform vec2 periodAxes, loopGrid;
 uniform float smoothNoise,lockedGrid;

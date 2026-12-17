@@ -85,6 +85,11 @@ for(const [family,rows] of Object.entries(families)){
     EmberParameters[name].push([...unit(label),defaults[i]]);
    });
   }
+  if(family==='Spotlight'||family==='Beams'){
+   const controls=[['가는 선 강도',0,3,.01],count('가는 선 수',100),['가는 선 폭',.01,.38,.005],unit('중심 집중')];
+   const fine=family==='Spotlight'?[[1.45,31,.265,.96],[1.24,25,.245,.71],[1.06,18,.21,.64],[.62,23,.17,.67]][index]:[0,19,.22,.6];
+   controls.forEach((row,i)=>EmberParameters[name].push([...row,fine[i]]));
+  }
   entries.push({family:family==='Spotlight'?'Beams':family,kernel:family,name,label,profile});
  }
 }
@@ -115,6 +120,37 @@ float sectionAt(float d,float width,float variation,float grain){
 // Signed cone coordinates keep left and right independent. Random values depend
 // only on the ray index and seed, so playback never reshuffles the shafts.
 const randomRays=`
+uniform float rayPixel;
+vec4 rayLookup(float x){
+ return texture2D(profileMap,vec2((clamp(x,0.,1.)*255.+.5)/256.,.5));
+}
+float filteredRay(float coord,float span){
+ if(coord+.5*span<=0.||coord-.5*span>=1.)return 0.;
+ if(span<.008)return rayLookup(coord).a;
+ vec2 delta=rayLookup(coord+.5*span).gb-rayLookup(coord-.5*span).gb;
+ return max(0.,dot(delta,vec2(256.,1.))/(255.*span));
+}
+// A logarithmic distribution concentrates independent rays near the optical axis.
+float filaments(float lateral,float radius,float depth,float slope){
+ if(P[23]<=0.||depth>=1.)return 0.;
+ float x=lateral/radius,k=.001+49.*P[26]*P[26];
+ float factor=.5*P[24]/log(1.+k);
+ float cell=.5*P[24]+sign(x)*factor*log(1.+k*abs(x));
+ float pixel=rayPixel*length(vec2(1./placement.z,x*slope/placement.w));
+ float footprint=clamp(pixel*factor*k/(radius*(1.+k*abs(x))),.0001,2.);
+ float total=0.;
+ for(int j=-1;j<=1;j++){
+  float i=floor(cell)+float(j);
+  if(i<0.||i>=P[24])continue;
+  float c=i+.5+1.37*P[18]*P[19]*(rnd(i,167.)-.5);
+  float w=min(1.4,3.65*P[25]*mix(1.,.12+2.28*pow(rnd(i,193.),2.),P[18]*P[20]));
+  float reach=1.-.89*P[18]*P[22]*rnd(i,201.);
+  float lum=mix(1.,.04+2.12*pow(rnd(i,209.),2.),sqrt(P[18]*P[21]));
+  float band=filteredRay(.5+(cell-c)/w,footprint/w);
+  total+=band*lum*(1.-smoothstep(.08*reach,reach,depth));
+ }
+ return P[23]*total*exp(-1.72*abs(x));
+}
 float rayPattern(float x,float depth,float density){
  float cell=.5*(x+1.)*density;
  float value=0.;
@@ -162,6 +198,11 @@ const bodies={
  float volume=(1.41*cone+.46*core)*edge*shafts;
  float halo=P[15]*exp(-1.85*abs(q));
  float light=(volume+halo)*falloff*breaksAt(t,31.,time)*max(.0,1.+P[16]*(g-.5));
+ if(P[23]>0.){
+  float power=min(1.,P[23]);
+  light*=1.-.29*power;
+  light+=filaments(p.x,radius,t,tan(.5*radians(P[3])))*smoothstep(0.,.06,z);
+ }
  // Soft light along the two boundaries of the cone.
  float rim=exp(-abs(abs(q)-.96)/(.021+.052*t));
  float veil=exp(-abs(abs(q)-.79)/.075);
@@ -327,6 +368,7 @@ const bodies={
   float falloff=(1.-smoothstep(.16,1.,y))*smoothstep(-.11,.075,y);
   float light=(soft+core)*mist*falloff*breaksAt(u+x*.33,3.,time);
   if(P[18]>0.)light*=mix(1.,.36+1.52*rayPattern(.65*x/width,y,9.),P[18]);
+  light+=filaments(x,1.5*width,y,.75*P[1]/P[2])*falloff;
   return light/(1.+.28*light);
  }
  float y=.5-.5*p.y,u=y-time;
@@ -347,6 +389,7 @@ const bodies={
   decay*=mix(1.,1.-smoothstep(.3*reach,reach,y),P[18]*P[22]);
   total+=sectionAt(d,width,v,g)*decay*breaksAt(u+i*.17,i+4.,time)*mix(1.,.09+1.06*rnd(i,8.),P[8]);
  }
+ total+=filaments(p.x,max(.01,span*.5),y,.4125*P[2]*P[3]);
  return total/(1.+.33*total);`
 };
 function shader(family){

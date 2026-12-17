@@ -15,7 +15,7 @@
   ['Ripple','Ripple Concentric Pulse'],
   ['Spark','Spark Flare Cross StarFlare'],
   ['Spiral','Spiral SpiralV2 Swirl'],
-  ['Beams','GodRay LaserBeam'],
+  ['Beams',''],
   ['Petals','Flower'],
   ['Tiles','RandomTiles PyramidPattern Bricks Mosaic'],
   ['Lines','Zigzag Crosshatch Scanline FlowLines Stripe'],
@@ -50,7 +50,7 @@
    modes.push(...modes.splice(0,3));
    modes.unshift(...EmberEffects.families.Spotlight.map(m=>m[0]));
   }
-  register(title,[...modes,...names.split(' ')]);
+  register(title,[...modes,...names.split(' ').filter(Boolean)]);
  }
  for(const id of M.materialOrder)if(!byType.has(id)){
   const name=M.materials[id][0];

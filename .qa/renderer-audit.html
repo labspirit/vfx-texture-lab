@@ -189,7 +189,12 @@
    const loop=difference(render(tile,96,{time:0}),render(tile,96,{time:1}));
    row('Locked '+M.materials[index][0],edge.max<=2&&loop.changed===0,'edge '+edge.max+' loop '+loop.changed);
   }
-  if(l.values?.length===23){
+  if(l.values?.length===27){
+   const f=M.clone(test),beam=f.layers[0];beam.values[23]=2;
+   const fine=render(f,128);beam.rayProfile=EmberWave.profiles.Plateau;
+   const wide=render(f,128);beam.values[23]=0;
+   const noRays=render(f,128);delete beam.rayProfile;
+   row('Fine ray curve '+index,difference(fine,wide).changed>10&&difference(noRays,render(f,128)).changed===0,'independent ray profile');
    const copy=M.clone(test),params=copy.layers[0].values;
    params[18]=0;
    const off=render(copy,96);

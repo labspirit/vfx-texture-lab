@@ -4,7 +4,7 @@ const materials=[['Ring','링','shape'],['FbmNoise','노이즈','natural'],['Cir
 const categories=EmberCatalog.groups.map(([id,label])=>[id,label]);
 const originalOrder=[];for(const [category,,names]of EmberCatalog.groups)for(const name of names.split(' ')){let index=materials.findIndex(m=>m[0]===name);if(index<0){index=materials.length;materials.push([name,name,category]);}else materials[index][2]=category;originalOrder.push(index);}for(const name of ['Stripe','Slash'])originalOrder.push(materials.findIndex(m=>m[0]===name));
 // Old IDs remain readable in layer and project files.
-const retired=new Set(['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack']);
+const retired=new Set(['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam']);
 const firstWave=materials.length;
 categories.push(['waves','에너지 파형']);
 const waveIds=EmberWave.modes.map(([name,label])=>materials.push([name,label,'waves'])-1);
@@ -111,8 +111,12 @@ function validate(input){
  if(l.values!==undefined){
   const spec=EmberParameters[materials[type][0]];
   if(type===firstWave&&Array.isArray(l.values)&&l.values.length===16)l={...l,values:[...l.values,0,0]};
-  if(spec?.length===23&&Array.isArray(l.values)&&l.values.length===18){
-   l={...l,values:[...l.values,0,...spec.slice(19).map(row=>row[4])]};
+  if(spec?.length===27){
+   if(l.rayProfile!==undefined)v.rayProfile=EmberWave.validate(l.rayProfile);
+   if(Array.isArray(l.values)&&[18,23].includes(l.values.length)){
+    const old=l.values.length===18?[...l.values,0,...spec.slice(19,23).map(row=>row[4])]:l.values;
+    l={...l,values:[...old,0,...spec.slice(24).map(row=>row[4])]};
+   }
   }
   if(!spec||!Array.isArray(l.values)||l.values.length!==spec.length)throw Error('소재 파라미터 개수가 잘못되었습니다.');
   if(hasSection(l))for(const [i,row] of spec.entries())if(row[3]===1&&!Number.isInteger(l.values[i]))throw Error('파형 정수 설정 오류');

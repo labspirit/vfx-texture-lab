@@ -4,6 +4,11 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
  root.id='profile';
  root.innerHTML=`<summary>Profile Curve</summary>
  <div class="fields">
+  <div class="curve-flips" id="curve-target" hidden>
+   <button type="button" data-target="profile">전체 빔</button>
+   <button type="button" data-target="rayProfile">가는 광선</button>
+  </div>
+  <div id="fine-ray-controls" hidden></div>
   <div class="curve-tools">
    <select aria-label="커브 프리셋"></select>
    <button type="button" title="선택한 점 삭제" aria-label="선택한 점 삭제">−</button>
@@ -22,14 +27,24 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
  </div>`;
  document.getElementById('wave-groups').before(root);
  const svg=root.querySelector('svg'),sel=root.querySelector('select');
- const [remove,reset]=root.querySelectorAll('.curve-tools button'),[xBox,yBox]=root.querySelectorAll('input');
+ const [remove,reset]=root.querySelectorAll('.curve-tools button'),[xBox,yBox]=root.querySelectorAll('.curve-coords input');
  for(const name of Object.keys(W.profiles))sel.add(new Option(name,name));
  const custom=new Option('Custom','custom');custom.disabled=true;sel.add(custom);
  const blend=document.querySelector('[data-page="0"]>details');
  let wasOpen=blend.open,selected=0,drag=null,lastWave=null;
- const points=()=>layer().profile??W.profiles[M.defaultProfile(layer())];
+ const tabs=root.querySelector('#curve-target'),fine=root.querySelector('#fine-ray-controls');
+ let key='profile';
+ const points=()=>layer()[key]??W.profiles[key==='profile'?M.defaultProfile(layer()):'Sharp'];
+ for(const button of tabs.children)button.onclick=()=>{
+  key=button.dataset.target;selected=0;paint();
+ };
  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
  function paint(){
+  tabs.hidden=layer().values?.length!==27;
+  if(tabs.hidden)key='profile';
+  fine.hidden=key!=='rayProfile';
+  for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.target===key));
+  root.querySelector('small').textContent=(key==='rayProfile'?'강도 0이면 꺼짐 · 한 줄의 단면':M.hasSection(layer())?'X 단면 · Y 밝기':'X 입력 밝기 · Y 출력 밝기')+'  /  클릭으로 점 추가';
   const pts=points(),samples=W.curve(pts);
   const preset=Object.keys(W.profiles).find(k=>JSON.stringify(pts)===JSON.stringify(W.profiles[k]));
   sel.value=preset||'custom';
@@ -45,7 +60,7 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
   const pts=points().map(pair=>pair.slice());
   const first=i===0,last=i===pts.length-1;
   pts[i]=[first?0:last?1:clamp(x,pts[i-1][0]+.003,pts[i+1][0]-.003),clamp(y,0,1)];
-  layer().profile=pts;
+  layer()[key]=pts;
  }
  function coords(event){
   const pt=new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
@@ -62,7 +77,7 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
   if(i===-1){
    const next=pts.map(p=>p.slice());
    i=pts.findIndex(p=>p[0]>x);
-   next.splice(i,0,[x,y]);layer().profile=next;requestDraw();
+   next.splice(i,0,[x,y]);layer()[key]=next;requestDraw();
   }
   selected=i;drag=e.pointerId;svg.setPointerCapture(drag);paint();
  };
@@ -76,7 +91,7 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
  };
  remove.onclick=()=>change(()=>{
   if(remove.disabled)return;
-  layer().profile=points().filter((p,i)=>i!==selected);selected--;
+  layer()[key]=points().filter((p,i)=>i!==selected);selected--;
  });
  svg.onkeydown=e=>{
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove.click();}
@@ -85,11 +100,11 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
   root.querySelector('#profile-flip-'+axis).onclick=()=>change(()=>{
    const next=W.flip(points(),axis);
    if(axis==='x')selected=next.length-1-selected;
-   layer().profile=next;
+   layer()[key]=next;
   });
  }
- reset.onclick=()=>change(()=>{delete layer().profile;selected=0;});
- sel.onchange=()=>change(()=>{layer().profile=M.clone(W.profiles[sel.value]);selected=0;});
+ reset.onclick=()=>change(()=>{delete layer()[key];selected=0;});
+ sel.onchange=()=>change(()=>{layer()[key]=M.clone(W.profiles[sel.value]);selected=0;});
  for(const box of [xBox,yBox])box.onchange=()=>{
   if(Number.isFinite(box.valueAsNumber))change(()=>storePoint(selected,+xBox.value,+yBox.value));
   else paint();
@@ -98,7 +113,7 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
   const wave=M.hasSection(layer());
   if(lastWave!==wave){if(wave){wasOpen=blend.open;blend.open=false;}else if(lastWave)blend.open=wasOpen;
    root.open=wave;selected=0;lastWave=wave;}
-  root.querySelector('small').textContent=(wave?'X 단면 · Y 밝기':'X 입력 밝기 · Y 출력 밝기')+'  /  클릭으로 점 추가';
+
   paint();
  };
 };

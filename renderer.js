@@ -149,17 +149,27 @@ class Renderer {
  bindProfile(program,layer){
   const gl=this.gl;
   const points=layer.profile??EmberWave.profiles[EmberModel.defaultProfile(layer)];
-  const key=JSON.stringify(points);
+  const rays=layer.rayProfile??EmberWave.profiles.Sharp;
+  const key=JSON.stringify([points,rays]);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D,this.profileMap);
   if(this.lastCurve!==key){
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,1,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,EmberWave.curve(points));
+   // Red stores the beam, alpha the filament. Green/blue hold its integrated
+   // profile so subpixel shafts can be averaged across each output pixel.
+   const data=new Uint8Array(1024),base=EmberWave.curve(points),fine=EmberWave.curve(rays);
+   let area=0;
+   for(let i=0;i<256;i++){
+    if(i)area+=(fine[i-1]+fine[i])*.5;
+    const sum=Math.round(area);
+    data.set([base[i],sum>>8,sum&255,fine[i]],4*i);
+   }
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
    this.lastCurve=key;
   }
   gl.uniform1i(program.loc('profileMap'),0);
   gl.uniform1f(program.loc('useProfile'),layer.profile||EmberModel.hasSection(layer)?1:0);
  }
- drawField(layer,seconds,wrap,period,loopGrid,locked){
+ drawField(layer,seconds,wrap,period,loopGrid,locked,size){
   const gl=this.gl;
   const {program,index}=this.getField(EmberModel.materials[layer.type][0]);
   this.use(program);
@@ -168,7 +178,8 @@ class Renderer {
   gl.uniform2fv(program.loc('wrapAxes'),wrap);
   gl.uniform2fv(program.loc('periodAxes'),period);
   gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
-  const parameters=new Float32Array(23);
+  gl.uniform1f(program.loc('rayPixel'),2/size);
+  const parameters=new Float32Array(27);
   parameters.set(layer.values);
   EmberGeneratorShader.upload(gl,program,layer);
   gl.uniform1fv(program.loc('P[0]'),parameters);
@@ -219,7 +230,7 @@ class Renderer {
     }
    }
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
-   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct);
+   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct,size);
    else{
     this.use(this.source);
     this.bindProfile(this.source,layer);

@@ -6,9 +6,9 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./energy-effects.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
 const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
-assert.equal(M.materials.length,164);assert.equal(new Set(M.materialOrder).size,156);
+assert.equal(M.materials.length,164);assert.equal(new Set(M.materialOrder).size,154);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
-assert.equal(Object.values(EmberParameters).flat().length,1258);
+assert.equal(Object.values(EmberParameters).flat().length,1302);
 for(const index of M.materialOrder){
  const scene=M.newScene();
  scene.layers[0]=M.procedural(index);
@@ -27,12 +27,16 @@ assert.deepEqual(Object.values(EmberEffects.families).map(m=>m.length),[8,3,3,7,
 for(const [i,entry] of EmberEffects.entries.entries()){
  const type=M.firstEffect+i,l=M.procedural(type);
  assert.equal(EmberGenerators.byType.get(type).title,entry.family);
- assert.equal(l.values.length,entry.family==='Beams'?23:18);
+ assert.equal(l.values.length,entry.family==='Beams'?27:18);
  if(entry.family==='Beams'){
   const old=M.newScene();old.layers=[{...l,values:l.values.slice(0,18)}];
   const restored=M.validate(old).layers[0].values;
   assert.deepEqual(restored.slice(0,18),old.layers[0].values);
-  assert.equal(restored[18],0);
+  assert.equal(restored[18],0);assert.equal(restored[23],0);
+  old.layers[0].values=l.values.slice(0,23);
+  assert.equal(M.validate(old).layers[0].values[23],0);
+  old.layers[0].rayProfile=EmberWave.profiles.Double;
+  assert.deepEqual(M.validate(old).layers[0].rayProfile,EmberWave.profiles.Double);
  }
  assert.ok(EmberWave.profiles[M.defaultProfile(l)]);
  assert.equal(M.isWave(l),false);
@@ -40,7 +44,7 @@ for(const [i,entry] of EmberEffects.entries.entries()){
  assert.equal(M.materials[type][0],entry.name);
 }
 assert.ok(EmberWave.curve(EmberWave.profiles.Linear).every((v,i)=>v===i));
-for(const name of ['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack']){
+for(const name of ['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam']){
  const i=M.materials.findIndex(m=>m[0]===name);
  assert.ok(i>=0&&!M.materialOrder.includes(i));
  const saved=M.newScene();saved.layers=[M.procedural(i)];
