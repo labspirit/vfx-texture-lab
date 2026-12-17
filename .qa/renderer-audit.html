@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../model.js"></script><script src="../post-shader.js"></script><script src="../tiling.js"></script><script src="../renderer.js"></script><script>
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../model.js"></script><script src="../generators.js"></script><script src="../generator-shader.js"></script><script src="../post-shader.js"></script><script src="../tiling.js"></script><script src="../renderer.js"></script><script>
 (async()=>{
  const M=EmberModel,renderer=new EmberRenderer(),canvas=document.createElement('canvas');let failures=0,total=0;const results=[];
  const s=M.defaults();s.layers=[{...M.layer(0),offsetX:.13,offsetY:-.08,radius:.57},{...M.layer(1),opacity:.32,seed:87},{...M.layer(3),opacity:.4,offsetY:.2,rotation:19}];for(const effect of Object.values(s.effects))effect.enabled=false;
@@ -66,6 +66,24 @@
  const clipped=render(disc,128).data;
  const probe=(64*128+8)*4+3;
  row('경계 순환 · Circle',wrapped[probe]>200&&clipped[probe]<5,wrapped[probe]+' / '+clipped[probe]);
+ const variants=[
+  ['Circle',{fill:2,stroke:.06}],['Star',{fill:2,stroke:.08}],['Polygon',{fill:3,stroke:.2}],
+  ['Rectangle',{fill:2,stroke:.03}],['Crescent',{fill:2,stroke:.06}],
+  ['Ring',{wave:1,amplitude:.15,count:3,spacing:.18,inner:.3,outer:.3}],
+  ['PerlinNoise',{algorithm:3,fractal:3,octaves:4}],['VoronoiNoise',{output:5,metric:1}],
+  ['RayBurst',{rayMix:.8,rays:26,lengthVar:.5}],['SquareGrid',{duty:.4,dash:3}],
+  ['Checker',{blend:.8}],['Dots',{sizeVar:.8,density:.5}],['Stripe',{warp:.4}],
+  ['Smoke',{contrast:2,brightness:1.4}],['Fire',{phase:.8}],['Slash',{twist:3}]
+ ];
+ for(const [name,mods] of variants){
+  const scene=M.newScene();
+  scene.layers=[M.procedural(M.materials.findIndex(m=>m[0]===name))];
+  const base=render(scene,96);
+  scene.layers[0].mods=mods;
+  const updated=render(M.validate(scene),96);
+  const delta=difference(base,updated);
+  row('생성기 · '+name,delta.changed>12,'changed '+delta.changed);
+ }
  for(const scene of [s,combo]){const out=document.createElement('canvas');renderer.render(out,scene,{size:256});document.getElementById('pictures').append(out);}
  document.getElementById('summary').textContent=(failures?'FAIL':'PASS')+' · '+(total-failures)+' / '+total+' 검사 통과';document.getElementById('summary').className=failures?'fail':'pass';
  const blob=new Blob([JSON.stringify({total,failures,results},null,2)],{type:'application/json'}),a=document.createElement('a');a.textContent='검증 결과 JSON 다운로드';a.href=URL.createObjectURL(blob);a.download='ember-renderer-audit.json';document.body.append(a);

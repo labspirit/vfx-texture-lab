@@ -59,7 +59,9 @@ function validate(input){
   v.softness=num(l.softness,0,1,'부드러움');
   v.power=num(l.power,.1,10,'감쇠');
  }
- for(const [key,[min,max]]of Object.entries(bounds))v[key]=num(l[key],min,max,key,key==='seed');for(const key of ['polar','invert','visible'])v[key]=bool(l[key],key);if(!['normal','add','multiply','screen','mask'].includes(l.blend))throw Error('알 수 없는 합성 모드입니다.');v.blend=l.blend;return v;});
+ for(const [key,[min,max]]of Object.entries(bounds))v[key]=num(l[key],min,max,key,key==='seed');for(const key of ['polar','invert','visible'])v[key]=bool(l[key],key);if(!['normal','add','multiply','screen','mask'].includes(l.blend))throw Error('알 수 없는 합성 모드입니다.');v.blend=l.blend;
+ if(l.mods!==undefined)v.mods=EmberGenerators.validate(l.mods,v);
+ return v;});
  out.selected=num(input.selected,0,out.layers.length-1,'선택 레이어',true);out.resolution=num(input.resolution,64,2048,'해상도',true);if(![64,128,256,512,1024,2048].includes(out.resolution))throw Error('지원하지 않는 해상도입니다.');
  for(const [key,min,max]of [['time',0,1],['speed',.1,3],['duration',.5,8]])out[key]=num(input[key],min,max,key);out.fps=num(input.fps,8,30,'FPS',true);if(![8,16,24,30].includes(out.fps))throw Error('지원하지 않는 FPS입니다.');out.loop=bool(input.loop,'루프');out.gradient=bool(input.gradient,'그라데이션');out.tiling=input.tiling===undefined?false:bool(input.tiling,'심리스 타일링');out.tileBlend=input.tileBlend===undefined?.2:num(input.tileBlend,.05,.5,'타일 경계 블렌드');
  for(const [key,value] of Object.entries(tileDefaults)){

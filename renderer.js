@@ -15,6 +15,7 @@ float ring(float r,float radius,float width){return exp(-pow((r-radius)/width,2.
 float disk(vec2 p,float radius){return 1.-smoothstep(radius-.015,radius+.015,length(p));}
 float line(float x,float width){return 1.-smoothstep(width*.5,width,min(x,1.-x));}
 float cells(vec2 q){vec2 g=floor(q),f=fract(q);float d1=10.,d2=10.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 b=vec2(float(x),float(y));vec2 o=vec2(hash(g+b,3.),hash(g+b,7.));float d=length(b+o-f);if(d<d1){d2=d1;d1=d;}else d2=min(d2,d);}return d2-d1;}
+${EmberGeneratorShader.common}
 float field(float type,float radius,vec2 p,float scale,float warp,float seed,vec4 m){
  float t=time*2.*PI,r=length(p),a=atan(p.y,p.x);vec2 orbit=loop>.5?vec2(cos(t),sin(t)):vec2(time*.8,time*1.3);
  vec2 shift=m.xy*(loop>.5?sin(t):time)*3.;vec2 np=p*scale;
@@ -40,8 +41,8 @@ float field(float type,float radius,vec2 p,float scale,float warp,float seed,vec
  ${EmberModel.materials.slice(12).map(([name],i)=>`else if(type<${(i+12.5).toFixed(1)})v=${EmberCatalog.fields[name]};`).join('\n')}
  v=clamp(v,0.,1.);return m.w>.5?1.-v:v;
 }
-void main(){float total=0.;for(int i=7;i>=0;i--){vec4 l=layers[i];if(l.z>.5&&abs(float(i)-activeLayer)<.1){vec4 param=params[i],tr=transforms[i];vec2 p=(uv-.5)*2.-tr.xy*2.;p-=2.*floor(.5*p+.5)*wrapAxes;p/=max(tr.zw,vec2(.05));float c=cos(param.w),s=sin(param.w);p=mat2(c,-s,s,c)*p;total=field(l.x,param.x,p,param.y,param.z,seeds[i],motion[i]);}}
- gl_FragColor=vec4(vec3(clamp(total,0.,1.)),1.);
+void main(){float total=0.;for(int i=7;i>=0;i--){vec4 l=layers[i];if(l.z>.5&&abs(float(i)-activeLayer)<.1){vec4 param=params[i],tr=transforms[i];vec2 p=(uv-.5)*2.-tr.xy*2.;p-=2.*floor(.5*p+.5)*wrapAxes;vec2 pivot=2.*vec2(gen_pivotX,gen_pivotY);p=(p-pivot)/max(tr.zw,vec2(.05));float c=cos(param.w),s=sin(param.w);p=modifyPoint(mat2(c,-s,s,c)*p+pivot,time);total=field(l.x,param.x,p,param.y,param.z,seeds[i],motion[i]);}}
+ gl_FragColor=vec4(vec3(clamp(adjustOutput(total),0.,1.)),1.);
 }`;
 const post = globalThis.EmberPostShader;
 const composite = `precision highp float;varying vec2 uv;
@@ -68,16 +69,18 @@ function fieldProgram(names){
   const coords=EmberFields[name]?'vec2 q=.5*(p+1.);':'';
   return 'float field'+name+'(vec2 p,float r,float a,float t){'+coords+kernels[name]+'}';
  });
- const dispatch=names.map((name,i)=>'if(kind=='+i+'.) value=field'+name+'(p,length(p),atan(p.y,p.x),seconds);');
- return helpers+EmberFieldMath+functions.join('\n')+`
+ const dispatch=names.map((name,i)=>'if(kind=='+i+'.) value=generate'+name+'(p,seconds);');
+ return helpers+EmberFieldMath+functions.join('\n')+names.map(EmberGeneratorShader.modifier).join('\n')+`
  void main(){
   vec2 local=uv-.5-placement.xy;
   local-=floor(local+.5)*wrapAxes;
   float c=cos(angle),s=sin(angle);
-  vec2 p=2.*(mat2(c,-s,s,c)*local/placement.zw+seconds*drift);
+  vec2 pivot=vec2(gen_pivotX,gen_pivotY);
+  vec2 p=2.*(mat2(c,-s,s,c)*(local-pivot)/placement.zw+pivot+seconds*drift);
+  p=modifyPoint(p,seconds);
   float value=0.;
   ${dispatch.join('\n')}
-  value=clamp(value,0.,1.);
+  value=clamp(adjustOutput(value),0.,1.);
   if(negative>.5)value=1.-value;
   gl_FragColor=vec4(vec3(value),1.);
  }`;
@@ -89,7 +92,7 @@ class Renderer {
   if(!this.gl)throw Error('WebGL을 사용할 수 없습니다. 하드웨어 가속을 지원하는 브라우저로 열어주세요.');
   const gl=this.gl;this.maxSize=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const compile=(type,code)=>{const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
-  const make=fragment=>{const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const locations={};return{p,loc:k=>locations[k]??(locations[k]=gl.getUniformLocation(p,k))};};
+  const make=fragment=>{const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const locations={};return{p,loc:k=>Object.hasOwn(locations,k)?locations[k]:(locations[k]=gl.getUniformLocation(p,k))};};
   this.programs=new Map();
   this.getField=name=>{
    if(!this.programs.has(name)){
@@ -116,9 +119,10 @@ class Renderer {
   gl.uniform2fv(program.loc('periodAxes'),period);
   const parameters=new Float32Array(16);
   parameters.set(layer.values);
+  EmberGeneratorShader.upload(gl,program,layer);
   gl.uniform1fv(program.loc('P[0]'),parameters);
   gl.uniform1f(program.loc('kind'),index);
-  gl.uniform1f(program.loc('seconds'),seconds);
+  gl.uniform1f(program.loc('seconds'),seconds*(layer.mods?.rate??1)+(layer.mods?.phase??0));
   gl.uniform1f(program.loc('angle'),layer.rotation*Math.PI/180);
   gl.uniform1f(program.loc('negative'),Number(layer.invert));
   gl.uniform4f(program.loc('placement'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
@@ -151,7 +155,8 @@ class Renderer {
    if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period);
    else{
     this.use(this.source);
-    gl.uniform1f(this.source.loc('time'),phase-pass);
+    EmberGeneratorShader.upload(gl,this.source,layer);
+    gl.uniform1f(this.source.loc('time'),(phase-pass)*(layer.mods?.rate??1)+(layer.mods?.phase??0)/state.duration);
     gl.uniform2fv(this.source.loc('wrapAxes'),wrap);
     gl.uniform1f(this.source.loc('activeLayer'),index);
     gl.drawArrays(gl.TRIANGLES,0,6);

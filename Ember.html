@@ -119,18 +119,51 @@
 #resolved-method {display:block;color:#a4c7ff;font-size:11px;margin:3px 0}
 #studio .preview-options {border-top:1px solid #383838;margin-top:9px;padding-top:8px;font-size:11px}
 #studio #tiling-panel .tc-check {margin:5px 0}
+
+/* Generator library */
+#studio .generator-tabs {display:flex;margin:5px 8px 0;gap:3px}
+#tc-layout-proposals #studio .generator-tabs button {flex:1;padding:6px 0;color:#bbb;font-size:12px}
+#tc-layout-proposals #studio .generator-tabs [aria-pressed=true] {color:white;background:#285baf;border-color:#4987ed}
+#studio #library #type-info {position:relative;margin:7px 8px 4px;border-color:#3b4251}
+#studio #type-info small {margin-top:1px;color:#9cadc9}
+#studio #save-layer {position:absolute;top:8px;right:6px}
+#studio #variant-list {display:flex;gap:3px;flex-wrap:wrap;margin-top:7px}
+#tc-layout-proposals #studio #variant-list button {font-size:10px;padding:3px 5px}
+#tc-layout-proposals #studio #variant-list button[aria-pressed=true] {color:#ffe3b4;background:#4a331c;border-color:#a27636}
+#studio #library-results {display:block;margin:6px 10px;color:#9fa8bd}
+#tc-layout-proposals #studio #materials.grouped {grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px 6px}
+#tc-layout-proposals #studio #materials.grouped button span {font-size:10px}
+#tc-layout-proposals #studio #materials.grouped [data-material]:not([aria-pressed=true]) {background:#222326;border-color:#2a2c31}
+#studio #saved-list>div {display:flex;gap:4px;margin:6px}
+#studio #saved-list button:first-child {flex:1;text-align:left;overflow-wrap:anywhere}
+#studio #saved-list small {display:block;color:#aaa;margin-top:3px}
+#studio #empty-library {padding:10px;color:#aaa}
+#studio #modifier-groups details {border-top:1px solid #3c3c3c;margin-top:8px}
+#studio #modifier-groups summary {position:relative;padding:8px 0;color:#c9d9f5;font-size:12px;font-weight:600;cursor:pointer}
+#studio #modifier-groups summary button,#studio .mode-field button {position:absolute;top:3px;right:0;padding:2px 5px}
+#studio .mode-field {position:relative}
+#studio .mode-field select {margin-top:7px}
+#layer-preset-dialog {color:#eee;background:#212328;border:1px solid #474d58;border-radius:8px;padding:20px;max-width:90vw}
+#layer-preset-dialog::backdrop {background:#0009}
+#layer-preset-form {display:grid;gap:14px;font:14px 'Segoe UI',sans-serif}
+#layer-preset-form input {display:block;background:#15161b;color:#fff;border:1px solid #525665;padding:8px;width:100%;margin-top:6px;box-sizing:border-box}
+#layer-preset-form button {background:#394050;color:#fff;border:0;border-radius:4px;padding:7px 16px;cursor:pointer}
+#layer-preset-form button[type=submit] {background:#2566cb}
+#preset-error {color:#ffb3ac}
+@media(max-height:690px){#studio #library .browser-filters {position:static}}
 </style></head><body>
 <div id="tc-layout-proposals"><div id="studio" class="tc-app tc-classic">
 <header class="tc-header"><strong class="tc-brand">TextureCreate</strong><span class="tc-badge">EMBER</span><div class="ui-controls"><label for="ui-scale">UI 크기</label><input id="ui-scale" type="range" min="80" max="140" step="5" value="100" aria-label="UI 크기"><output id="ui-scale-value" for="ui-scale">100%</output><button id="reset-ui">UI 초기화</button></div><div class="tc-header-actions"><button id="undo" title="실행 취소 (Ctrl+Z)" disabled>↶</button><button id="redo" title="다시 실행 (Ctrl+Shift+Z)" disabled>↷</button><button id="save-preset">프리셋 저장</button><button id="load-preset">불러오기</button></div></header>
 <div class="tc-body"><aside class="tc-rail" aria-label="레이어"><button id="add-layer" class="tc-add" aria-label="레이어 추가">＋</button><div id="layers" class="tc-layers"></div></aside>
 <aside class="tc-source" aria-label="선택 레이어 설정"><section class="tc-panel"><div class="tc-panel-title">레이어 설정 <span>▾</span></div><div class="tc-panel-inner"><label class="tc-field">레이어 이름<input id="layer-name" maxlength="32" type="text"></label><label class="tc-field">합성 모드<select id="blend"><option value="normal">일반 (Normal)</option><option value="add">더하기 (Add)</option><option value="multiply">곱하기 (Multiply)</option><option value="screen">스크린 (Screen)</option><option value="mask">마스크 (Mask)</option></select></label><div id="opacity-control"></div><div class="layer-actions"><button id="move-up" aria-label="레이어 위로">↑</button><button id="move-down" aria-label="레이어 아래로">↓</button><button id="duplicate">복제</button><button id="remove-layer">삭제</button></div></div></section>
-<section class="tc-panel"><div class="tc-panel-title">텍스처 · 기본 <span>▾</span></div><div class="tc-panel-inner"><label class="tc-field">타입 (Type)<select id="material"></select></label><label class="tc-check"><span>극좌표 변환</span><input id="polar" type="checkbox" title="현재 레이어 이미지 전체를 원형으로 감쌉니다"></label><label class="tc-check"><span>흑백 반전</span><input id="invert" type="checkbox"></label><details><summary>Transform</summary><div id="transform-controls"></div></details></div></section>
-<section class="tc-panel"><div class="tc-panel-title"><b id="param-title">소재 파라미터</b> <span>▾</span></div><div class="tc-panel-inner"><div id="procedural-controls"></div><div id="source-controls"></div><div id="circle-controls"></div><div class="seed-row"><label for="seed">시드</label><input id="seed" type="number" min="0" max="99999" step="1"><button id="random-seed" aria-label="랜덤 시드">⤨</button></div><button id="reset-layer" class="full-button">소재 값 초기화</button></div></section></aside>
+<section class="tc-panel"><div class="tc-panel-title">텍스처 · 기본 <span>▾</span></div><div class="tc-panel-inner"><label class="tc-field">생성기<select id="generator"></select></label><label class="tc-field">모드<select id="material"></select></label><label class="tc-check"><span>극좌표 변환</span><input id="polar" type="checkbox" title="현재 레이어 이미지 전체를 원형으로 감쌉니다"></label><label class="tc-check"><span>흑백 반전</span><input id="invert" type="checkbox"></label><details><summary>Transform</summary><div id="transform-controls"></div></details></div></section>
+<section class="tc-panel"><div class="tc-panel-title"><b id="param-title">소재 파라미터</b> <span>▾</span></div><div class="tc-panel-inner"><div id="procedural-controls"></div><div id="source-controls"></div><div id="circle-controls"></div><div class="seed-row"><label for="seed">시드</label><input id="seed" type="number" min="0" max="99999" step="1"><button id="random-seed" aria-label="랜덤 시드">⤨</button></div><button id="reset-layer" class="full-button">기본값 초기화</button><div id="modifier-groups"></div></div></section></aside>
 <div id="left-splitter" class="panel-resizer" role="separator" aria-label="소재 설정 패널 너비" aria-orientation="vertical" aria-valuenow="174" tabindex="0"></div><main class="tc-center"><div class="tc-toolbar"><button id="open-export" class="tc-export">Save Export ▾</button><select id="samples" aria-label="샘플 프리셋"><option value="">✦ 샘플</option><option value="energy">에너지 링</option><option value="fire">불꽃</option><option value="electric">번개</option><option value="slash">베기</option><option value="smoke">연기</option></select><button id="browse-types">소재 찾기</button><label><input id="black-bg" type="checkbox">검정</label><label><input id="checker-bg" type="checkbox" checked>체커</label></div>
 <div class="view-tools"><button id="repeat-view" aria-pressed="false">▦ 타일 반복 보기</button><label class="boundary-control"><input id="show-boundary" type="checkbox" checked>경계 표시</label><button id="fit-view">화면 맞춤</button><button id="actual-view">100%</button><span id="zoom-label">100%</span><span id="view-position">X 0 · Y 0</span></div><div id="stage" class="tc-stage-wrap"><canvas id="preview" class="tc-preview" width="512" height="512" role="img" aria-label="최종 텍스처 실시간 미리보기"></canvas><span id="resolution-label" class="tc-resolution-label">512 × 512 px</span></div>
 <div class="tc-channel-row" role="group" aria-label="출력 채널"><button data-channel="rgba" aria-pressed="true">RGBA</button><button data-channel="alpha" aria-pressed="false">알파</button><button data-channel="rgb" aria-pressed="false">RGB</button><button id="bypass" aria-pressed="false">후처리 끄기</button><span id="selected-label"></span></div>
 <div class="tc-transport"><button id="play" aria-label="애니메이션 재생">▶</button><button id="rewind" aria-label="시작으로 이동">↤</button><input id="timeline" type="range" min="0" max="1" step=".001" value="0" aria-label="시간 탐색"><span id="time-read" class="tc-time-read">0.00 / 2.00 s</span></div>
-<details id="library" class="tc-type-browser"><summary class="tc-browser-head"><span>소재 라이브러리</span><span id="library-count"></span></summary><div class="browser-filters"><div class="library-filter"><input id="search" type="search" placeholder="소재명 검색 (예: 링, Fire)" aria-label="소재 검색"><select id="category" aria-label="소재 분류"><option value="all">모든 카테고리</option></select></div><div class="library-modes"><button data-library-mode="all" aria-pressed="true">전체</button><button data-library-mode="favorites" aria-pressed="false">즐겨찾기</button><button data-library-mode="recent" aria-pressed="false">최근 사용</button><span id="library-results">119 / 119종</span></div><div id="type-info"><strong></strong><small></small></div><div id="materials" class="tc-type-grid"></div></details></main>
+<details id="library" class="tc-type-browser"><summary class="tc-browser-head"><span>소재 라이브러리</span><span id="library-count"></span></summary><div class="browser-filters"><div class="generator-tabs"><button data-tab="generators" aria-pressed="true">생성기</button><button data-tab="presets" aria-pressed="false">프리셋</button><button data-tab="saved" aria-pressed="false">내 소재</button></div><div class="library-filter"><input id="search" type="search" placeholder="소재명 검색 (예: 링, Fire)" aria-label="소재 검색"><select id="category" aria-label="소재 분류"><option value="all">모든 카테고리</option></select></div><div class="library-modes"><button data-library-mode="all" aria-pressed="true">전체</button><button data-library-mode="favorites" aria-pressed="false">즐겨찾기</button><button data-library-mode="recent" aria-pressed="false">최근 사용</button></div><div id="type-info"><strong></strong><small></small><button id="save-layer" title="현재 레이어를 이 브라우저에 저장">＋ 저장</button><div id="variant-list"></div></div></div>
+<span id="library-results"></span><div id="saved-list" hidden></div><p id="empty-library" hidden></p><div id="materials" class="tc-type-grid"></div></details></main>
 <div id="right-splitter" class="panel-resizer" role="separator" aria-label="후처리 패널 너비" aria-orientation="vertical" aria-valuenow="226" tabindex="0"></div><aside class="tc-right" aria-label="전역 설정과 후처리"><section class="tc-panel"><div class="tc-panel-title">전역 설정</div><div class="tc-panel-inner"><label class="tc-field">해상도<select id="resolution"><option value="64">64 × 64</option><option value="128">128 × 128</option><option value="256">256 × 256</option><option value="512" selected>512 × 512</option><option value="1024">1024 × 1024</option><option value="2048">2048 × 2048</option></select></label></div></section>
 <section class="tc-panel" id="tiling-panel">
  <div class="tc-panel-title">심리스 타일링</div>
@@ -663,7 +696,7 @@ globalThis.EmberFields = {
     return ${output};`;
 
   globalThis.EmberShapes={
-    Circle:softDisk('r','.3*P[1]'),
+    Circle:'if(gen_fill>0.)return shapeMask(r-P[0],.3*P[1],P[2]);'+softDisk('r','.3*P[1]'),
     Vignette:softDisk('length(vec2(p.x,p.y*(1.+.5*P[3])))','.5*P[1]'),
     LensFlare:`
       float core=1.-smoothstep(0.,max(.00001,P[0]),r);
@@ -678,6 +711,7 @@ globalThis.EmberFields = {
       float theta=radians(P[2]),blur=max(.00001,P[3]);
       float cut=.5*length(p-(P[0]-P[1])*vec2(cos(theta),sin(theta)))-P[1];
       float depth=P[0]-.5*r;
+      if(gen_fill>0.)return shapeMask(2.*max(-depth,-cut),2.*blur,1.);
       float light=smoothstep(-blur,0.,cut);
       if(P[4]>0.) light+=.8*exp(-10.*P[4]*abs(cut));
       float trim=P[5]>0.?1.-smoothstep(0.,P[5],abs(depth-P[5])):0.;
@@ -726,11 +760,13 @@ globalThis.EmberFields = {
       vec2 rel=r*vec2(cos(angle),sin(angle))-start;
       float proj=clamp(dot(edge,rel)/max(.000001,dot(edge,edge)),0.,1.);
       float d=shift+sign(dot(rel,vec2(edge.y,-edge.x)))*length(rel-proj*edge);
+      if(gen_fill>0.)return shapeMask(d,.005,1.);
       float fill=P[7]>0.?1.-smoothstep(0.,P[7],abs(d)):1.-smoothstep(-.005,.005,d);
       return fill+(P[6]>0.?.7*exp(-8.*P[6]*max(0.,d)):0.);`,
     Polygon:`
       float sector=2.*PI/max(3.,floor(P[0]));
       float d=r*cos(mod(a+radians(P[3])-.5*PI+.5*sector,sector)-.5*sector)-P[1];
+      if(gen_fill>0.)return shapeMask(d,P[2],1.);
       ${outline(4,5)}`,
     HexGridRadial:`
       float x=.5*r*P[0]*cos(mod(a,PI/3.)-PI/6.);
@@ -741,6 +777,7 @@ globalThis.EmberFields = {
       float rounding=.5*min(P[4],min(P[0],P[1]));
       vec2 q=r*abs(vec2(cos(theta),sin(theta)))+rounding-.5*vec2(P[0],P[1]);
       float d=length(max(vec2(0.),q))-rounding+min(0.,max(q.x,q.y));
+      if(gen_fill>0.)return shapeMask(d,P[2],1.);
       ${outline(5,6)}`,
     Checker:tiles+'return parity;',
     GradientChecker:tiles+'return mix(2.*length(cell),1.-2.*length(cell),parity);',
@@ -1088,7 +1125,9 @@ function validate(input){
   v.softness=num(l.softness,0,1,'부드러움');
   v.power=num(l.power,.1,10,'감쇠');
  }
- for(const [key,[min,max]]of Object.entries(bounds))v[key]=num(l[key],min,max,key,key==='seed');for(const key of ['polar','invert','visible'])v[key]=bool(l[key],key);if(!['normal','add','multiply','screen','mask'].includes(l.blend))throw Error('알 수 없는 합성 모드입니다.');v.blend=l.blend;return v;});
+ for(const [key,[min,max]]of Object.entries(bounds))v[key]=num(l[key],min,max,key,key==='seed');for(const key of ['polar','invert','visible'])v[key]=bool(l[key],key);if(!['normal','add','multiply','screen','mask'].includes(l.blend))throw Error('알 수 없는 합성 모드입니다.');v.blend=l.blend;
+ if(l.mods!==undefined)v.mods=EmberGenerators.validate(l.mods,v);
+ return v;});
  out.selected=num(input.selected,0,out.layers.length-1,'선택 레이어',true);out.resolution=num(input.resolution,64,2048,'해상도',true);if(![64,128,256,512,1024,2048].includes(out.resolution))throw Error('지원하지 않는 해상도입니다.');
  for(const [key,min,max]of [['time',0,1],['speed',.1,3],['duration',.5,8]])out[key]=num(input[key],min,max,key);out.fps=num(input.fps,8,30,'FPS',true);if(![8,16,24,30].includes(out.fps))throw Error('지원하지 않는 FPS입니다.');out.loop=bool(input.loop,'루프');out.gradient=bool(input.gradient,'그라데이션');out.tiling=input.tiling===undefined?false:bool(input.tiling,'심리스 타일링');out.tileBlend=input.tileBlend===undefined?.2:num(input.tileBlend,.05,.5,'타일 경계 블렌드');
  for(const [key,value] of Object.entries(tileDefaults)){
@@ -1111,6 +1150,256 @@ function parse(data){
 function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size,axis)=>(tileable===true||tileable?.[axis])?((n%(size-1)+(size-1))%(size-1)):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h,'tileY')*w+coord(x,w,'tileX'))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
 function pack(image,normal,channels){const result=new Uint8ClampedArray(image.data.length),source={r:0,g:1,b:2,a:3};for(let i=0;i<result.length;i+=4)for(let c=0;c<4;c++){const key=channels[c];result[i+c]=key==='one'?255:key==='zero'?0:key==='nx'?normal.data[i]:key==='ny'?normal.data[i+1]:key==='nz'?normal.data[i+2]:image.data[i+source[key]];}return{data:result,width:image.width,height:image.height};}
 globalThis.EmberModel={tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
+})();
+</script><script>// Family membership uses stable preset names. Numeric IDs in saved files stay intact.
+(() => {
+ const M=EmberModel;
+ const families=[
+  ['Shape','Circle Rectangle Polygon Star Crescent'],
+  ['Ring','Ring EnergyRing AuraRing Halo WaveRingSine WaveRingNoisy WaveRingSquare WaveRingDouble'],
+  ['Noise','PerlinNoise FbmNoise SimplexNoise Wrinkle AbsNoise'],
+  ['Voronoi','VoronoiNoise VoronoiCell CellularEdge Cell Crystal VoronoiFluid'],
+  ['Radial Burst','RayBurst Burst ImpactLines RadialLines StarBurst Glare'],
+  ['Gradient','GradationLinear GradationReflect GradationRepeat SweepGradient'],
+  ['Grid','SquareGrid CrossGrid SquareGridDash TriGrid HexGridRadial'],
+  ['Dots','Dots SquareGridPolka DotMatrix PolarDots Halftone'],
+  ['Checker','Checker GradientChecker RoundChecker DiamondChecker'],
+  ['Glow','Vignette LensFlare Sun SolarGlow Flash'],
+  ['Ripple','Ripple Concentric Pulse'],
+  ['Spark','Spark Flare Cross StarFlare'],
+  ['Spiral','Spiral SpiralV2 Swirl'],
+  ['Beams','GodRay LaserBeam'],
+  ['Petals','Flower'],
+  ['Particles','Bokeh Shimmer Speckle SparkBurst'],
+  ['Tiles','RandomTiles PyramidPattern Bricks Mosaic'],
+  ['Lines','Zigzag Crosshatch Scanline FlowLines Stripe'],
+  ['Fabric','Fabric Weave'],
+  ['Warp','Twirl DistortionWave'],
+  ['Clouds','Cloud Smoke ToxicCloud'],
+  ['Plasma','Plasma PlasmaV2'],
+  ['Portal','CosmicPortal Wormhole'],
+  ['Fire','Fire Flame'],
+  ['Water','WaterTurbulence Caustics'],
+  ['Glitch','AnalogGlitch CyberBlock GlitchBlock'],
+  ['Grunge','Grunge GrungeV2'],
+  ['Grain','Grain PixelNoise'],
+  ['Electric','Electric Lightning Energy'],
+  ['Symmetry','Kaleido SymmetricNoise']
+ ];
+ const groups=[],byType=new Map();
+ function register(title,names){
+  const types=names.map(name=>M.materials.findIndex(m=>m[0]===name));
+  const group={title,types,primary:types[0]};
+  for(const id of types){
+   if(id<0||byType.has(id))throw Error('잘못된 소재 그룹 '+title);
+   byType.set(id,group);
+  }
+  groups.push(group);
+ }
+ for(const [title,names] of families)register(title,names.split(' '));
+ for(const id of M.materialOrder)if(!byType.has(id)){
+  const name=M.materials[id][0];
+  register(name,[name]);
+ }
+
+ // Numeric descriptors: caption, min, max, step, default. Mode lists use integer IDs.
+ const controls={
+  pivotX:['피벗 X',-.5,.5,.01,0],pivotY:['피벗 Y',-.5,.5,.01,0],
+  warp:['왜곡 강도',0,1,.01,0],frequency:['주파수',.1,30,.1,4],iterations:['반복 단계',1,5,1,1],
+  twist:['비틀기',-10,10,.01,0],randomSeed:['시드',0,9999,1,0],
+  rate:['재생 배속',-5,5,.05,1],phase:['시작 시간',-10,10,.01,0],evolution:['노이즈 속도',-4,4,.01,0],
+  brightness:['밝기',0,3,.01,1],contrast:['대비',0,4,.01,1],gamma:['감쇠',.1,5,.01,1],
+  wave:['파형',['끔','Sine','Square','Noise','Triangle']],
+  amplitude:['진폭',0,.5,.005,.05],cycles:['파동 수',1,64,1,8],waveSpeed:['파동 속도',-8,8,.05,1],
+  count:['링 개수',1,10,1,1],spacing:['간격',.01,.8,.01,.12],decay:['강도 감쇠',0,1,.01,.85],
+  inner:['내부 발광',0,2,.01,0],outer:['외부 발광',0,2,.01,0],
+  fill:['채우기',['기본','Fill','Outline','Both']],stroke:['윤곽 두께',.001,.3,.001,.04],
+  algorithm:['알고리즘',['기본','Perlin','Simplex','Value']],
+  fractal:['프랙탈',['기본','None','FBM','Ridged','Turbulence','Billow']],
+  link:['XY 연결',['끔','켬']],scaleX:['주파수 X',.1,10,.05,1],scaleY:['주파수 Y',.1,10,.05,1],
+  octaves:['옥타브',1,10,1,5],lacunarity:['주파수 배율',1,4,.05,2],gain:['게인',.05,1,.01,.5],
+  metric:['거리',['Euclidean','Manhattan','Chebyshev']],
+  output:['출력',['기본','F1','F2','F2 − F1','Cell ID','Edge']],
+  jitter:['불규칙성',0,1,.01,1],edge:['경계 폭',.001,.5,.001,.05],smooth:['부드러움',.001,.5,.001,.03],
+  rays:['광선 수',2,128,1,32],rayWidth:['폭',.005,1,.005,.2],length:['길이',.01,2,.01,.8],
+  lengthVar:['길이 편차',0,1,.01,0],angleVar:['각도 편차',0,1,.01,0],widthVar:['폭 편차',0,1,.01,0],
+  center:['중심 비우기',0,1,.01,0],spin:['회전 속도',-5,5,.01,0],rayMix:['추가 광선',0,1,.01,0],
+  dash:['점선 반복',1,20,1,1],duty:['선 비율',.01,1,.01,1],
+  density:['밀도',0,1,.01,1],sizeVar:['크기 편차',0,1,.01,0],blend:['그라데이션 혼합',0,1,.01,0]
+ };
+ const special={
+  Ring:[['Wave','wave amplitude cycles waveSpeed'],['Multi Ring','count spacing decay'],['Glow','inner outer']],
+  Shape:[['Shape','fill stroke']],
+  Noise:[['Fractal','algorithm fractal link scaleX scaleY octaves lacunarity gain']],
+  Voronoi:[['Cell','output metric jitter edge smooth']],
+  'Radial Burst':[['Rays','rayMix rays rayWidth length center spin'],['Random','lengthVar widthVar angleVar']],
+  Grid:[['Dash','dash duty']],Dots:[['Scatter','density sizeVar']],Checker:[['Gradient','blend']]
+ };
+ const common=[['Pivot','pivotX pivotY'],['Domain Warp','warp frequency iterations twist randomSeed'],['Animation','rate phase evolution'],['Output','brightness contrast gamma']];
+ const initial=Object.fromEntries(Object.entries(controls).map(([key,row])=>[key,row[4]??0]));
+ function sections(layer){
+  return [...(layer.values?special[byType.get(layer.type).title]||[]:[]),...common];
+ }
+ function validate(raw,layer){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('생성기 설정 오류');
+  const result={};
+  for(const [,keys] of sections(layer))for(const key of keys.split(' ')){
+   if(!Object.hasOwn(raw,key))continue;
+   const value=raw[key], [,min,max,step]=controls[key];
+   const mode=Array.isArray(min);
+   if(!Number.isFinite(value)||value<(mode?0:min)||value>(mode?min.length-1:max)||
+      ((mode||step===1)&&!Number.isInteger(value)))throw Error('잘못된 생성기 값: '+key);
+   result[key]=value;
+  }
+  return result;
+ }
+ globalThis.EmberGenerators={groups,byType,controls,initial,sections,validate};
+})();
+</script><script>// Shared layer processing. Generate named scalar uniforms only for active shader inputs.
+(() => {
+ const G=EmberGenerators;
+ const keys=Object.keys(G.controls);
+ const uniforms=keys.map(key=>'uniform float gen_'+key+';').join('\n');
+ function upload(gl,program,layer){
+  for(const key of keys){
+   const location=program.loc('gen_'+key);
+   if(location!==null)gl.uniform1f(location,layer.mods?.[key]??G.initial[key]);
+  }
+ }
+ const common=uniforms+`
+ float shapeMask(float distanceToEdge,float softness,float exponent){
+  float feather=max(.0001,softness);
+  float d=distanceToEdge;
+  if(gen_fill==2.)d=abs(d)-gen_stroke*.5;
+  if(gen_fill==3.)d-=gen_stroke*.5;
+  return pow(1.-smoothstep(-feather,feather,d),max(.001,exponent));
+ }
+ vec2 modifyPoint(vec2 point,float clockTime){
+  if(gen_twist!=0.){
+   float theta=length(point)*gen_twist;
+   point=mat2(cos(theta),sin(theta),-sin(theta),cos(theta))*point;
+  }
+  if(gen_warp>0.){
+   for(int j=0;j<5;j++){
+    if(float(j)>=gen_iterations)break;
+    vec2 q=point*gen_frequency+clockTime*gen_evolution;
+    vec2 displacement=vec2(noise(q,gen_randomSeed),noise(q+17.,gen_randomSeed+3.));
+    point+=gen_warp*(displacement-.5)*2./(1.+float(j));
+   }
+  }
+  return point;
+ }
+ float adjustOutput(float value){
+  if(gen_brightness==1.&&gen_contrast==1.&&gen_gamma==1.)return value;
+  float level=clamp((value-.5)*gen_contrast+.5,0.,1.);
+  return gen_brightness*pow(level,gen_gamma);
+ }
+ `;
+ const noiseField=`
+ vec2 coord=.5*(p+1.)*P[0];
+ float sum=0.,weight=.5;
+ float algorithm=gen_algorithm==0.?1.:gen_algorithm;
+ for(int i=0;i<10;i++){
+  if(float(i)>=gen_octaves)break;
+  vec2 point=coord+.1*t;
+  float n=algorithm==1.?perlin(point):algorithm==2.?simplex(point):valueNoise(point);
+  if(gen_fractal==1.)return n;
+  float ridge=abs(2.*n-1.);
+  if(gen_fractal==3.)n=(1.-ridge)*(1.-ridge);
+  if(gen_fractal==4.)n=ridge;
+  if(gen_fractal==5.)n=ridge*2.-.5;
+  sum+=weight*n;
+  weight*=gen_gain;
+  coord*=gen_lacunarity;
+ }
+ return sum;`;
+ const voronoi=`
+ vec2 position=(p+1.)*.5*scale+t*.1;
+ vec2 best=vec2(100.);
+ float idValue=0.;
+ gridPeriod=vec2(max(1.,floor(scale+.5)));
+ position*=mix(vec2(1.),gridPeriod/scale,periodAxes);
+ for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){
+  vec2 cell=floor(position)+vec2(float(i),float(j));
+  vec2 id=periodicId(cell)+gen_randomSeed;
+  vec2 random=vec2(hash1v2(id),hash1v2(id+13.));
+  vec2 delta=abs(cell+.5+(random-.5)*gen_jitter-position);
+  float d=gen_metric==0.?length(delta):gen_metric==1.?delta.x+delta.y:max(delta.x,delta.y);
+  if(d<best.x)idValue=hash1v2(id+37.);
+  best=vec2(min(best.x,d),min(best.y,max(d,best.x)));
+ }
+ if(gen_output==1.)return best.x;
+ if(gen_output==2.)return best.y;
+ if(gen_output==3.)return best.y-best.x;
+ if(gen_output==4.)return idValue;
+ return 1.-smoothstep(gen_edge,gen_edge+gen_smooth,best.y-best.x);`;
+ const burst=`
+ float phase=(atan(p.y,p.x)+gen_spin*t)*gen_rays/(2.*PI);
+ float index=mod(floor(phase+.5),gen_rays);
+ float len=gen_length*(1.-gen_lengthVar*hash(vec2(index,1.),gen_randomSeed));
+ float spread=gen_rayWidth*(1.-gen_widthVar*hash(vec2(index,2.),gen_randomSeed));
+ float shift=gen_angleVar*(hash(vec2(index,3.),gen_randomSeed)-.5);
+ float r=length(p);
+ float beam=1.-smoothstep(0.,max(.001,spread*.5),abs(fract(phase+.5)-.5-shift));
+ beam*=1.-smoothstep(.7*len,len,r);
+ beam*=smoothstep(gen_center,gen_center+.02,r);
+ value=mix(value,beam,gen_rayMix);`;
+ function modifier(name){
+  const id=EmberModel.materials.findIndex(item=>item[0]===name);
+  const family=G.byType.get(id).title;
+  const raw='field'+name;
+  const call=raw+'(p,length(p),atan(p.y,p.x),t)';
+  let before='',after='';
+  if(family==='Ring'){
+   before=`
+    float theta=atan(p.y,p.x);
+    float phase=theta*gen_cycles+t*gen_waveSpeed;
+    float d=length(p);
+    if(gen_wave>0.){
+     float wave=sin(phase);
+     if(gen_wave==2.)wave=sign(wave);
+     if(gen_wave==3.)wave=2.*noise(ray(theta)*gen_cycles+t*gen_waveSpeed,gen_randomSeed)-1.;
+     if(gen_wave==4.)wave=2.*asin(wave)/PI;
+     d-=wave*gen_amplitude;
+    }
+    float radius=P[0]*${['EnergyRing','AuraRing'].includes(name)?'2.':'1.'};
+    float glow=0.;
+    if(gen_count>1.){
+     float slot=clamp(floor((d-radius)/gen_spacing+.5),0.,gen_count-1.);
+     d-=slot*gen_spacing;
+     attenuation=slot<.5?1.:pow(gen_decay,slot);
+    }
+    if(gen_wave>0.||gen_count>1.)p=ray(theta)*max(.00001,d);
+    glow=(d<radius?gen_inner:gen_outer)*exp(-12.*abs(d-radius));`;
+   after='value=(value+glow)*attenuation;';
+  }
+  if(family==='Noise'){
+   before='p=p*vec2(gen_scaleX,gen_scaleY)+vec2(.17,.33)*gen_randomSeed; if(gen_algorithm>0.||gen_fractal>0.){'+noiseField+'}';
+  }
+  if(family==='Voronoi'){
+   before='if(gen_output>0.){float scale='+(name==='Cell'?'P[1]':'P[0]')+';'+voronoi+'}';
+  }
+  if(family==='Radial Burst')after='if(gen_rayMix>0.){'+burst+'}';
+  if(family==='Grid')after=`
+   if(gen_duty<1.){
+    vec2 cells=(p+1.)*.5*P[0];
+    vec2 dist=abs(fract(cells)-.5);
+    float along=dist.x<dist.y?cells.y:cells.x;
+    value*=1.-step(gen_duty,fract(along*gen_dash));
+   }`;
+  if(family==='Dots')before=`
+   if(gen_density<1.||gen_sizeVar>0.){
+    vec2 grid=vec2(P[0],${name==='DotMatrix'?'P[2]':'P[0]'});
+    vec2 cell=.5*(p+1.)*grid;
+    if(hash(floor(cell),gen_randomSeed)>=gen_density)return 0.;
+    vec2 part=(fract(cell)-.5)/max(.01,1.-gen_sizeVar*hash(floor(cell),gen_randomSeed+1.));
+    if(max(abs(part.x),abs(part.y))>.5)return 0.;
+    p=2.*(floor(cell)+.5+part)/grid-1.;
+   }`;
+  if(family==='Checker')after='value=mix(value,value*fract(.5*(p.y+1.)*P[1]),gen_blend);';
+  return 'float generate'+name+'(vec2 p,float t){float attenuation=1.;'+before+'float value='+call+';'+after+'return value;}';
+ }
+ globalThis.EmberGeneratorShader={common,upload,modifier};
 })();
 </script><script>/* Filters operate in premultiplied color; output is converted to straight alpha. */
 globalThis.EmberPostShader = `precision highp float;
@@ -1247,6 +1536,7 @@ float ring(float r,float radius,float width){return exp(-pow((r-radius)/width,2.
 float disk(vec2 p,float radius){return 1.-smoothstep(radius-.015,radius+.015,length(p));}
 float line(float x,float width){return 1.-smoothstep(width*.5,width,min(x,1.-x));}
 float cells(vec2 q){vec2 g=floor(q),f=fract(q);float d1=10.,d2=10.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 b=vec2(float(x),float(y));vec2 o=vec2(hash(g+b,3.),hash(g+b,7.));float d=length(b+o-f);if(d<d1){d2=d1;d1=d;}else d2=min(d2,d);}return d2-d1;}
+${EmberGeneratorShader.common}
 float field(float type,float radius,vec2 p,float scale,float warp,float seed,vec4 m){
  float t=time*2.*PI,r=length(p),a=atan(p.y,p.x);vec2 orbit=loop>.5?vec2(cos(t),sin(t)):vec2(time*.8,time*1.3);
  vec2 shift=m.xy*(loop>.5?sin(t):time)*3.;vec2 np=p*scale;
@@ -1272,8 +1562,8 @@ float field(float type,float radius,vec2 p,float scale,float warp,float seed,vec
  ${EmberModel.materials.slice(12).map(([name],i)=>`else if(type<${(i+12.5).toFixed(1)})v=${EmberCatalog.fields[name]};`).join('\n')}
  v=clamp(v,0.,1.);return m.w>.5?1.-v:v;
 }
-void main(){float total=0.;for(int i=7;i>=0;i--){vec4 l=layers[i];if(l.z>.5&&abs(float(i)-activeLayer)<.1){vec4 param=params[i],tr=transforms[i];vec2 p=(uv-.5)*2.-tr.xy*2.;p-=2.*floor(.5*p+.5)*wrapAxes;p/=max(tr.zw,vec2(.05));float c=cos(param.w),s=sin(param.w);p=mat2(c,-s,s,c)*p;total=field(l.x,param.x,p,param.y,param.z,seeds[i],motion[i]);}}
- gl_FragColor=vec4(vec3(clamp(total,0.,1.)),1.);
+void main(){float total=0.;for(int i=7;i>=0;i--){vec4 l=layers[i];if(l.z>.5&&abs(float(i)-activeLayer)<.1){vec4 param=params[i],tr=transforms[i];vec2 p=(uv-.5)*2.-tr.xy*2.;p-=2.*floor(.5*p+.5)*wrapAxes;vec2 pivot=2.*vec2(gen_pivotX,gen_pivotY);p=(p-pivot)/max(tr.zw,vec2(.05));float c=cos(param.w),s=sin(param.w);p=modifyPoint(mat2(c,-s,s,c)*p+pivot,time);total=field(l.x,param.x,p,param.y,param.z,seeds[i],motion[i]);}}
+ gl_FragColor=vec4(vec3(clamp(adjustOutput(total),0.,1.)),1.);
 }`;
 const post = globalThis.EmberPostShader;
 const composite = `precision highp float;varying vec2 uv;
@@ -1300,16 +1590,18 @@ function fieldProgram(names){
   const coords=EmberFields[name]?'vec2 q=.5*(p+1.);':'';
   return 'float field'+name+'(vec2 p,float r,float a,float t){'+coords+kernels[name]+'}';
  });
- const dispatch=names.map((name,i)=>'if(kind=='+i+'.) value=field'+name+'(p,length(p),atan(p.y,p.x),seconds);');
- return helpers+EmberFieldMath+functions.join('\n')+`
+ const dispatch=names.map((name,i)=>'if(kind=='+i+'.) value=generate'+name+'(p,seconds);');
+ return helpers+EmberFieldMath+functions.join('\n')+names.map(EmberGeneratorShader.modifier).join('\n')+`
  void main(){
   vec2 local=uv-.5-placement.xy;
   local-=floor(local+.5)*wrapAxes;
   float c=cos(angle),s=sin(angle);
-  vec2 p=2.*(mat2(c,-s,s,c)*local/placement.zw+seconds*drift);
+  vec2 pivot=vec2(gen_pivotX,gen_pivotY);
+  vec2 p=2.*(mat2(c,-s,s,c)*(local-pivot)/placement.zw+pivot+seconds*drift);
+  p=modifyPoint(p,seconds);
   float value=0.;
   ${dispatch.join('\n')}
-  value=clamp(value,0.,1.);
+  value=clamp(adjustOutput(value),0.,1.);
   if(negative>.5)value=1.-value;
   gl_FragColor=vec4(vec3(value),1.);
  }`;
@@ -1321,7 +1613,7 @@ class Renderer {
   if(!this.gl)throw Error('WebGL을 사용할 수 없습니다. 하드웨어 가속을 지원하는 브라우저로 열어주세요.');
   const gl=this.gl;this.maxSize=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const compile=(type,code)=>{const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
-  const make=fragment=>{const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const locations={};return{p,loc:k=>locations[k]??(locations[k]=gl.getUniformLocation(p,k))};};
+  const make=fragment=>{const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const locations={};return{p,loc:k=>Object.hasOwn(locations,k)?locations[k]:(locations[k]=gl.getUniformLocation(p,k))};};
   this.programs=new Map();
   this.getField=name=>{
    if(!this.programs.has(name)){
@@ -1348,9 +1640,10 @@ class Renderer {
   gl.uniform2fv(program.loc('periodAxes'),period);
   const parameters=new Float32Array(16);
   parameters.set(layer.values);
+  EmberGeneratorShader.upload(gl,program,layer);
   gl.uniform1fv(program.loc('P[0]'),parameters);
   gl.uniform1f(program.loc('kind'),index);
-  gl.uniform1f(program.loc('seconds'),seconds);
+  gl.uniform1f(program.loc('seconds'),seconds*(layer.mods?.rate??1)+(layer.mods?.phase??0));
   gl.uniform1f(program.loc('angle'),layer.rotation*Math.PI/180);
   gl.uniform1f(program.loc('negative'),Number(layer.invert));
   gl.uniform4f(program.loc('placement'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
@@ -1383,7 +1676,8 @@ class Renderer {
    if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period);
    else{
     this.use(this.source);
-    gl.uniform1f(this.source.loc('time'),phase-pass);
+    EmberGeneratorShader.upload(gl,this.source,layer);
+    gl.uniform1f(this.source.loc('time'),(phase-pass)*(layer.mods?.rate??1)+(layer.mods?.phase??0)/state.duration);
     gl.uniform2fv(this.source.loc('wrapAxes'),wrap);
     gl.uniform1f(this.source.loc('activeLayer'),index);
     gl.drawArrays(gl.TRIANGLES,0,6);
@@ -1689,6 +1983,210 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
   choose('');
   return update;
 };
+</script><dialog id="layer-preset-dialog">
+<form id="layer-preset-form">
+ <strong>내 소재에 저장</strong>
+ <label>프리셋 이름<input id="layer-preset-name" maxlength="40" required></label>
+ <small>현재 레이어 설정을 이 브라우저에 저장합니다.</small>
+ <div id="preset-error" role="alert"></div>
+ <div class="dialog-buttons"><button type="button" id="close-layer-dialog">취소</button><button type="submit" class="accent-button">저장</button></div>
+</form></dialog>
+<script>// Generator browser, built-in variants and browser-local layer presets.
+globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,renderer}){
+ const M=EmberModel,G=EmberGenerators,$=id=>document.getElementById(id);
+ const shelf='ember-layer-presets-v1',prefs='ember-library-v1';
+ const favorites=new Set(),recent=[];
+ let mode='all',tab='generators',saved=[],lastGroup;
+ const nameOf=id=>M.materials[id][0];
+ const groupOf=id=>G.byType.get(id);
+ function store(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value));return true;}
+  catch{status('브라우저 저장 공간을 확인하세요.');return false;}
+ }
+ function readShelf(){
+  const records=JSON.parse(localStorage.getItem(shelf)||'[]');
+  if(!Array.isArray(records))throw Error('잘못된 프리셋 목록');
+  return records.map(record=>{
+   const scene=M.newScene();
+   scene.layers=[record.layer];
+   return {name:String(record.name).slice(0,40),layer:M.validate(scene).layers[0]};
+  });
+ }
+ try{
+  const data=JSON.parse(localStorage.getItem(prefs));
+  for(const i of data?.favorites||[])if(groupOf(i))favorites.add(i);
+  for(const i of data?.recent||[])if(groupOf(i)&&!recent.includes(i))recent.push(i);
+  saved=readShelf();
+ }catch{status('브라우저에 저장된 목록을 확인하세요.');}
+ function remember(index){
+  recent.splice(0,recent.length,index,...recent.filter(i=>i!==index).slice(0,23));
+  store(prefs,{favorites:[...favorites],recent});
+ }
+ function button(label,click){
+  const b=document.createElement('button');
+  b.type='button';
+  b.textContent=label;
+  b.onclick=click;
+  return b;
+ }
+ for(const [id,title] of M.categories)$('category').add(new Option(title,id));
+ for(const group of G.groups)$('generator').add(new Option(group.title,group.primary));
+ $('generator').onchange=e=>selectType(Number(e.target.value));
+ $('material').onchange=e=>selectType(Number(e.target.value),true);
+ const cards=new Map();
+ for(const id of M.materialOrder){
+  const name=nameOf(id);
+  const card=document.createElement('div');
+  card.className='material-card';
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=64;
+  const label=document.createElement('span');
+  const pick=button('',()=>{
+   if(tab==='generators'){
+    const group=groupOf(id);
+    const query=$('search').value.trim().toLowerCase();
+    const candidates=group.types.filter(matchesFilter);
+    const match=candidates.find(i=>nameOf(i).toLowerCase()===query);
+    const selected=candidates.includes(layer().type)?layer().type:candidates[0]??id;
+    selectType(match??selected);
+   }else selectType(id,false,true);
+  });
+  pick.dataset.material=id;
+  pick.append(canvas,label);
+  const star=button('☆',()=>{
+   if(favorites.has(id))favorites.delete(id);else favorites.add(id);
+   store(prefs,{favorites:[...favorites],recent});
+   filter();
+  });
+  star.className='material-favorite';
+  star.setAttribute('aria-label',name+' 즐겨찾기');
+  card.append(pick,star);
+  $('materials').append(card);
+  cards.set(id,{card,pick,star,label,canvas});
+ }
+ let matchesFilter=()=>true;
+ function filter(){
+  const query=$('search').value.trim().toLowerCase(),category=$('category').value;
+  const matches=id=>{
+   const [name,label,cat]=M.materials[id];
+   return (category==='all'||cat===category)&&
+    (name+' '+label+' '+groupOf(id).title).toLowerCase().includes(query)&&
+    (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
+  };
+  matchesFilter=matches;
+  let count=0;
+  const grouped=tab==='generators';
+  $('materials').classList.toggle('grouped',grouped);
+  $('materials').hidden=tab==='saved';
+  $('saved-list').hidden=tab!=='saved';
+  document.querySelector('.library-modes').hidden=tab==='saved';
+  for(const [id,{card,pick,star,label}] of cards){
+   const group=groupOf(id);
+   const members=grouped?group.types:[id];
+   card.hidden=tab==='saved'||(grouped&&group.primary!==id)||!members.some(matches);
+   if(card.hidden)continue;
+   count++;
+   const title=grouped?group.title:nameOf(id);
+   label.textContent=title;
+   pick.title=grouped?group.types.map(nameOf).join(' · '):title;
+   pick.setAttribute('aria-label',title+(grouped?' 생성기':' 프리셋'));
+   pick.setAttribute('aria-pressed',String(members.includes(layer().type)));
+   star.setAttribute('aria-pressed',String(favorites.has(id)));
+   star.textContent=favorites.has(id)?'★':'☆';
+   card.style.order=mode==='recent'?Math.min(...members.map(n=>recent.includes(n)?recent.indexOf(n):999)):grouped?G.groups.indexOf(group):M.materialOrder.indexOf(id);
+  }
+  if(tab==='saved'){
+   $('saved-list').replaceChildren();
+   for(const record of saved){
+    const id=record.layer.type;
+    if(category!=='all'&&category!==M.materials[id][2])continue;
+    if(!(record.name+' '+groupOf(id).title+' '+nameOf(id)).toLowerCase().includes(query))continue;
+    count++;
+    const row=document.createElement('div');
+    const load=button(record.name,()=>{remember(id);applyLayer(M.clone(record.layer));});
+    const detail=document.createElement('small');
+    detail.textContent=groupOf(id).title+' · '+nameOf(id);
+    load.append(detail);
+    const remove=button('삭제',()=>{
+     if(!confirm('“'+record.name+'” 프리셋을 삭제할까요?'))return;
+     try{
+      const next=readShelf().filter(item=>item.name!==record.name);
+      if(store(shelf,next)){saved=next;filter();}
+     }catch{status('저장 목록을 열 수 없습니다.');}
+    });
+    row.append(load,remove);
+    $('saved-list').append(row);
+   }
+  }
+  $('library-results').textContent=count+' / '+(grouped?G.groups.length:tab==='saved'?saved.length:M.materials.length);
+  $('empty-library').hidden=count>0;
+  $('empty-library').textContent=tab==='saved'&&!saved.length?'현재 레이어를 저장하면 여기에 표시됩니다.':'조건에 맞는 항목이 없습니다.';
+ }
+ function showTab(next){
+  tab=next;
+  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(next===b.dataset.tab));
+  filter();
+  $('library').scrollTop=0;
+ }
+ for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>showTab(b.dataset.tab);
+ for(const b of document.querySelectorAll('[data-library-mode]'))b.onclick=()=>{
+  mode=b.dataset.libraryMode;
+  for(const other of document.querySelectorAll('[data-library-mode]'))other.setAttribute('aria-pressed',String(other===b));
+  filter();
+ };
+ $('search').oninput=filter;
+ $('category').onchange=filter;
+ $('save-layer').onclick=()=>{
+  $('layer-preset-name').value=nameOf(layer().type)+' '+(saved.length+1);
+  $('preset-error').textContent='';
+  $('layer-preset-dialog').showModal();
+  $('layer-preset-name').select();
+ };
+ $('layer-preset-form').onsubmit=event=>{
+  event.preventDefault();
+  const name=$('layer-preset-name').value.trim();
+  try{
+   const next=readShelf();
+   if(!name)throw Error('이름을 입력하세요.');
+   if(next.some(item=>item.name===name))throw Error('이미 사용 중인 이름입니다.');
+   next.unshift({name,layer:M.clone(layer())});
+   if(!store(shelf,next))throw Error('브라우저 저장 공간을 확인하세요.');
+   saved=next;
+   $('layer-preset-dialog').close();
+   $('search').value='';
+   $('category').value='all';
+   showTab('saved');
+   status(name+' 레이어를 이 브라우저에 저장했습니다.');
+  }catch(e){$('preset-error').textContent=e.message;}
+ };
+ function sync(){
+  const group=groupOf(layer().type);
+  if(lastGroup!==group){
+   lastGroup=group;
+   $('material').replaceChildren();
+   $('variant-list').replaceChildren();
+   for(const id of group.types){
+    const name=nameOf(id);
+    $('material').add(new Option(name,id));
+    const chip=button(name.replace(/^WaveRing/,'Wave '),()=>selectType(id,false,true));
+    chip.dataset.variant=id;
+    $('variant-list').append(chip);
+   }
+   $('variant-list').hidden=group.types.length===1;
+  }
+  $('generator').value=group.primary;
+  $('material').value=layer().type;
+  $('type-info').firstElementChild.textContent=group.title;
+  $('type-info').querySelector('small').textContent=nameOf(layer().type);
+  for(const b of $('variant-list').children)b.setAttribute('aria-pressed',String(Number(b.dataset.variant)===layer().type));
+  filter();
+ }
+ function thumbnails(){
+  const scene=M.newScene();
+  for(const [id,card] of cards)renderer().render(card.canvas,scene,{size:64,time:0,material:id,bypass:true});
+ }
+ return {sync,remember,filter,thumbnails};
+};
 </script><script>(() => {
 'use strict';
 const M=globalThis.EmberModel,$=id=>document.getElementById(id),clone=M.clone;
@@ -1703,8 +2201,21 @@ function duration(){return state.duration/state.speed;}
 function history(before){if(JSON.stringify(before)!==JSON.stringify(state)){undo.push(before);if(undo.length>40)undo.shift();redo.length=0;}pending=null;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;persist();}
 function change(fn){const before=clone(state);fn();history(before);sync();draw();}
 function requestDraw(){if(!drawJob)drawJob=requestAnimationFrame(()=>{drawJob=0;draw();});}
+const G=EmberGenerators;
 const controlDefaults=M.defaults();
+function modifierValue(key){return layer().mods?.[key]??G.initial[key];}
+function setModifier(key,value){
+ layer().mods??={};
+ layer().mods[key]=value;
+ if(key==='link'&&value)layer().mods.scaleY=modifierValue('scaleX');
+ if((key==='scaleX'||key==='scaleY')&&modifierValue('link')){
+  const other=key==='scaleX'?'scaleY':'scaleX';
+  layer().mods[other]=value;
+  syncRange('mod-'+other);
+ }
+}
 function resetValue(key,scope){
+ if(scope==='mod')return G.initial[key.slice(4)];
  if(scope==='state')return controlDefaults[key];
  if(scope==='layer'){
   const defaults={...M.layer(layer().type),softness:.2,power:1};
@@ -1717,7 +2228,8 @@ function resetValue(key,scope){
 function range(container,key,label,min,max,step,scope='layer'){
  const slot=scope==='parameter'?Number(key.slice(5)):null;
  function assign(value){
-  if(scope==='parameter')layer().values[slot]=value;
+  if(scope==='mod')setModifier(key.slice(4),value);
+  else if(scope==='parameter')layer().values[slot]=value;
   else if(scope==='layer')layer()[key]=value;
   else if(scope==='state'){
    state[key]=value;
@@ -1744,11 +2256,13 @@ function range(container,key,label,min,max,step,scope='layer'){
  wrap.append(reset);
  const begin=()=>{if(!pending)pending=clone(state);};
  const input=el=>{if(!Number.isFinite(el.valueAsNumber))return;begin();const value=Math.max(min,Math.min(max,el.valueAsNumber));assign(step===1?Math.round(value):value);const other=el===slider?number:slider;other.value=value;requestDraw();};
- for(const el of [slider,number]){el.addEventListener('pointerdown',begin);el.addEventListener('focus',begin);el.addEventListener('input',()=>input(el));el.addEventListener('change',()=>{if(pending){history(pending);syncLayers();}syncRange(key);});el.addEventListener('blur',()=>{if(pending)history(pending);syncRange(key);});}
+ for(const el of [slider,number]){el.addEventListener('pointerdown',begin);el.addEventListener('focus',begin);el.addEventListener('input',()=>input(el));el.addEventListener('change',()=>{if(pending){history(pending);syncLayers();}syncRange(key);});el.addEventListener('blur',()=>{if(!el.isConnected||!ranges.has(key))return;if(pending)history(pending);syncRange(key);});}
 }
 function syncRange(key){
  if((key==='softness'||key==='power')&&layer().softness===undefined)return;
- const r=ranges.get(key),value=r.scope==='parameter'?layer().values[Number(key.slice(5))]:r.scope==='layer'?layer()[key]:r.scope==='state'?state[key]:state.effects[r.scope].value;r.slider.value=value;r.number.value=value;}
+ const r=ranges.get(key);
+ if(!r)return;
+ const value=r.scope==='mod'?modifierValue(key.slice(4)):r.scope==='parameter'?layer().values[Number(key.slice(5))]:r.scope==='layer'?layer()[key]:r.scope==='state'?state[key]:state.effects[r.scope].value;r.slider.value=value;r.number.value=value;}
 range('opacity-control','opacity','불투명도',0,1,.01);
 for(const item of [['rotation','회전',-180,180,1],['offsetX','오프셋 X',-.5,.5,.01],['offsetY','오프셋 Y',-.5,.5,.01],['scaleX','스케일 X',.1,3,.01],['scaleY','스케일 Y',.1,3,.01]])range('transform-controls',...item);
 range('repeat-controls','repeatX','반복 X',1,12,1,'state');
@@ -1762,26 +2276,35 @@ for(const [key,label,min,max,step]of M.effects){const details=document.createEle
 range('effect-directional','directionalAngle','방향 (°)',-180,180,1,'state');
 for(const [key,text]of Object.entries({mirror:'대칭 소재에서는 변화가 작을 수 있습니다.',kaleido:'비대칭 소재에서 분할 효과를 쉽게 확인할 수 있습니다.'})){const p=document.createElement('p');p.className='effect-hint';p.textContent=text;document.querySelector('[data-effect='+key+']').append(p);}
 for(const [name,colors]of Object.entries(M.palettes)){const b=document.createElement('button');b.innerHTML=`<i style="background:linear-gradient(90deg,${colors.join(',')})"></i>${name}`;b.onclick=()=>{change(()=>{state.gradient=true;state.stops=M.stops(colors);});selectedStop=1;syncGradient();draw();};$('palettes').append(b);}
-const favorites=new Set(),recent=[];let libraryMode='all';try{const prefs=JSON.parse(localStorage.getItem('ember-library-v1'));for(const i of prefs?.favorites||[])if(M.materials[i])favorites.add(i);for(const i of prefs?.recent||[])if(M.materials[i]&&!recent.includes(i))recent.push(i);}catch{}
-function saveLibrary(){try{localStorage.setItem('ember-library-v1',JSON.stringify({favorites:[...favorites],recent}));}catch{}}
-function rememberMaterial(index){recent.splice(0,recent.length,index,...recent.filter(i=>i!==index).slice(0,23));saveLibrary();filter();}
-const optionGroups=new Map();for(const [id,label]of M.categories){const group=document.createElement('optgroup');group.label=label;$('material').append(group);optionGroups.set(id,group);const option=document.createElement('option');option.value=id;option.textContent=label;$('category').append(option);}
-function selectType(index){
+const browser=createGeneratorLibrary({
+ layer,selectType,status,renderer:()=>renderer,
+ applyLayer(saved){change(()=>state.layers[state.selected]=saved);}
+});
+$('close-layer-dialog').onclick=()=>$('layer-preset-dialog').close();
+function selectType(index,carry=false,reset=false){
  const current=layer();
- rememberMaterial(index);
+ browser.remember(index);
  change(()=>{
-  if(current.type===index&&current.values)return;
+  if(!reset&&current.type===index&&current.values)return;
+  const oldSpec=EmberParameters[M.materials[current.type][0]];
+  const next=M.procedural(index);
+  if(carry&&current.values&&next.values){
+   const nextSpec=EmberParameters[M.materials[index][0]];
+   nextSpec.forEach(([label,min,max],i)=>{
+    const previous=oldSpec.findIndex(row=>row[0]===label);
+    if(previous>=0)next.values[i]=Math.max(min,Math.min(max,current.values[previous]));
+   });
+  }
+  if(!carry)delete current.mods;
   current.type=index;
   delete current.softness;
   delete current.power;
   delete current.values;
-  const next=M.procedural(index);
   if(next.values)current.values=next.values;
+  else Object.assign(current,{radius:next.radius,noise:next.noise,distort:next.distort,seed:next.seed});
+  if(current.mods)current.mods=G.validate(current.mods,current);
  });
 }
-M.materialOrder.forEach(index=>{const [name,label,category]=M.materials[index];const option=document.createElement('option');option.value=index;option.textContent=name===label?name:name+' · '+label;optionGroups.get(category).append(option);const card=document.createElement('div');card.className='material-card';card.dataset.card=index;const b=document.createElement('button');b.dataset.material=index;b.dataset.category=category;b.innerHTML='<canvas width="64" height="64" aria-hidden="true"></canvas><span></span>';b.querySelector('span').textContent=name;b.setAttribute('aria-label',name+' 소재');b.onclick=()=>selectType(index);const star=document.createElement('button');star.className='material-favorite';star.textContent='☆';star.setAttribute('aria-label',name+' 즐겨찾기');star.setAttribute('aria-pressed',String(favorites.has(index)));star.onclick=()=>{if(favorites.has(index))favorites.delete(index);else favorites.add(index);star.setAttribute('aria-pressed',String(favorites.has(index)));saveLibrary();filter();};card.append(b,star);$('materials').append(card);});
-$('library-count').textContent='레퍼런스 117종 + 기존 2종';
-document.querySelectorAll('[data-library-mode]').forEach(b=>b.onclick=()=>{libraryMode=b.dataset.libraryMode;document.querySelectorAll('[data-library-mode]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));filter();});
 function syncLayers(){const list=$('layers');list.replaceChildren();state.layers.forEach((l,i)=>{const row=document.createElement('div');row.className='tc-layer'+(state.selected===i?' selected':'');row.innerHTML=`<label class="tc-layer-check"><input type="checkbox" aria-label="레이어 ${i+1} 표시"></label><button aria-label="레이어 ${i+1} 선택"><canvas width="48" height="48" aria-hidden="true"></canvas><span class="tc-layer-name"></span></button>`;row.querySelector('input').checked=l.visible;row.querySelector('input').onchange=e=>change(()=>l.visible=e.target.checked);row.querySelector('span.tc-layer-name').textContent=l.name;row.querySelector('button').setAttribute('aria-pressed',String(state.selected===i));row.querySelector('button').onclick=()=>{if(pending)history(pending);state.selected=i;sync();persist();};list.append(row);if(renderer){const scene=clone(state);scene.layers=[{...l,visible:true,blend:'add',opacity:1}];renderer.render(row.querySelector('canvas'),scene,{size:48,time:state.time,bypass:true});}});$('add-layer').disabled=state.layers.length>=8;$('duplicate').disabled=state.layers.length>=8;$('remove-layer').disabled=state.layers.length<=1;$('move-up').disabled=state.selected===0;$('move-down').disabled=state.selected===state.layers.length-1;}
 function syncGradient(){selectedStop=Math.max(0,Math.min(selectedStop,state.stops.length-1));$('ramp').style.background='linear-gradient(90deg,'+state.stops.map(s=>s.color+' '+(s.position*100)+'%').join(',')+')';$('gradient-stops').replaceChildren();state.stops.forEach((s,i)=>{const b=document.createElement('button');b.style.background=s.color;
  b.style.left=s.position*100+'%';
@@ -1793,6 +2316,74 @@ upgrade.textContent='소재별 기본값으로 전환';
 upgrade.title='이전 프리셋을 새 수식으로 전환합니다. 실행 취소로 복원할 수 있습니다.';
 upgrade.onclick=()=>selectType(layer().type);
 $('source-controls').before(upgrade);
+let modifierFamily;
+function syncModifiers(){
+ const family=G.byType.get(layer().type).title+Boolean(layer().values);
+ if(family!==modifierFamily){
+  modifierFamily=family;
+  for(const key of ranges.keys())if(key.startsWith('mod-'))ranges.delete(key);
+  const root=$('modifier-groups');
+  root.replaceChildren();
+  for(const [title,list] of G.sections(layer())){
+   const keys=list.split(' ');
+   const details=document.createElement('details');
+   const summary=document.createElement('summary');
+   summary.textContent=title;
+   const reset=document.createElement('button');
+   reset.type='button';
+   reset.textContent='↺';
+   reset.title=title+' 초기화';
+   reset.setAttribute('aria-label',reset.title);
+   reset.onclick=e=>{
+    e.preventDefault();
+    change(()=>{for(const key of keys)if(layer().mods)delete layer().mods[key];});
+   };
+   summary.append(reset);
+   const body=document.createElement('div');
+   body.id='controls-'+keys[0];
+   details.append(summary,body);
+   root.append(details);
+   for(const key of keys){
+    const [title,min,max,step]=G.controls[key];
+    if(!Array.isArray(min)){
+     range(body.id,'mod-'+key,title,min,max,step,'mod');
+     continue;
+    }
+    const row=document.createElement('label');
+    row.className='tc-field mode-field';
+    row.textContent=title;
+    const select=document.createElement('select');
+    select.dataset.mod=key;
+    min.forEach((text,index)=>select.add(new Option(text,index)));
+    select.onchange=()=>change(()=>setModifier(key,Number(select.value)));
+    const clear=document.createElement('button');
+    clear.type='button';
+    clear.textContent='↺';
+    clear.title=title+' 초기화';
+    clear.setAttribute('aria-label',clear.title);
+    clear.onclick=e=>{e.preventDefault();change(()=>setModifier(key,0));};
+    row.append(select,clear);
+    body.append(row);
+   }
+  }
+ }
+ for(const el of $('modifier-groups').querySelectorAll('select'))el.value=modifierValue(el.dataset.mod);
+ const customNoise=modifierValue('algorithm')||modifierValue('fractal');
+ const customCell=modifierValue('output');
+ const inactive={stroke:modifierValue('fill')<2,metric:!customCell,jitter:!customCell,
+  edge:customCell!==5,smooth:customCell!==5,octaves:!customNoise,lacunarity:!customNoise,gain:!customNoise};
+ for(const [key,hide] of Object.entries(inactive)){
+  const input=$('control-mod-'+key)||document.querySelector('[data-mod="'+key+'"]');
+  if(input)input.parentElement.hidden=hide;
+ }
+ const name=M.materials[layer().type][0];
+ EmberParameters[name]?.forEach(([label],i)=>{
+  const input=$('control-slot-'+i);
+  if(!input)return;
+  input.parentElement.hidden=customNoise?i!==0:customCell?i!==(name==='Cell'?1:0):
+   !!modifierValue('fill')&&['Outline Width','Ring Width','Glow Power'].includes(label);
+ });
+}
 let displayedSpec;
 function syncParameters(name){
  const spec=layer().values?EmberParameters[name]:null;
@@ -1850,17 +2441,14 @@ function sync(){
  $('circle-controls').hidden=!disk;
  for(const id of ['noise','distort'])ranges.get(id).slider.parentElement.hidden=disk;
  document.querySelector('.seed-row').hidden=disk||!!layer().values;
- $('param-title').textContent=name.toUpperCase()+' PARAMS';
- $('type-info').firstElementChild.textContent=name;
- const group=EmberCatalog.groups.find(item=>item[0]===category);
- $('type-info').lastElementChild.textContent=disk?'방사형 · 링  /  가장자리가 부드러운 원':group[1]+(name===label?'':' · '+label);
- for(const key of ranges.keys())syncRange(key);$('layer-name').value=layer().name;$('material').value=layer().type;$('blend').value=layer().blend;$('polar').checked=layer().polar;$('invert').checked=layer().invert;$('seed').value=layer().seed;$('loop').checked=state.loop;$('tileable').checked=state.tiling;$('resolution').value=state.resolution;$('fps').value=state.fps;$('duration').value=state.duration;$('gradient-enabled').checked=state.gradient;for(const [key]of M.effects){$('fx-'+key).checked=state.effects[key].enabled;document.querySelector(`[data-effect="${key}"]`).classList.toggle('active',state.effects[key].enabled);}document.querySelectorAll('[data-material]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.material)===layer().type)));$('resolution-label').textContent=state.resolution+' × '+state.resolution+' px';$('selected-label').textContent=layer().name;syncLayers();syncGradient();}
-function thumbnails(){if(!renderer)return;const neutral=M.newScene();document.querySelectorAll('[data-material]').forEach(b=>renderer.render(b.querySelector('canvas'),neutral,{size:64,time:0,material:Number(b.dataset.material),bypass:true}));}
+ $('param-title').textContent=G.byType.get(layer().type).title+' · Basic';
+ syncModifiers();
+ for(const key of ranges.keys())syncRange(key);$('layer-name').value=layer().name;$('material').value=layer().type;$('blend').value=layer().blend;$('polar').checked=layer().polar;$('invert').checked=layer().invert;$('seed').value=layer().seed;$('loop').checked=state.loop;$('tileable').checked=state.tiling;$('resolution').value=state.resolution;$('fps').value=state.fps;$('duration').value=state.duration;$('gradient-enabled').checked=state.gradient;for(const [key]of M.effects){$('fx-'+key).checked=state.effects[key].enabled;document.querySelector(`[data-effect="${key}"]`).classList.toggle('active',state.effects[key].enabled);}browser.sync();$('resolution-label').textContent=state.resolution+' × '+state.resolution+' px';$('selected-label').textContent=layer().name;syncLayers();syncGradient();}
 function draw(){if(!renderer)return;try{renderer.render($('preview'),state,{size:playing?Math.min(state.resolution,512):state.resolution,channel:viewChannel,bypass});viewer?.update(state.resolution);$('timeline').value=state.time;$('time-read').textContent=(state.time*duration()).toFixed(2)+' / '+duration().toFixed(2)+' s';$('effective-duration').textContent='속도 적용 후 '+duration().toFixed(2)+'초';$('animation-info').textContent=state.fps+' FPS · '+duration().toFixed(2)+'초 · '+Math.max(1,Math.round(state.fps*duration()))+'프레임';}catch(e){stop(false);status(e.message);}}
 function stop(redraw=true){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶';$('play').setAttribute('aria-label','애니메이션 재생');if(redraw)draw();}
 function tick(now){if(!playing)return;if(document.hidden){last=now;raf=requestAnimationFrame(tick);return;}elapsed+=Math.min(.15,(now-last)/1000);last=now;if(elapsed>=1/state.fps){state.time+=elapsed/duration();elapsed=0;if(state.time>=1){if(state.loop)state.time%=1;else{state.time=1;stop();persist();return;}}draw();}raf=requestAnimationFrame(tick);}
 $('play').onclick=()=>{if(playing){stop();persist();return;}if(state.time>=1)state.time=0;playing=true;elapsed=0;last=performance.now();$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','애니메이션 일시정지');raf=requestAnimationFrame(tick);};$('rewind').onclick=()=>{stop(false);state.time=0;draw();persist();};$('timeline').oninput=e=>{const time=Number(e.target.value);stop(false);state.time=time;draw();};$('timeline').onchange=persist;
-$('layer-name').onchange=e=>change(()=>layer().name=e.target.value.trim()||'Layer');$('material').onchange=e=>selectType(Number(e.target.value));$('blend').onchange=e=>change(()=>layer().blend=e.target.value);for(const key of ['polar','invert'])$(key).onchange=e=>change(()=>layer()[key]=e.target.checked);$('seed').onchange=e=>change(()=>layer().seed=Math.round(Math.max(0,Math.min(99999,Number(e.target.value)||0))));$('random-seed').onclick=()=>change(()=>layer().seed=Math.floor(Math.random()*100000));
+$('layer-name').onchange=e=>change(()=>layer().name=e.target.value.trim()||'Layer');$('blend').onchange=e=>change(()=>layer().blend=e.target.value);for(const key of ['polar','invert'])$(key).onchange=e=>change(()=>layer()[key]=e.target.checked);$('seed').onchange=e=>change(()=>layer().seed=Math.round(Math.max(0,Math.min(99999,Number(e.target.value)||0))));$('random-seed').onclick=()=>change(()=>layer().seed=Math.floor(Math.random()*100000));
 $('reset-layer').onclick=()=>change(()=>{const l=layer();if(l.values){l.values=M.procedural(l.type).values;return;}state.layers[state.selected]={...M.procedural(l.type),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...clone(layer()),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>change(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
 for(const [id,delta]of [['move-up',-1],['move-down',1]])$(id).onclick=()=>change(()=>{const from=state.selected,to=from+delta;if(to<0||to>=state.layers.length)return;[state.layers[from],state.layers[to]]=[state.layers[to],state.layers[from]];state.selected=to;});
 for(const key of ['resolution','fps','duration'])$(key).onchange=e=>change(()=>{const n=Number(e.target.value);if(!Number.isFinite(n))return;state[key]=key==='duration'?Math.max(.5,Math.min(8,n)):n;});$('loop').onchange=e=>change(()=>state.loop=e.target.checked);$('tileable').onchange=e=>change(()=>state.tiling=e.target.checked);$('gradient-enabled').onchange=e=>change(()=>state.gradient=e.target.checked);
@@ -1890,11 +2478,10 @@ stopsBar.onlostpointercapture=()=>{
 };
 $('ramp').onclick=e=>{if(state.stops.length>=8)return;const r=e.currentTarget.getBoundingClientRect(),position=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));change(()=>{const stop={position,color:state.stops[selectedStop].color};state.stops.push(stop);state.stops.sort((a,b)=>a.position-b.position);selectedStop=state.stops.indexOf(stop);});};
 $('black-bg').onchange=e=>{viewer.checker=!e.target.checked;$('checker-bg').checked=!e.target.checked;viewer.paint();};$('checker-bg').onchange=e=>{viewer.checker=e.target.checked;$('black-bg').checked=!e.target.checked;viewer.paint();};$('repeat-view').onclick=()=>previewCount(viewer.repeat?1:3,false);$('fit-view').onclick=()=>viewer.fit();$('actual-view').onclick=()=>viewer.actual();document.querySelectorAll('[data-channel]').forEach(b=>b.onclick=()=>{viewChannel=b.dataset.channel;document.querySelectorAll('[data-channel]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));draw();});$('bypass').onclick=()=>{bypass=!bypass;$('bypass').setAttribute('aria-pressed',String(bypass));draw();};
-function filter(){const query=$('search').value.toLowerCase(),category=$('category').value;let count=0;document.querySelectorAll('[data-material]').forEach(b=>{const index=Number(b.dataset.material),m=M.materials[index],hidden=!(m[0]+' '+m[1]).toLowerCase().includes(query)||(category!=='all'&&m[2]!==category)||(libraryMode==='favorites'&&!favorites.has(index))||(libraryMode==='recent'&&!recent.includes(index));b.parentElement.hidden=hidden;if(!hidden)count++;});$('library-results').textContent=count+' / '+M.materials.length+'종';}$('search').oninput=filter;$('category').onchange=filter;
 $('show-boundary').onchange=e=>{viewer.boundary=e.target.checked;$('resolution-label').hidden=!viewer.boundary;viewer.paint();try{localStorage.setItem('ember-view-boundary',String(viewer.boundary));}catch{}};
 $('samples').onchange=e=>{if(!e.target.value)return;stop(false);change(()=>{state=M.sample(e.target.value);selectedStop=1;});draw();e.target.value='';status('샘플을 불러왔습니다. 이전 작업은 실행 취소로 복원할 수 있습니다.');};
 $('undo').onclick=()=>{if(!undo.length)return;stop(false);redo.push(clone(state));state=undo.pop();pending=null;sync();draw();persist();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;};$('redo').onclick=()=>{if(!redo.length)return;stop(false);undo.push(clone(state));state=redo.pop();pending=null;sync();draw();persist();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;};
-document.addEventListener('keydown',e=>{if(busy||$('export-dialog').open||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();}});
+document.addEventListener('keydown',e=>{if(busy||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();}});
 const results=document.createElement('div');results.id='export-results';results.hidden=true;$('export-progress').after(results);
 function clearResults(){for(const url of resultUrls)URL.revokeObjectURL(url);resultUrls=[];results.replaceChildren();results.hidden=true;}
 function showResults(files){clearResults();results.hidden=false;for(const {blob,name}of files){const url=URL.createObjectURL(blob);resultUrls.push(url);const a=document.createElement('a');a.href=url;a.download=name;a.textContent=name+' 다운로드';a.onclick=()=>status(name+' 다운로드를 요청했습니다.');results.append(a);}}
@@ -1982,7 +2569,7 @@ try{renderer=new EmberRenderer();new EmberLayout($('studio'));viewer=new EmberVi
   requestDraw();
  }
 });
-try{viewer.boundary=localStorage.getItem('ember-view-boundary')!=='false';}catch{}$('show-boundary').checked=viewer.boundary;$('resolution-label').hidden=!viewer.boundary;sync();filter();thumbnails();draw();renderer.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop(false);status('그래픽 연결이 중단됐습니다. 프리셋 저장 후 새로고침해주세요.');});}catch(e){status(e.message);document.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);$('stage').textContent=e.message;}
+try{viewer.boundary=localStorage.getItem('ember-view-boundary')!=='false';}catch{}$('show-boundary').checked=viewer.boundary;$('resolution-label').hidden=!viewer.boundary;sync();browser.thumbnails();draw();renderer.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop(false);status('그래픽 연결이 중단됐습니다. 프리셋 저장 후 새로고침해주세요.');});}catch(e){status(e.message);document.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);$('stage').textContent=e.message;}
 window.addEventListener('pagehide',()=>{try{localStorage.setItem(storageKey,JSON.stringify(project()));}catch{}stop(false);});
 })();
 </script>

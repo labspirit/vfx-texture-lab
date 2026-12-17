@@ -118,3 +118,35 @@
 #resolved-method {display:block;color:#a4c7ff;font-size:11px;margin:3px 0}
 #studio .preview-options {border-top:1px solid #383838;margin-top:9px;padding-top:8px;font-size:11px}
 #studio #tiling-panel .tc-check {margin:5px 0}
+
+/* Generator library */
+#studio .generator-tabs {display:flex;margin:5px 8px 0;gap:3px}
+#tc-layout-proposals #studio .generator-tabs button {flex:1;padding:6px 0;color:#bbb;font-size:12px}
+#tc-layout-proposals #studio .generator-tabs [aria-pressed=true] {color:white;background:#285baf;border-color:#4987ed}
+#studio #library #type-info {position:relative;margin:7px 8px 4px;border-color:#3b4251}
+#studio #type-info small {margin-top:1px;color:#9cadc9}
+#studio #save-layer {position:absolute;top:8px;right:6px}
+#studio #variant-list {display:flex;gap:3px;flex-wrap:wrap;margin-top:7px}
+#tc-layout-proposals #studio #variant-list button {font-size:10px;padding:3px 5px}
+#tc-layout-proposals #studio #variant-list button[aria-pressed=true] {color:#ffe3b4;background:#4a331c;border-color:#a27636}
+#studio #library-results {display:block;margin:6px 10px;color:#9fa8bd}
+#tc-layout-proposals #studio #materials.grouped {grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px 6px}
+#tc-layout-proposals #studio #materials.grouped button span {font-size:10px}
+#tc-layout-proposals #studio #materials.grouped [data-material]:not([aria-pressed=true]) {background:#222326;border-color:#2a2c31}
+#studio #saved-list>div {display:flex;gap:4px;margin:6px}
+#studio #saved-list button:first-child {flex:1;text-align:left;overflow-wrap:anywhere}
+#studio #saved-list small {display:block;color:#aaa;margin-top:3px}
+#studio #empty-library {padding:10px;color:#aaa}
+#studio #modifier-groups details {border-top:1px solid #3c3c3c;margin-top:8px}
+#studio #modifier-groups summary {position:relative;padding:8px 0;color:#c9d9f5;font-size:12px;font-weight:600;cursor:pointer}
+#studio #modifier-groups summary button,#studio .mode-field button {position:absolute;top:3px;right:0;padding:2px 5px}
+#studio .mode-field {position:relative}
+#studio .mode-field select {margin-top:7px}
+#layer-preset-dialog {color:#eee;background:#212328;border:1px solid #474d58;border-radius:8px;padding:20px;max-width:90vw}
+#layer-preset-dialog::backdrop {background:#0009}
+#layer-preset-form {display:grid;gap:14px;font:14px 'Segoe UI',sans-serif}
+#layer-preset-form input {display:block;background:#15161b;color:#fff;border:1px solid #525665;padding:8px;width:100%;margin-top:6px;box-sizing:border-box}
+#layer-preset-form button {background:#394050;color:#fff;border:0;border-radius:4px;padding:7px 16px;cursor:pointer}
+#layer-preset-form button[type=submit] {background:#2566cb}
+#preset-error {color:#ffb3ac}
+@media(max-height:690px){#studio #library .browser-filters {position:static}}

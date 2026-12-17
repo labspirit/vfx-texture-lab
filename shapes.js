@@ -29,7 +29,7 @@
     return ${output};`;
 
   globalThis.EmberShapes={
-    Circle:softDisk('r','.3*P[1]'),
+    Circle:'if(gen_fill>0.)return shapeMask(r-P[0],.3*P[1],P[2]);'+softDisk('r','.3*P[1]'),
     Vignette:softDisk('length(vec2(p.x,p.y*(1.+.5*P[3])))','.5*P[1]'),
     LensFlare:`
       float core=1.-smoothstep(0.,max(.00001,P[0]),r);
@@ -44,6 +44,7 @@
       float theta=radians(P[2]),blur=max(.00001,P[3]);
       float cut=.5*length(p-(P[0]-P[1])*vec2(cos(theta),sin(theta)))-P[1];
       float depth=P[0]-.5*r;
+      if(gen_fill>0.)return shapeMask(2.*max(-depth,-cut),2.*blur,1.);
       float light=smoothstep(-blur,0.,cut);
       if(P[4]>0.) light+=.8*exp(-10.*P[4]*abs(cut));
       float trim=P[5]>0.?1.-smoothstep(0.,P[5],abs(depth-P[5])):0.;
@@ -92,11 +93,13 @@
       vec2 rel=r*vec2(cos(angle),sin(angle))-start;
       float proj=clamp(dot(edge,rel)/max(.000001,dot(edge,edge)),0.,1.);
       float d=shift+sign(dot(rel,vec2(edge.y,-edge.x)))*length(rel-proj*edge);
+      if(gen_fill>0.)return shapeMask(d,.005,1.);
       float fill=P[7]>0.?1.-smoothstep(0.,P[7],abs(d)):1.-smoothstep(-.005,.005,d);
       return fill+(P[6]>0.?.7*exp(-8.*P[6]*max(0.,d)):0.);`,
     Polygon:`
       float sector=2.*PI/max(3.,floor(P[0]));
       float d=r*cos(mod(a+radians(P[3])-.5*PI+.5*sector,sector)-.5*sector)-P[1];
+      if(gen_fill>0.)return shapeMask(d,P[2],1.);
       ${outline(4,5)}`,
     HexGridRadial:`
       float x=.5*r*P[0]*cos(mod(a,PI/3.)-PI/6.);
@@ -107,6 +110,7 @@
       float rounding=.5*min(P[4],min(P[0],P[1]));
       vec2 q=r*abs(vec2(cos(theta),sin(theta)))+rounding-.5*vec2(P[0],P[1]);
       float d=length(max(vec2(0.),q))-rounding+min(0.,max(q.x,q.y));
+      if(gen_fill>0.)return shapeMask(d,P[2],1.);
       ${outline(5,6)}`,
     Checker:tiles+'return parity;',
     GradientChecker:tiles+'return mix(2.*length(cell),1.-2.*length(cell),parity);',

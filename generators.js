@@ -1,0 +1,104 @@
+// Family membership uses stable preset names. Numeric IDs in saved files stay intact.
+(() => {
+ const M=EmberModel;
+ const families=[
+  ['Shape','Circle Rectangle Polygon Star Crescent'],
+  ['Ring','Ring EnergyRing AuraRing Halo WaveRingSine WaveRingNoisy WaveRingSquare WaveRingDouble'],
+  ['Noise','PerlinNoise FbmNoise SimplexNoise Wrinkle AbsNoise'],
+  ['Voronoi','VoronoiNoise VoronoiCell CellularEdge Cell Crystal VoronoiFluid'],
+  ['Radial Burst','RayBurst Burst ImpactLines RadialLines StarBurst Glare'],
+  ['Gradient','GradationLinear GradationReflect GradationRepeat SweepGradient'],
+  ['Grid','SquareGrid CrossGrid SquareGridDash TriGrid HexGridRadial'],
+  ['Dots','Dots SquareGridPolka DotMatrix PolarDots Halftone'],
+  ['Checker','Checker GradientChecker RoundChecker DiamondChecker'],
+  ['Glow','Vignette LensFlare Sun SolarGlow Flash'],
+  ['Ripple','Ripple Concentric Pulse'],
+  ['Spark','Spark Flare Cross StarFlare'],
+  ['Spiral','Spiral SpiralV2 Swirl'],
+  ['Beams','GodRay LaserBeam'],
+  ['Petals','Flower'],
+  ['Particles','Bokeh Shimmer Speckle SparkBurst'],
+  ['Tiles','RandomTiles PyramidPattern Bricks Mosaic'],
+  ['Lines','Zigzag Crosshatch Scanline FlowLines Stripe'],
+  ['Fabric','Fabric Weave'],
+  ['Warp','Twirl DistortionWave'],
+  ['Clouds','Cloud Smoke ToxicCloud'],
+  ['Plasma','Plasma PlasmaV2'],
+  ['Portal','CosmicPortal Wormhole'],
+  ['Fire','Fire Flame'],
+  ['Water','WaterTurbulence Caustics'],
+  ['Glitch','AnalogGlitch CyberBlock GlitchBlock'],
+  ['Grunge','Grunge GrungeV2'],
+  ['Grain','Grain PixelNoise'],
+  ['Electric','Electric Lightning Energy'],
+  ['Symmetry','Kaleido SymmetricNoise']
+ ];
+ const groups=[],byType=new Map();
+ function register(title,names){
+  const types=names.map(name=>M.materials.findIndex(m=>m[0]===name));
+  const group={title,types,primary:types[0]};
+  for(const id of types){
+   if(id<0||byType.has(id))throw Error('잘못된 소재 그룹 '+title);
+   byType.set(id,group);
+  }
+  groups.push(group);
+ }
+ for(const [title,names] of families)register(title,names.split(' '));
+ for(const id of M.materialOrder)if(!byType.has(id)){
+  const name=M.materials[id][0];
+  register(name,[name]);
+ }
+
+ // Numeric descriptors: caption, min, max, step, default. Mode lists use integer IDs.
+ const controls={
+  pivotX:['피벗 X',-.5,.5,.01,0],pivotY:['피벗 Y',-.5,.5,.01,0],
+  warp:['왜곡 강도',0,1,.01,0],frequency:['주파수',.1,30,.1,4],iterations:['반복 단계',1,5,1,1],
+  twist:['비틀기',-10,10,.01,0],randomSeed:['시드',0,9999,1,0],
+  rate:['재생 배속',-5,5,.05,1],phase:['시작 시간',-10,10,.01,0],evolution:['노이즈 속도',-4,4,.01,0],
+  brightness:['밝기',0,3,.01,1],contrast:['대비',0,4,.01,1],gamma:['감쇠',.1,5,.01,1],
+  wave:['파형',['끔','Sine','Square','Noise','Triangle']],
+  amplitude:['진폭',0,.5,.005,.05],cycles:['파동 수',1,64,1,8],waveSpeed:['파동 속도',-8,8,.05,1],
+  count:['링 개수',1,10,1,1],spacing:['간격',.01,.8,.01,.12],decay:['강도 감쇠',0,1,.01,.85],
+  inner:['내부 발광',0,2,.01,0],outer:['외부 발광',0,2,.01,0],
+  fill:['채우기',['기본','Fill','Outline','Both']],stroke:['윤곽 두께',.001,.3,.001,.04],
+  algorithm:['알고리즘',['기본','Perlin','Simplex','Value']],
+  fractal:['프랙탈',['기본','None','FBM','Ridged','Turbulence','Billow']],
+  link:['XY 연결',['끔','켬']],scaleX:['주파수 X',.1,10,.05,1],scaleY:['주파수 Y',.1,10,.05,1],
+  octaves:['옥타브',1,10,1,5],lacunarity:['주파수 배율',1,4,.05,2],gain:['게인',.05,1,.01,.5],
+  metric:['거리',['Euclidean','Manhattan','Chebyshev']],
+  output:['출력',['기본','F1','F2','F2 − F1','Cell ID','Edge']],
+  jitter:['불규칙성',0,1,.01,1],edge:['경계 폭',.001,.5,.001,.05],smooth:['부드러움',.001,.5,.001,.03],
+  rays:['광선 수',2,128,1,32],rayWidth:['폭',.005,1,.005,.2],length:['길이',.01,2,.01,.8],
+  lengthVar:['길이 편차',0,1,.01,0],angleVar:['각도 편차',0,1,.01,0],widthVar:['폭 편차',0,1,.01,0],
+  center:['중심 비우기',0,1,.01,0],spin:['회전 속도',-5,5,.01,0],rayMix:['추가 광선',0,1,.01,0],
+  dash:['점선 반복',1,20,1,1],duty:['선 비율',.01,1,.01,1],
+  density:['밀도',0,1,.01,1],sizeVar:['크기 편차',0,1,.01,0],blend:['그라데이션 혼합',0,1,.01,0]
+ };
+ const special={
+  Ring:[['Wave','wave amplitude cycles waveSpeed'],['Multi Ring','count spacing decay'],['Glow','inner outer']],
+  Shape:[['Shape','fill stroke']],
+  Noise:[['Fractal','algorithm fractal link scaleX scaleY octaves lacunarity gain']],
+  Voronoi:[['Cell','output metric jitter edge smooth']],
+  'Radial Burst':[['Rays','rayMix rays rayWidth length center spin'],['Random','lengthVar widthVar angleVar']],
+  Grid:[['Dash','dash duty']],Dots:[['Scatter','density sizeVar']],Checker:[['Gradient','blend']]
+ };
+ const common=[['Pivot','pivotX pivotY'],['Domain Warp','warp frequency iterations twist randomSeed'],['Animation','rate phase evolution'],['Output','brightness contrast gamma']];
+ const initial=Object.fromEntries(Object.entries(controls).map(([key,row])=>[key,row[4]??0]));
+ function sections(layer){
+  return [...(layer.values?special[byType.get(layer.type).title]||[]:[]),...common];
+ }
+ function validate(raw,layer){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('생성기 설정 오류');
+  const result={};
+  for(const [,keys] of sections(layer))for(const key of keys.split(' ')){
+   if(!Object.hasOwn(raw,key))continue;
+   const value=raw[key], [,min,max,step]=controls[key];
+   const mode=Array.isArray(min);
+   if(!Number.isFinite(value)||value<(mode?0:min)||value>(mode?min.length-1:max)||
+      ((mode||step===1)&&!Number.isInteger(value)))throw Error('잘못된 생성기 값: '+key);
+   result[key]=value;
+  }
+  return result;
+ }
+ globalThis.EmberGenerators={groups,byType,controls,initial,sections,validate};
+})();
