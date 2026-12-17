@@ -222,10 +222,10 @@
   const image=render(scene,256);
   const alpha=(x,y)=>image.data[4*(y*256+x)+3];
   let spine=255,forks=0;
-  for(let x=70;x<184;x++)spine=Math.min(spine,alpha(x,x));
+  for(let x=70;x<184;x++)spine=Math.min(spine,alpha(x,128));
   for(let x=158;x<200;x++){
    let runs=0;
-   for(let y=x-32;y<x+16;y++)if(alpha(x,y)>128&&alpha(x,y-1)<=128)runs++;
+   for(let y=128-32;y<128+16;y++)if(alpha(x,y)>128&&alpha(x,y-1)<=128)runs++;
    if(runs>=2)forks++;
   }
   row('Sharp Slash spine',spine>188,'minimum alpha '+spine);

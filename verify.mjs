@@ -71,7 +71,7 @@ for(const type of trailGroup.modes[3].types){
  const scene=M.newScene(),slash=M.procedural(type);
  scene.layers=[slash];
  assert.equal(slash.values.length,66);
- assert.ok(slash.values[62]>.7&&slash.values[63]>1&&slash.values[64]>0&&slash.values[65]===0);
+ assert.ok(slash.values[62]===0&&slash.values[63]>1&&slash.values[64]>0&&slash.values[65]===0);
  assert.deepEqual(M.validate(M.clone(scene)),scene);
  for(const size of [20,24,32,62]){
   const old=M.clone(scene);
