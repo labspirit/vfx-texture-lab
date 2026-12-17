@@ -164,7 +164,7 @@
 <div class="tc-transport"><button id="play" aria-label="애니메이션 재생">▶</button><button id="rewind" aria-label="시작으로 이동">↤</button><input id="timeline" type="range" min="0" max="1" step=".001" value="0" aria-label="시간 탐색"><span id="time-read" class="tc-time-read">0.00 / 2.00 s</span></div>
 <details id="library" class="tc-type-browser"><summary class="tc-browser-head"><span>소재 라이브러리</span><span id="library-count"></span></summary><div class="browser-filters"><div class="generator-tabs"><button data-tab="generators" aria-pressed="true">생성기</button><button data-tab="presets" aria-pressed="false">프리셋</button><button data-tab="saved" aria-pressed="false">내 소재</button></div><div class="library-filter"><input id="search" type="search" placeholder="소재명 검색 (예: 링, Fire)" aria-label="소재 검색"><select id="category" aria-label="소재 분류"><option value="all">모든 카테고리</option></select></div><div class="library-modes"><button data-library-mode="all" aria-pressed="true">전체</button><button data-library-mode="favorites" aria-pressed="false">즐겨찾기</button><button data-library-mode="recent" aria-pressed="false">최근 사용</button></div><div id="type-info"><strong></strong><small></small><button id="save-layer" title="현재 레이어를 이 브라우저에 저장">＋ 저장</button><div id="variant-list"></div></div></div>
 <span id="library-results"></span><div id="saved-list" hidden></div><p id="empty-library" hidden></p><div id="materials" class="tc-type-grid"></div></details></main>
-<div id="right-splitter" class="panel-resizer" role="separator" aria-label="후처리 패널 너비" aria-orientation="vertical" aria-valuenow="226" tabindex="0"></div><aside class="tc-right" aria-label="전역 설정과 후처리"><section class="tc-panel"><div class="tc-panel-title">전역 설정</div><div class="tc-panel-inner"><label class="tc-field">해상도<select id="resolution"><option value="64">64 × 64</option><option value="128">128 × 128</option><option value="256">256 × 256</option><option value="512" selected>512 × 512</option><option value="1024">1024 × 1024</option><option value="2048">2048 × 2048</option></select></label></div></section>
+<div id="right-splitter" class="panel-resizer" role="separator" aria-label="후처리 패널 너비" aria-orientation="vertical" aria-valuenow="226" tabindex="0"></div><aside class="tc-right" aria-label="전역 설정과 후처리"><section class="tc-panel"><div class="tc-panel-title">전역 설정</div><div class="tc-panel-inner"><label class="tc-field">해상도<select id="resolution"><option value="64">64 × 64</option><option value="128">128 × 128</option><option value="256">256 × 256</option><option value="512" selected>512 × 512</option><option value="1024">1024 × 1024</option><option value="2048">2048 × 2048</option></select></label><label class="tc-field" title="편집과 재생에만 적용됩니다. 내보내기 해상도는 유지됩니다.">미리보기<select id="preview-limit"><option value="128">초고속 · 128px</option><option value="256" selected>빠르게 · 256px</option><option value="0">원본 해상도</option></select></label></div></section>
 <section class="tc-panel" id="tiling-panel">
  <div class="tc-panel-title">심리스 타일링</div>
  <div class="tc-panel-inner">
@@ -1411,6 +1411,12 @@ uniform float edgeFade;
 uniform float blur,bloom,sharp,mask,gradient,channel,bypass,opaque,seamless,blendWidth;
 float val(vec2 p){if(seamless>.5)p=mix(p,fract(p),tileAxes);return texture2D(src,clamp(p,.0001,.9999)).r;}
 vec3 color(float v){if(gradient<.5)return vec3(1.);vec3 result=stops[0].rgb;for(int i=1;i<8;i++){if(float(i)<stopCount){float t=clamp((v-stops[i-1].w)/max(.0001,stops[i].w-stops[i-1].w),0.,1.);result=mix(result,stops[i].rgb,t);}}return result;}
+#ifdef NO_EFFECTS
+vec4 samplePost(vec2 q){
+ float v=val(q);
+ return vec4(color(v)*v,v);
+}
+#else
 float gaussian(vec2 p,float radius){vec2 d=vec2(radius/resolution,0.);return (val(p)*4.+2.*(val(p+d)+val(p-d)+val(p+d.yx)+val(p-d.yx))+val(p+d+d.yx)+val(p+d-d.yx)+val(p-d+d.yx)+val(p-d-d.yx))/16.;}
 float sobel(vec2 p){vec2 d=vec2(1./resolution,0.);float a=val(p-d-d.yx),b=val(p-d.yx),c=val(p+d-d.yx),e=val(p-d),f=val(p+d),g=val(p-d+d.yx),h=val(p+d.yx),i=val(p+d+d.yx);return length(vec2(-a-2.*e-g+c+2.*f+i,-a-2.*b-c+g+2.*h+i));}
 vec2 mapped(vec2 p){if(bypass>.5)return p;if(fx2.z>.5)p=abs(p-.5)*2.;vec2 z=p-.5;float r=length(z),a=atan(z.y,z.x);if(abs(fx3.x)>.001)a+=fx3.x*(1.-smoothstep(0.,.75,r))*3.;if(fx2.y>1.){float sector=6.2831853/fx2.y;a=abs(mod(a,sector)-sector*.5);}p=vec2(cos(a),sin(a))*r+.5;if(fx1.x>1.)p=(floor(p*(resolution/fx1.x))+.5)/(resolution/fx1.x);return p;}
@@ -1418,6 +1424,7 @@ float softened(vec2 p){return blur>.001?gaussian(p,blur):val(p);}
 float directionalBlur(vec2 p){vec2 d=vec2(cos(directional.y),sin(directional.y))*directional.x/resolution;float v=0.;for(int i=0;i<13;i++)v+=softened(p+d*(float(i)/12.-.5));return v/13.;}
 float filtered(vec2 p){float v=val(p);if(bypass>.5)return v;v=directional.x>.001?directionalBlur(p):softened(p);if(sharp>.001)v=clamp(v+(v-gaussian(p,1.5))*sharp*3.,0.,1.);if(bloom>.001)v=clamp(v+gaussian(p,3.+bloom*4.)*bloom*.9,0.,1.);if(fx3.y>.001)v=clamp(sobel(p)*fx3.y,0.,1.);if(fx3.z>1.){float levels=max(1.,floor(fx3.z)-1.);v=floor(clamp(v,0.,1.)*levels+.5)/levels;}return clamp(v,0.,1.);}
 vec4 samplePost(vec2 q){vec2 p=mapped(q);float v=filtered(p);float vr=v,vb=v;if(bypass<.5&&fx1.y>.001){vec2 d=vec2(fx1.y/resolution,0.);vr=filtered(p+d);vb=filtered(p-d);}float a=max(v,max(vr,vb));vec3 premul=vec3(color(vr).r*vr,color(v).g*v,color(vb).b*vb);if(bypass<.5){float attenuation=1.-fx1.z*smoothstep(.15,.7,length(q-.5));if(fx2.x>.001)attenuation*=1.-fx2.x*(1.-step(1.,mod(floor(q.y*min(resolution,512.)),3.)));if(mask>.5)attenuation*=1.-smoothstep(.32,.68,length(q-.5));premul*=attenuation;a*=attenuation;}return vec4(premul,a);}
+#endif
 void main(){
  vec4 result;
  if(seamless>.5){
@@ -1628,7 +1635,13 @@ class Renderer {
   this.tile=make(EmberTileShader);
   this.frames=[this.makeTexture(),this.makeTexture()];
   this.frameSizes=[0,0];
-  this.source=make(source);this.composite=make(composite);this.post=make(post);this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);this.texture=this.makeTexture();this.zero=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.zero);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));this.layerTextures=[];this.layerSizes=[];this.fbo=gl.createFramebuffer();this.size=0;
+  this.source=make(source);this.composite=make(composite);this.simplePost=make('#define NO_EFFECTS\n'+post);
+  let fullPost;
+  this.getPost=(state,options)=>{
+   if(options.bypass||options.material!==undefined||!Object.values(state.effects).some(fx=>fx.enabled))return this.simplePost;
+   return fullPost??=make(post);
+  };
+  this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);this.texture=this.makeTexture();this.zero=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.zero);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));this.layerTextures=[];this.layerSizes=[];this.fbo=gl.createFramebuffer();this.size=0;
  }
  makeTexture(){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v]of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t;}
  use(prog){const gl=this.gl;gl.useProgram(prog.p);const a=gl.getAttribLocation(prog.p,'a');gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);}
@@ -1717,13 +1730,13 @@ class Renderer {
    this.renderLayer(layers[i],i,state,time,size,this.layerTextures[i]);
   }
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.texture,0);this.use(this.composite);gl.uniform4fv(this.composite.loc('layers[0]'),new Float32Array(a));gl.uniform1fv(this.composite.loc('polar[0]'),new Float32Array(Array.from({length:8},(_,i)=>layers[i]?.polar?1:0)));gl.uniform1f(this.composite.loc('resolution'),size);for(let i=0;i<8;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,layers[i]?.visible?this.layerTextures[i]:this.zero);gl.uniform1i(this.composite.loc('image'+i),i);}gl.drawArrays(gl.TRIANGLES,0,6);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);this.use(this.post);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.uniform1i(this.post.loc('src'),0);
-  const stops=[];for(let i=0;i<8;i++){const s=state.stops[Math.min(i,state.stops.length-1)];stops.push(...[1,3,5].map(j=>parseInt(s.color.slice(j,j+2),16)/255),s.position);}gl.uniform4fv(this.post.loc('stops[0]'),new Float32Array(stops));gl.uniform1f(this.post.loc('stopCount'),state.stops.length);
-  gl.uniform2f(this.post.loc('tileAxes'),Number(state.tileX),Number(state.tileY));
-  gl.uniform2f(this.post.loc('repetitions'),state.repeatX,state.repeatY);
-  gl.uniform1f(this.post.loc('edgeFade'),state.edgeFade);
-  const ev=k=>state.effects[k]?.enabled?state.effects[k].value:0;gl.uniform4f(this.post.loc('fx1'),ev('pixel'),ev('rgb'),ev('vignette'),0);gl.uniform4f(this.post.loc('fx2'),ev('scan'),ev('kaleido'),ev('mirror'),0);gl.uniform4f(this.post.loc('fx3'),ev('swirl'),ev('edge'),ev('toon'),0);gl.uniform2f(this.post.loc('directional'),ev('directional'),(state.directionalAngle||0)*Math.PI/180);
-  for(const [key,value]of Object.entries({resolution:size,blur:ev('blur'),bloom:ev('bloom'),sharp:ev('sharp'),mask:ev('mask'),gradient:state.gradient?1:0,channel:channel==='alpha'?1:channel==='rgb'?2:0,bypass:options.bypass||options.material!==undefined?1:0,opaque:options.opaque?1:0,seamless:state.tiling&&options.material===undefined?1:0,blendWidth:state.tileBlend??.2}))gl.uniform1f(this.post.loc(key),value);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);const output=this.getPost(state,options);this.use(output);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.uniform1i(output.loc('src'),0);
+  const stops=[];for(let i=0;i<8;i++){const s=state.stops[Math.min(i,state.stops.length-1)];stops.push(...[1,3,5].map(j=>parseInt(s.color.slice(j,j+2),16)/255),s.position);}gl.uniform4fv(output.loc('stops[0]'),new Float32Array(stops));gl.uniform1f(output.loc('stopCount'),state.stops.length);
+  gl.uniform2f(output.loc('tileAxes'),Number(state.tileX),Number(state.tileY));
+  gl.uniform2f(output.loc('repetitions'),state.repeatX,state.repeatY);
+  gl.uniform1f(output.loc('edgeFade'),state.edgeFade);
+  const ev=k=>state.effects[k]?.enabled?state.effects[k].value:0;gl.uniform4f(output.loc('fx1'),ev('pixel'),ev('rgb'),ev('vignette'),0);gl.uniform4f(output.loc('fx2'),ev('scan'),ev('kaleido'),ev('mirror'),0);gl.uniform4f(output.loc('fx3'),ev('swirl'),ev('edge'),ev('toon'),0);gl.uniform2f(output.loc('directional'),ev('directional'),(state.directionalAngle||0)*Math.PI/180);
+  for(const [key,value]of Object.entries({resolution:size,blur:ev('blur'),bloom:ev('bloom'),sharp:ev('sharp'),mask:ev('mask'),gradient:state.gradient?1:0,channel:channel==='alpha'?1:channel==='rgb'?2:0,bypass:options.bypass||options.material!==undefined?1:0,opaque:options.opaque?1:0,seamless:state.tiling&&options.material===undefined?1:0,blendWidth:state.tileBlend??.2}))gl.uniform1f(output.loc(key),value);
   gl.drawArrays(gl.TRIANGLES,0,6);if(target.width!==size||target.height!==size){target.width=size;target.height=size;}const ctx=target.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('이미지 캔버스를 만들지 못했습니다.');ctx.clearRect(0,0,size,size);ctx.drawImage(this.canvas,0,0);
  }
 }
@@ -2182,7 +2195,33 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  }
  function thumbnails(){
   const scene=M.newScene();
-  for(const [id,card] of cards)renderer().render(card.canvas,scene,{size:64,time:0,material:id,bypass:true});
+  // Defer shader compilation until the card enters the visible library.
+  const queue=new Set();
+  const idle=window.requestIdleCallback?fn=>window.requestIdleCallback(fn,{timeout:350}):fn=>setTimeout(fn,16);
+  let scheduled=false;
+  function schedule(){
+   if(scheduled||!queue.size)return;
+   scheduled=true;
+   idle(()=>{
+    scheduled=false;
+    const canvas=queue.values().next().value;
+    if(!canvas)return;
+    queue.delete(canvas);
+    observer.unobserve(canvas);
+    const material=Number(canvas.parentElement.dataset.material);
+    try{renderer().render(canvas,scene,{size:64,time:0,material,bypass:true});}
+    catch(error){status(error.message);}
+    schedule();
+   });
+  }
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    if(entry.isIntersecting)queue.add(entry.target);
+    else queue.delete(entry.target);
+   }
+   schedule();
+  });
+  for(const {canvas} of cards.values())observer.observe(canvas);
  }
  return {sync,remember,filter,thumbnails};
 };
@@ -2441,11 +2480,24 @@ function sync(){
  document.querySelector('.seed-row').hidden=disk||!!layer().values;
  $('param-title').textContent=G.byType.get(layer().type).title+' · Basic';
  syncModifiers();
- for(const key of ranges.keys())syncRange(key);$('layer-name').value=layer().name;$('material').value=layer().type;$('blend').value=layer().blend;$('polar').checked=layer().polar;$('invert').checked=layer().invert;$('seed').value=layer().seed;$('loop').checked=state.loop;$('tileable').checked=state.tiling;$('resolution').value=state.resolution;$('fps').value=state.fps;$('duration').value=state.duration;$('gradient-enabled').checked=state.gradient;for(const [key]of M.effects){$('fx-'+key).checked=state.effects[key].enabled;document.querySelector(`[data-effect="${key}"]`).classList.toggle('active',state.effects[key].enabled);}browser.sync();$('resolution-label').textContent=state.resolution+' × '+state.resolution+' px';$('selected-label').textContent=layer().name;syncLayers();syncGradient();}
-function draw(){if(!renderer)return;try{renderer.render($('preview'),state,{size:playing?Math.min(state.resolution,512):state.resolution,channel:viewChannel,bypass});viewer?.update(state.resolution);$('timeline').value=state.time;$('time-read').textContent=(state.time*duration()).toFixed(2)+' / '+duration().toFixed(2)+' s';$('effective-duration').textContent='속도 적용 후 '+duration().toFixed(2)+'초';$('animation-info').textContent=state.fps+' FPS · '+duration().toFixed(2)+'초 · '+Math.max(1,Math.round(state.fps*duration()))+'프레임';}catch(e){stop(false);status(e.message);}}
+ for(const key of ranges.keys())syncRange(key);$('layer-name').value=layer().name;$('material').value=layer().type;$('blend').value=layer().blend;$('polar').checked=layer().polar;$('invert').checked=layer().invert;$('seed').value=layer().seed;$('loop').checked=state.loop;$('tileable').checked=state.tiling;$('resolution').value=state.resolution;$('fps').value=state.fps;$('duration').value=state.duration;$('gradient-enabled').checked=state.gradient;for(const [key]of M.effects){$('fx-'+key).checked=state.effects[key].enabled;document.querySelector(`[data-effect="${key}"]`).classList.toggle('active',state.effects[key].enabled);}browser.sync();$('selected-label').textContent=layer().name;syncLayers();syncGradient();}
+const previewLimit=$('preview-limit');
+try{
+ const saved=localStorage.getItem('ember-preview-limit');
+ if(['128','256','0'].includes(saved))previewLimit.value=saved;
+}catch{}
+previewLimit.onchange=()=>{
+ try{localStorage.setItem('ember-preview-limit',previewLimit.value);}catch{}
+ requestDraw();
+};
+function draw(){if(!renderer)return;try{
+ const size=Math.min(state.resolution,Number(previewLimit.value)||state.resolution);
+ renderer.render($('preview'),state,{size,channel:viewChannel,bypass});
+ $('resolution-label').textContent=size===state.resolution?size+' × '+size+' px':'미리보기 '+size+'px · 출력 '+state.resolution+'px';
+ viewer?.update(state.resolution);$('timeline').value=state.time;$('time-read').textContent=(state.time*duration()).toFixed(2)+' / '+duration().toFixed(2)+' s';$('effective-duration').textContent='속도 적용 후 '+duration().toFixed(2)+'초';$('animation-info').textContent=state.fps+' FPS · '+duration().toFixed(2)+'초 · '+Math.max(1,Math.round(state.fps*duration()))+'프레임';}catch(e){stop(false);status(e.message);}}
 function stop(redraw=true){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶';$('play').setAttribute('aria-label','애니메이션 재생');if(redraw)draw();}
 function tick(now){if(!playing)return;if(document.hidden){last=now;raf=requestAnimationFrame(tick);return;}elapsed+=Math.min(.15,(now-last)/1000);last=now;if(elapsed>=1/state.fps){state.time+=elapsed/duration();elapsed=0;if(state.time>=1){if(state.loop)state.time%=1;else{state.time=1;stop();persist();return;}}draw();}raf=requestAnimationFrame(tick);}
-$('play').onclick=()=>{if(playing){stop();persist();return;}if(state.time>=1)state.time=0;playing=true;elapsed=0;last=performance.now();$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','애니메이션 일시정지');raf=requestAnimationFrame(tick);};$('rewind').onclick=()=>{stop(false);state.time=0;draw();persist();};$('timeline').oninput=e=>{const time=Number(e.target.value);stop(false);state.time=time;draw();};$('timeline').onchange=persist;
+$('play').onclick=()=>{if(playing){stop();persist();return;}if(state.time>=1)state.time=0;playing=true;elapsed=0;last=performance.now();$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','애니메이션 일시정지');raf=requestAnimationFrame(tick);};$('rewind').onclick=()=>{stop(false);state.time=0;draw();persist();};$('timeline').oninput=e=>{const time=Number(e.target.value);stop(false);state.time=time;requestDraw();};$('timeline').onchange=persist;
 $('layer-name').onchange=e=>change(()=>layer().name=e.target.value.trim()||'Layer');$('blend').onchange=e=>change(()=>layer().blend=e.target.value);for(const key of ['polar','invert'])$(key).onchange=e=>change(()=>layer()[key]=e.target.checked);$('seed').onchange=e=>change(()=>layer().seed=Math.round(Math.max(0,Math.min(99999,Number(e.target.value)||0))));$('random-seed').onclick=()=>change(()=>layer().seed=Math.floor(Math.random()*100000));
 $('reset-layer').onclick=()=>change(()=>{const l=layer();if(l.values){l.values=M.procedural(l.type).values;return;}state.layers[state.selected]={...M.procedural(l.type),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...clone(layer()),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>change(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
 for(const [id,delta]of [['move-up',-1],['move-down',1]])$(id).onclick=()=>change(()=>{const from=state.selected,to=from+delta;if(to<0||to>=state.layers.length)return;[state.layers[from],state.layers[to]]=[state.layers[to],state.layers[from]];state.selected=to;});
@@ -2567,7 +2619,7 @@ try{renderer=new EmberRenderer();new EmberLayout($('studio'));viewer=new EmberVi
   requestDraw();
  }
 });
-try{viewer.boundary=localStorage.getItem('ember-view-boundary')!=='false';}catch{}$('show-boundary').checked=viewer.boundary;$('resolution-label').hidden=!viewer.boundary;sync();browser.thumbnails();draw();renderer.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop(false);status('그래픽 연결이 중단됐습니다. 프리셋 저장 후 새로고침해주세요.');});}catch(e){status(e.message);document.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);$('stage').textContent=e.message;}
+try{viewer.boundary=localStorage.getItem('ember-view-boundary')!=='false';}catch{}$('show-boundary').checked=viewer.boundary;$('resolution-label').hidden=!viewer.boundary;sync();draw();browser.thumbnails();renderer.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop(false);status('그래픽 연결이 중단됐습니다. 프리셋 저장 후 새로고침해주세요.');});}catch(e){status(e.message);document.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);$('stage').textContent=e.message;}
 window.addEventListener('pagehide',()=>{try{localStorage.setItem(storageKey,JSON.stringify(project()));}catch{}stop(false);});
 })();
 </script>

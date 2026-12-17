@@ -190,7 +190,33 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  }
  function thumbnails(){
   const scene=M.newScene();
-  for(const [id,card] of cards)renderer().render(card.canvas,scene,{size:64,time:0,material:id,bypass:true});
+  // Defer shader compilation until the card enters the visible library.
+  const queue=new Set();
+  const idle=window.requestIdleCallback?fn=>window.requestIdleCallback(fn,{timeout:350}):fn=>setTimeout(fn,16);
+  let scheduled=false;
+  function schedule(){
+   if(scheduled||!queue.size)return;
+   scheduled=true;
+   idle(()=>{
+    scheduled=false;
+    const canvas=queue.values().next().value;
+    if(!canvas)return;
+    queue.delete(canvas);
+    observer.unobserve(canvas);
+    const material=Number(canvas.parentElement.dataset.material);
+    try{renderer().render(canvas,scene,{size:64,time:0,material,bypass:true});}
+    catch(error){status(error.message);}
+    schedule();
+   });
+  }
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    if(entry.isIntersecting)queue.add(entry.target);
+    else queue.delete(entry.target);
+   }
+   schedule();
+  });
+  for(const {canvas} of cards.values())observer.observe(canvas);
  }
  return {sync,remember,filter,thumbnails};
 };
