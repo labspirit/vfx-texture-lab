@@ -7,9 +7,9 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
   tools.setAttribute('role', 'group');
   tools.setAttribute('aria-label', '레이어 변환');
   tools.innerHTML = `
-    <button data-mode="w" aria-keyshortcuts="W" title="이동 (W)">W 이동</button>
-    <button data-mode="e" aria-keyshortcuts="E" title="회전 (E) · Shift로 15° 단위">E 회전</button>
-    <button data-mode="r" aria-keyshortcuts="R" title="축별 크기 또는 중앙에서 비율 유지 (R)">R 스케일</button>
+    <button data-mode="w" aria-label="이동" aria-keyshortcuts="W" title="이동 (W)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
+    <button data-mode="e" aria-label="회전" aria-keyshortcuts="E" title="회전 (E) · Shift로 15° 단위"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg></button>
+    <button data-mode="r" aria-label="스케일" aria-keyshortcuts="R" title="축별 크기 또는 중앙에서 비율 유지 (R)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8v8H3zM10 14 21 3M14 3h7v7"/></svg></button>
     <button title="이동·회전·스케일 초기화" aria-label="변환 초기화">↺</button>`;
   const style = document.createElement('style');
   style.textContent = `
@@ -71,6 +71,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     widget.style.display = mode ? 'block' : 'none';
     if (!mode) return;
+    document.querySelector('[data-prop="1"]').click();
     const handles = mode === 'e' ? `
       <circle r="59" fill="none" stroke="#ffcb47" stroke-width="3"/>
       <path id="angle-spoke" d="M0 0 H59" stroke="#ffcb47" stroke-width="2"/>

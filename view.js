@@ -21,7 +21,7 @@ class Viewport {
  setRepeat(value){this.count=value===true?3:(value||1);this.repeat=this.count>1;this.fitMode=false;this.paint();}
  update(resolution){if(this.resolution!==resolution){this.resolution=resolution;this.fit();}else this.paint();}
  paint(){
-  const ctx=this.ctx,w=this.width,h=this.height;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#101010';ctx.fillRect(0,0,w,h);
+  const ctx=this.ctx,w=this.width,h=this.height;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,w,h);
   const size=this.resolution*this.view.zoom,cx=w/2+this.view.x,cy=h/2+this.view.y,left=cx-size/2,top=cy-size/2;const count=(this.count-1)/2;ctx.imageSmoothingEnabled=this.view.zoom<2;
   // One continuous fill avoids fractional-pixel gaps and restarts of the checkerboard.
   const x0=left-count*size,y0=top-count*size,span=this.count*size;

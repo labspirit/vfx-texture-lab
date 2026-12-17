@@ -25,3 +25,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T04:33:32.633Z — Enable Tile Lock and periodic noise and pattern sampling without duplicate edge texels
 
 - 2026-12-17T04:54:46.172Z — Add three standalone Blender-style texture editor layout proposals
+
+- 2026-12-17T05:03:07.081Z — Apply Blender-style workspace with collapsible library and tabbed layer inspector

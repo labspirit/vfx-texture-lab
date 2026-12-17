@@ -37,8 +37,6 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   return b;
  }
  for(const [id,title] of M.categories)$('category').add(new Option(title,id));
- for(const group of G.groups)$('generator').add(new Option(group.title,group.primary));
- $('generator').onchange=e=>selectType(Number(e.target.value));
  $('material').onchange=e=>selectType(Number(e.target.value),true);
  const cards=new Map();
  for(const id of M.materialOrder){
@@ -133,7 +131,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   tab=next;
   for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(next===b.dataset.tab));
   filter();
-  $('library').scrollTop=0;
+  document.querySelector('.asset-scroll').scrollTop=0;
  }
  for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>showTab(b.dataset.tab);
  for(const b of document.querySelectorAll('[data-library-mode]'))b.onclick=()=>{
@@ -171,21 +169,10 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   if(lastGroup!==group){
    lastGroup=group;
    $('material').replaceChildren();
-   $('variant-list').replaceChildren();
-   for(const id of group.types){
-    const name=nameOf(id);
-    $('material').add(new Option(name,id));
-    const chip=button(name.replace(/^WaveRing/,'Wave '),()=>selectType(id,false,true));
-    chip.dataset.variant=id;
-    $('variant-list').append(chip);
-   }
-   $('variant-list').hidden=group.types.length===1;
+   for(const id of group.types)$('material').add(new Option(nameOf(id),id));
+   $('material').parentElement.hidden=group.types.length===1;
   }
-  $('generator').value=group.primary;
   $('material').value=layer().type;
-  $('type-info').firstElementChild.textContent=group.title;
-  $('type-info').querySelector('small').textContent=nameOf(layer().type);
-  for(const b of $('variant-list').children)b.setAttribute('aria-pressed',String(Number(b.dataset.variant)===layer().type));
   filter();
  }
  function thumbnails(){

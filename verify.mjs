@@ -71,6 +71,13 @@ assert.equal(EmberViewport.zoomAt(view,100,point).zoom,16);
 const camera={view:{zoom:1.25,x:55,y:-19},repeat:false,fitMode:true,paint(){}};const beforeCamera={...camera.view};EmberViewport.prototype.setRepeat.call(camera,true);assert.deepEqual(camera.view,beforeCamera);EmberViewport.prototype.setRepeat.call(camera,false);assert.deepEqual(camera.view,beforeCamera);
 for(const width of [721,900,1280,1920])for(const scale of [.8,1,1.4]){const d=EmberLayout.dimensions(width,{scale,left:440,right:460});assert(d.left>=140&&d.right>=170);assert(d.left+d.right+d.rail+12+219<=width);}
 for(const mutate of [s=>s.layers[0].opacity=NaN,s=>s.layers[0].type=999,s=>s.stops[0].color='<script>',s=>s.effects.bloom.value=99,s=>s.layers[0].blend='unknown']){const bad=M.clone(sample);mutate(bad);assert.throws(()=>M.validate(bad));}
+for(const width of [900,1100,1440,1920]){
+ const prefs={scale:1,left:292,right:326};
+ const normal=EmberLayout.dimensions(width,prefs);
+ const folded=EmberLayout.dimensions(width,{...prefs,collapsed:true});
+ assert(width-normal.left-normal.right-20>=300);
+ assert(folded.right<normal.left+normal.right);
+}
 const flat={width:3,height:3,data:new Uint8ClampedArray(36)};
 for(let i=0;i<36;i+=4)flat.data[i+3]=128;
 const normal=M.normalMap(flat);assert.deepEqual([...normal.data.slice(0,4)],[128,128,255,255]);
@@ -80,4 +87,7 @@ const gif=new EmberGifEncoder(32,32,true,true);
 for(let f=0;f<3;f++){const frame=new Uint8ClampedArray(32*32*4);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;frame[i]=f===0?255:x*8;frame[i+1]=f===1?255:y*8;frame[i+2]=f===2?255:0;frame[i+3]=(x<8&&y<8)?0:255;}gif.addFrame(frame,10);}
 fs.writeFileSync(path.join(qa,'encoder.gif'),new Uint8Array(await gif.finish().arrayBuffer()));
 const bundle=fs.readFileSync(path.join(root,'Ember.html'),'utf8');assert(!/<script[^>]+src=|<link[^>]+href=/.test(bundle),'Standalone bundle must have no external files');
+const ids=Array.from(bundle.split('<script>')[0].matchAll(/\bid="([^"]+)"/g),m=>m[1]);
+assert.equal(ids.length,new Set(ids).size,'duplicate workspace control');
+for(const id of ['library','browse-types','collapse-library','layers','stage','timeline','prop-title','anim-mods','pivot-controls','open-export'])assert(ids.includes(id),id);
 console.log('Passed: preset roundtrip, invalid inputs, normal map, channel pack, standalone bundle. Wrote GIF decoder fixture.');
