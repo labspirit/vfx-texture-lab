@@ -3,11 +3,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 const root=path.dirname(fileURLToPath(import.meta.url));
-await import('./catalog.js');await import('./model.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
+await import('./catalog.js');await import('./parameters.js');await import('./model.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
 const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
 assert.equal(M.materials.length,119);assert.equal(new Set(M.materialOrder).size,119);
 for(const [name]of M.materials.slice(12))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
+assert.equal(Object.values(EmberParameters).flat().length,407);
+for(const index of M.materialOrder.slice(0,117)){
+ const scene=M.newScene();
+ scene.layers[0]=M.procedural(index);
+ assert.deepEqual(M.validate(scene),scene);
+}
 const fresh=M.newScene();
 assert.deepEqual(M.validate(fresh),fresh);
 assert.equal(fresh.layers[0].type,2);

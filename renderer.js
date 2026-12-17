@@ -58,6 +58,28 @@ if(layers[2].z>.5)v=blend(v,sampleImage(image2,polar[2]),layers[2]);
 if(layers[1].z>.5)v=blend(v,sampleImage(image1,polar[1]),layers[1]);
 if(layers[0].z>.5)v=blend(v,sampleImage(image0,polar[0]),layers[0]);
 gl_FragColor=vec4(vec3(clamp(v,0.,1.)),1.);}`;
+// Keep the original shader for saved layers that predate material-specific controls.
+const kernels={...EmberShapes,...EmberPatterns,...EmberFields};
+function fieldProgram(names){
+ const helpers=source.slice(0,source.indexOf('float field('));
+ const functions=names.map(name=>{
+  if(!kernels[name])throw Error('Missing field: '+name);
+  const coords=EmberFields[name]?'vec2 q=.5*(p+1.);':'';
+  return 'float field'+name+'(vec2 p,float r,float a,float t){'+coords+kernels[name]+'}';
+ });
+ const dispatch=names.map((name,i)=>'if(kind=='+i+'.) value=field'+name+'(p,length(p),atan(p.y,p.x),seconds);');
+ return helpers+EmberFieldMath+functions.join('\n')+`
+ void main(){
+  vec2 local=uv-.5-placement.xy;
+  float c=cos(angle),s=sin(angle);
+  vec2 p=2.*(mat2(c,-s,s,c)*local/placement.zw+seconds*drift);
+  float value=0.;
+  ${dispatch.join('\n')}
+  value=clamp(value,0.,1.);
+  if(negative>.5)value=1.-value;
+  gl_FragColor=vec4(vec3(value),1.);
+ }`;
+}
 const blends={normal:0,add:1,multiply:2,screen:3,mask:4};
 class Renderer {
  constructor(){
@@ -66,21 +88,52 @@ class Renderer {
   const gl=this.gl;this.maxSize=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const compile=(type,code)=>{const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
   const make=fragment=>{const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const locations={};return{p,loc:k=>locations[k]??(locations[k]=gl.getUniformLocation(p,k))};};
+  this.programs=new Map();
+  this.getField=name=>{
+   if(!this.programs.has(name)){
+    const names=Object.keys(kernels);
+    const start=Math.floor(names.indexOf(name)/8)*8;
+    const batch=names.slice(start,start+8);
+    const program=make(fieldProgram(batch));
+    batch.forEach((key,index)=>this.programs.set(key,{program,index}));
+   }
+   return this.programs.get(name);
+  };
   this.source=make(source);this.composite=make(composite);this.post=make(post);this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);this.texture=this.makeTexture();this.zero=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.zero);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));this.layerTextures=[];this.layerSizes=[];this.fbo=gl.createFramebuffer();this.size=0;
  }
  makeTexture(){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v]of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t;}
  use(prog){const gl=this.gl;gl.useProgram(prog.p);const a=gl.getAttribLocation(prog.p,'a');gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);}
+ drawField(layer,seconds){
+  const gl=this.gl;
+  const {program,index}=this.getField(EmberModel.materials[layer.type][0]);
+  this.use(program);
+  const parameters=new Float32Array(16);
+  parameters.set(layer.values);
+  gl.uniform1fv(program.loc('P[0]'),parameters);
+  gl.uniform1f(program.loc('kind'),index);
+  gl.uniform1f(program.loc('seconds'),seconds);
+  gl.uniform1f(program.loc('angle'),layer.rotation*Math.PI/180);
+  gl.uniform1f(program.loc('negative'),Number(layer.invert));
+  gl.uniform4f(program.loc('placement'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
+  gl.uniform2f(program.loc('drift'),layer.scrollX,layer.scrollY);
+  gl.drawArrays(gl.TRIANGLES,0,6);
+ }
  render(target,state,options={}){
   const gl=this.gl,size=options.size||Math.min(state.resolution,512),time=options.time??state.time,channel=options.channel??'rgba';gl.activeTexture(gl.TEXTURE0);
   if(!Number.isInteger(size)||size<16||size>this.maxSize)throw Error('지원하지 않는 출력 크기입니다.');
   if(gl.isContextLost())throw Error('그래픽 연결이 중단되었습니다. 새로고침 후 프리셋을 다시 열어주세요.');
   if(size!==this.size){this.canvas.width=size;this.canvas.height=size;gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.texture,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('출력 버퍼를 만들지 못했습니다. 해상도를 낮춰주세요.');this.size=size;}
   gl.viewport(0,0,size,size);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);this.use(this.source);
-  const layers=options.material===undefined?state.layers:[{...state.layers[0],type:options.material,opacity:1,visible:true,blend:'add',radius:options.material===2 ? .5 : .62,softness:.2,power:1,seed:42,rotation:0,offsetX:0,offsetY:0,scaleX:1,scaleY:1,polar:false,invert:false}];
+  const layers=options.material===undefined?state.layers:[EmberModel.procedural(options.material)];
   const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
   p.push(...(l?[l.radius,disk?-l.power:l.noise,disk?l.softness:l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[l.scrollX,l.scrollY,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
   for(const [key,value]of [['layers',a],['params',p],['transforms',tr],['motion',m]])gl.uniform4fv(this.source.loc(key+'[0]'),new Float32Array(value));gl.uniform1fv(this.source.loc('seeds[0]'),new Float32Array(seeds));gl.uniform1f(this.source.loc('time'),time);gl.uniform1f(this.source.loc('loop'),state.loop?1:0);
-  for(let i=0;i<layers.length;i++){if(!layers[i].visible)continue;if(!this.layerTextures[i])this.layerTextures[i]=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.layerTextures[i]);if(this.layerSizes[i]!==size){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);this.layerSizes[i]=size;}gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.layerTextures[i],0);gl.uniform1f(this.source.loc('activeLayer'),i);gl.drawArrays(gl.TRIANGLES,0,6);}
+  for(let i=0;i<layers.length;i++){if(!layers[i].visible)continue;if(!this.layerTextures[i])this.layerTextures[i]=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.layerTextures[i]);if(this.layerSizes[i]!==size){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);this.layerSizes[i]=size;}gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.layerTextures[i],0);if(layers[i].values){
+    this.drawField(layers[i],time*state.duration);
+    continue;
+   }
+   this.use(this.source);
+   gl.uniform1f(this.source.loc('activeLayer'),i);gl.drawArrays(gl.TRIANGLES,0,6);}
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.texture,0);this.use(this.composite);gl.uniform4fv(this.composite.loc('layers[0]'),new Float32Array(a));gl.uniform1fv(this.composite.loc('polar[0]'),new Float32Array(Array.from({length:8},(_,i)=>layers[i]?.polar?1:0)));gl.uniform1f(this.composite.loc('resolution'),size);for(let i=0;i<8;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,layers[i]?.visible?this.layerTextures[i]:this.zero);gl.uniform1i(this.composite.loc('image'+i),i);}gl.drawArrays(gl.TRIANGLES,0,6);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);this.use(this.post);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.uniform1i(this.post.loc('src'),0);
   const stops=[];for(let i=0;i<8;i++){const s=state.stops[Math.min(i,state.stops.length-1)];stops.push(...[1,3,5].map(j=>parseInt(s.color.slice(j,j+2),16)/255),s.position);}gl.uniform4fv(this.post.loc('stops[0]'),new Float32Array(stops));gl.uniform1f(this.post.loc('stopCount'),state.stops.length);

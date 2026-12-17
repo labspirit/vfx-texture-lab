@@ -94,13 +94,31 @@
 }
 #tc-layout-proposals #studio #gradient-stops {display:block;position:relative;height:20px;margin:0 8px;touch-action:none}
 #tc-layout-proposals #studio #gradient-stops button {position:absolute;width:13px;height:19px;padding:0;transform:translateX(-50%);cursor:ew-resize}
+
+#studio .tc-control {position:relative}
+#studio .tc-control>label {padding-right:25px;gap:4px}
+#studio .tc-control>label span {min-width:0;overflow-wrap:anywhere}
+#tc-layout-proposals #studio .tc-control .reset-control {
+ position:absolute;right:0;top:0;width:22px;height:22px;
+ padding:0;border:1px solid #484848;color:#d5d6df;
+ font-size:15px;line-height:18px;background:#303033;
+}
+#tc-layout-proposals #studio .reset-control:hover {background:#335582;color:white}
+
+#studio .tc-field:has(.reset-field),#studio .seed-row {position:relative}
+#tc-layout-proposals #studio .reset-field {
+ position:absolute;top:-3px;right:0;padding:0 4px;
+ font-size:14px;line-height:18px;border:1px solid #484848;
+}
+#tc-layout-proposals #studio .seed-row {padding-right:26px}
+#tc-layout-proposals #studio .seed-row .reset-field {top:3px}
 </style></head><body>
 <div id="tc-layout-proposals"><div id="studio" class="tc-app tc-classic">
 <header class="tc-header"><strong class="tc-brand">TextureCreate</strong><span class="tc-badge">EMBER</span><div class="ui-controls"><label for="ui-scale">UI 크기</label><input id="ui-scale" type="range" min="80" max="140" step="5" value="100" aria-label="UI 크기"><output id="ui-scale-value" for="ui-scale">100%</output><button id="reset-ui">UI 초기화</button></div><div class="tc-header-actions"><button id="undo" title="실행 취소 (Ctrl+Z)" disabled>↶</button><button id="redo" title="다시 실행 (Ctrl+Shift+Z)" disabled>↷</button><button id="save-preset">프리셋 저장</button><button id="load-preset">불러오기</button></div></header>
 <div class="tc-body"><aside class="tc-rail" aria-label="레이어"><button id="add-layer" class="tc-add" aria-label="레이어 추가">＋</button><div id="layers" class="tc-layers"></div></aside>
 <aside class="tc-source" aria-label="선택 레이어 설정"><section class="tc-panel"><div class="tc-panel-title">레이어 설정 <span>▾</span></div><div class="tc-panel-inner"><label class="tc-field">레이어 이름<input id="layer-name" maxlength="32" type="text"></label><label class="tc-field">합성 모드<select id="blend"><option value="normal">일반 (Normal)</option><option value="add">더하기 (Add)</option><option value="multiply">곱하기 (Multiply)</option><option value="screen">스크린 (Screen)</option><option value="mask">마스크 (Mask)</option></select></label><div id="opacity-control"></div><div class="layer-actions"><button id="move-up" aria-label="레이어 위로">↑</button><button id="move-down" aria-label="레이어 아래로">↓</button><button id="duplicate">복제</button><button id="remove-layer">삭제</button></div></div></section>
 <section class="tc-panel"><div class="tc-panel-title">텍스처 · 기본 <span>▾</span></div><div class="tc-panel-inner"><label class="tc-field">타입 (Type)<select id="material"></select></label><label class="tc-check"><span>극좌표 변환</span><input id="polar" type="checkbox" title="현재 레이어 이미지 전체를 원형으로 감쌉니다"></label><label class="tc-check"><span>흑백 반전</span><input id="invert" type="checkbox"></label><details><summary>Transform</summary><div id="transform-controls"></div></details></div></section>
-<section class="tc-panel"><div class="tc-panel-title"><b id="param-title">소재 파라미터</b> <span>▾</span></div><div class="tc-panel-inner"><div id="source-controls"></div><div id="circle-controls"></div><div class="seed-row"><label for="seed">시드</label><input id="seed" type="number" min="0" max="99999" step="1"><button id="random-seed" aria-label="랜덤 시드">⤨</button></div><button id="reset-layer" class="full-button">소재 값 초기화</button></div></section></aside>
+<section class="tc-panel"><div class="tc-panel-title"><b id="param-title">소재 파라미터</b> <span>▾</span></div><div class="tc-panel-inner"><div id="procedural-controls"></div><div id="source-controls"></div><div id="circle-controls"></div><div class="seed-row"><label for="seed">시드</label><input id="seed" type="number" min="0" max="99999" step="1"><button id="random-seed" aria-label="랜덤 시드">⤨</button></div><button id="reset-layer" class="full-button">소재 값 초기화</button></div></section></aside>
 <div id="left-splitter" class="panel-resizer" role="separator" aria-label="소재 설정 패널 너비" aria-orientation="vertical" aria-valuenow="174" tabindex="0"></div><main class="tc-center"><div class="tc-toolbar"><button id="open-export" class="tc-export">Save Export ▾</button><select id="samples" aria-label="샘플 프리셋"><option value="">✦ 샘플</option><option value="energy">에너지 링</option><option value="fire">불꽃</option><option value="electric">번개</option><option value="slash">베기</option><option value="smoke">연기</option></select><button id="browse-types">소재 찾기</button><label><input id="black-bg" type="checkbox">검정</label><label><input id="checker-bg" type="checkbox" checked>체커</label></div>
 <div class="view-tools"><button id="repeat-view" aria-pressed="false">▦ 타일 반복 보기</button><label class="boundary-control"><input id="show-boundary" type="checkbox" checked>경계 표시</label><button id="fit-view">화면 맞춤</button><button id="actual-view">100%</button><span id="zoom-label">100%</span><span id="view-position">X 0 · Y 0</span></div><div id="stage" class="tc-stage-wrap"><canvas id="preview" class="tc-preview" width="512" height="512" role="img" aria-label="최종 텍스처 실시간 미리보기"></canvas><span id="resolution-label" class="tc-resolution-label">512 × 512 px</span></div>
 <div class="tc-channel-row" role="group" aria-label="출력 채널"><button data-channel="rgba" aria-pressed="true">RGBA</button><button data-channel="alpha" aria-pressed="false">알파</button><button data-channel="rgb" aria-pressed="false">RGB</button><button id="bypass" aria-pressed="false">후처리 끄기</button><span id="selected-label"></span></div>
@@ -239,6 +257,736 @@ const fields={
 };
 globalThis.EmberCatalog={groups,fields};
 })();
+</script><script>// Per material: [label, minimum, maximum, increment, initial value] in uniform order.
+globalThis.EmberParameters = {
+  Circle: [["Radius",0,2,0.01,0.5],["Softness",0,1,0.01,0.2],["Power Exponent",0.1,10,0.1,1]],
+  Vignette: [["Radius",0.1,2,0.05,0.8],["Softness",0,2,0.05,0.5],["Roundness",0,1,0.01,1]],
+  LensFlare: [["Radius",0,2,0.01,0.5],["Power Exponent",0.1,10,0.1,1],["Glow Range",0.5,20,0.5,3]],
+  Sun: [["Radius",0,2,0.01,0.5],["Glow Range",0.5,20,0.5,3]],
+  SolarGlow: [["Power Exponent",0.1,10,0.1,1],["Intensity",0,2,0.01,1]],
+  Ring: [["Radius",0,2,0.01,0.5],["Width",0,0.5,0.01,0.1],["Softness",0,1,0.01,0.1],["Power Exponent",0.1,10,0.1,1]],
+  WaveRingSine: [["Radius",0,2,0.01,0.5],["Width",0,0.5,0.01,0.08],["Frequency",1,30,1,6],["Amplitude",0,0.5,0.01,0.05],["Power Exponent",0.1,10,0.1,1]],
+  WaveRingNoisy: [["Radius",0,2,0.01,0.5],["Width",0,0.5,0.01,0.08],["Amplitude",0,0.5,0.01,0.05],["Power Exponent",0.1,10,0.1,1],["Noise Scale",0,10,0.1,3]],
+  WaveRingSquare: [["Radius",0,2,0.01,0.5],["Width",0,0.5,0.01,0.08],["Frequency",1,30,1,6],["Amplitude",0,0.5,0.01,0.05],["Power Exponent",0.1,10,0.1,1]],
+  WaveRingDouble: [["Radius",0,2,0.01,0.5],["Width",0,0.5,0.01,0.08],["Frequency",1,30,1,6],["Amplitude",0,0.5,0.01,0.05],["Power Exponent",0.1,10,0.1,1]],
+  GradationLinear: [["Angle",-360,360,1,0],["Scale (Repeat)",0.1,20,0.1,1],["Offset",-1,1,0.01,0],["Power Exponent",0.1,10,0.1,1]],
+  GradationReflect: [["Angle",-360,360,1,0],["Scale (Repeat)",0.1,20,0.1,1],["Offset",-1,1,0.01,0],["Power Exponent",0.1,10,0.1,1]],
+  GradationRepeat: [["Angle",-360,360,1,0],["Scale (Repeat)",0.1,20,0.1,1],["Offset",-1,1,0.01,0],["Power Exponent",0.1,10,0.1,1]],
+  Wood: [["Frequency",1,50,0.5,10],["Contrast",0.1,5,0.1,1],["Turbulence",0,5,0.1,1]],
+  Checker: [["Width X",1,100,1,8],["Width Y",1,100,1,8]],
+  GradientChecker: [["Width X",1,100,1,8],["Width Y",1,100,1,8]],
+  RoundChecker: [["Width X",1,100,1,8],["Width Y",1,100,1,8],["Roundness",0,1,0.01,0]],
+  DiamondChecker: [["Width X",1,100,1,8],["Width Y",1,100,1,8],["Roundness",0,1,0.01,0]],
+  Spark: [["Intensity",0,2,0.01,1],["Power Exponent",0.1,20,0.1,8],["Arms",2,64,1,6]],
+  Flare: [["Intensity",0,2,0.01,1],["Power Exponent",0.1,10,0.1,3]],
+  Cross: [["Intensity",0,2,0.01,1],["Power Exponent",0.1,10,0.1,1],["Width",0.01,2,0.01,0.2]],
+  Flower: [["Petals",1,30,1,5],["Radius",0,2,0.01,0.8],["Offset / Twist",0,2,0.01,0],["Intensity",0,2,0.01,1],["Power Exponent",0.1,10,0.1,1]],
+  PerlinNoise: [["Frequency",0.5,40,0.5,4],["Octaves",1,10,1,4],["Persistence",0.1,1,0.05,0.5],["Amplitude",0,2,0.01,1]],
+  FbmNoise: [["Frequency",0.5,40,0.5,3],["Octaves",1,10,1,6],["Lacunarity",1,4,0.1,2],["Gain",0.1,1,0.05,0.5]],
+  VoronoiNoise: [["Scale",0.5,50,0.5,6],["Jitter",0,1,0.01,1],["Power Exponent",0.1,5,0.1,1]],
+  VoronoiCell: [["Scale",0.5,50,0.5,6],["Jitter",0,1,0.01,1]],
+  SimplexNoise: [["Frequency",0.5,40,0.5,3],["Octaves",1,8,1,4]],
+  MarbleNoise: [["Scale",0.5,20,0.5,4],["Frequency",0.5,20,0.5,4],["Turbulence",0,5,0.1,2]],
+  Cell: [["Intensity",0,2,0.01,1],["Size",0.5,40,0.5,5],["Power Exponent",0.1,10,0.1,1]],
+  Lightning: [["Intensity",0,2,0.01,1],["Frequency",0.5,20,0.5,3],["Width",0.1,5,0.1,1]],
+  Smoke: [["Volume",1,10,0.5,3],["Beta",0.1,5,0.1,1.5],["Delta",0.01,0.5,0.01,0.1]],
+  Fire: [["Intensity",0,2,0.01,1],["Strength",0,10,0.1,1.5],["Power",0.1,5,0.1,0.7],["Range",0.5,5,0.1,2],["Width",0.1,5,0.1,0.6]],
+  Flame: [["Intensity",0,2,0.01,1],["Width",0.1,5,0.1,0.5],["Scale",0.1,10,0.1,2]],
+  Flash: [["Frequency",1,64,0.5,8],["Power Exponent",0.1,10,0.1,1]],
+  Cloud: [["Width",0.1,5,0.05,1],["Height",0.1,5,0.05,1],["Intensity",0,2,0.01,1],["Ambient",0,1,0.01,0],["Smoothness",0.1,1,0.01,0.6]],
+  Caustics: [["Scale",0.5,30,0.5,5],["Speed",0,10,0.1,1]],
+  WaterTurbulence: [["Scale",0.5,40,0.5,4],["Intensity",0,2,0.01,1]],
+  Electric: [["Frequency",0.5,20,0.5,3],["Scale",0.5,30,0.5,3],["Power Exponent",0.1,10,0.1,1]],
+  Energy: [["Power",0.1,10,0.1,1],["Density",1,50,1,8],["Thickness",0.1,10,0.1,1],["Scale",0.5,20,0.1,2]],
+  Squiggles: [["Size",0.5,20,0.5,3],["Scale",0.5,20,0.5,3],["Density",1,20,0.5,3]],
+  Speckle: [["Radius",0.1,1,0.05,0.3],["Scale",1,60,1,10],["Density",0.1,1,0.05,0.5]],
+  Grunge: [["Scale",0.5,30,0.5,3],["Width",0.1,5,0.1,1],["Alpha",0,2,0.1,1]],
+  HexGridRadial: [["Scale / Rings",0.5,50,0.5,6],["Line Width",0.01,2,0.01,0.5],["Smoothness",0,1,0.05,0.2]],
+  Spiral: [["Arms",1,20,1,2],["Tightness",0.1,20,0.1,3],["Radius",0.1,2,0.05,0.5],["Width",0.1,2,0.05,0.4]],
+  Ripple: [["Radius",0.1,2,0.05,1],["Frequency",1,100,1,20],["Amplitude",0,2,0.1,1],["Center X",0,1,0.01,0.5],["Center Y",0,1,0.01,0.5]],
+  Plasma: [["Frequency",1,50,0.5,5],["Color Shift",0,6.28,0.1,0]],
+  Concentric: [["Frequency",1,50,0.5,10],["Offset",0,1,0.01,0],["Softness",0,1,0.01,0.05]],
+  StarBurst: [["Points",2,32,1,5],["Radius",0.1,2,0.05,1],["Sharpness",0.5,30,0.5,5]],
+  MetaBalls: [["Count",1,16,1,3],["Threshold",0.1,10,0.1,1],["Ball Radius",0.05,1,0.01,0.2]],
+  Wrinkle: [["Scale",0.5,30,0.5,3],["Octaves",1,10,1,5],["Roughness",0.1,1,0.05,0.6]],
+  Fabric: [["Warp Frequency",0.5,50,0.5,5],["Weft Frequency",0.5,50,0.5,5],["Mix",0,1,0.05,0.5]],
+  Crack: [["Scale",0.5,40,0.5,5],["Threshold",0.1,0.9,0.05,0.3],["Depth",0,2,0.05,0.8]],
+  Lava: [["Scale",0.5,30,0.5,3],["Threshold",0.1,0.9,0.05,0.5],["Sharpness",0.1,10,0.1,1]],
+  Matrix: [["Speed",0.1,10,0.1,1.5],["Column Density",5,100,1,20],["Glow Intensity",0,5,0.1,1]],
+  Star: [["Points",3,20,1,5],["Inner Radius",0.01,2,0.01,0.3],["Outer Radius",0.01,2,0.01,0.8],["Inner Roundness",0,0.5,0.01,0.02],["Outer Roundness",0,0.5,0.01,0.05],["Angle",-360,360,1,0],["Glow Power",0,10,0.1,0],["Outline Width",0,0.2,0.005,0]],
+  Polygon: [["Sides",3,20,1,6],["Radius",0.01,2,0.01,0.6],["Softness",0,1,0.01,0.02],["Angle",-360,360,1,0],["Glow Power",0,10,0.1,0],["Outline Width",0,0.3,0.005,0]],
+  Rectangle: [["Width",0.01,2,0.01,0.8],["Height",0.01,2,0.01,0.8],["Softness",0,1,0.01,0.02],["Angle",-360,360,1,0],["Corner Radius",0,1,0.01,0],["Glow Power",0,10,0.1,0],["Outline Width",0,0.3,0.005,0]],
+  Halo: [["Ring Radius",0,2,0.01,0.6],["Ring Width",0.01,1,0.01,0.25],["Core Glow",0,2,0.01,0.5],["Sharpness",0.1,10,0.1,2]],
+  RayBurst: [["Ray Count",2,32,1,12],["Sharpness",0.1,20,0.1,4],["Falloff",0.1,5,0.1,1.5],["Spin (deg)",-180,180,1,0],["Power",0.1,5,0.1,1]],
+  GodRay: [["Beam Count",1,8,1,5],["Angle (deg)",-180,180,1,90],["Spread",0.01,1,0.01,0.2],["Falloff",0.1,5,0.1,1.5],["Noise",0,2,0.01,0.5]],
+  Bokeh: [["Count",1,20,1,8],["Radius",0.02,0.5,0.01,0.1],["Softness",0,1,0.01,0.3],["Seed",0,100,1,1],["Glow",0,2,0.01,0.4]],
+  Aurora: [["Bands",1,6,1,3],["Y Position",0.1,0.9,0.01,0.5],["Band Width",0.1,5,0.1,1],["Speed",0,3,0.1,0.5],["Turbulence",0,3,0.1,1]],
+  Shimmer: [["Count",1,30,1,15],["Size",0.1,5,0.1,1],["Speed",0.1,10,0.1,2],["Brightness",0.1,3,0.1,1],["Distribution",0.1,1,0.01,0.9]],
+  SquareGrid: [["Scale X / Cols",1,100,1,10],["Line Width / Border",0.01,0.5,0.01,0.05],["Softness",0,1,0.01,0.1]],
+  Dots: [["Scale X / Cols",1,100,1,10],["Softness",0,1,0.01,0.1],["Dot Radius",0.05,0.5,0.01,0.2]],
+  CrossGrid: [["Scale X / Cols",1,100,1,10],["Line Width / Border",0.01,0.5,0.01,0.05],["Softness",0,1,0.01,0.1]],
+  SquareGridDash: [["Scale X / Cols",1,100,1,10],["Line Width / Border",0.01,0.5,0.01,0.05],["Softness",0,1,0.01,0.1]],
+  RandomTiles: [["Scale X / Cols",1,100,1,10],["Line Width / Border",0.01,0.5,0.01,0.05],["Scale Y / Rows",1,100,1,10],["Variation / Noise",0,1,0.05,0.3]],
+  SquareGridPolka: [["Scale X / Cols",1,100,1,10],["Softness",0,1,0.01,0.1],["Dot Radius",0.05,0.5,0.01,0.2]],
+  DotMatrix: [["Scale X / Cols",1,100,1,10],["Dot Radius",0.05,0.5,0.01,0.2],["Scale Y / Rows",1,100,1,10],["Variation / Noise",0,1,0.05,0.3]],
+  Zigzag: [["Frequency / Scale",1,100,1,20],["Angle (Deg)",-180,180,1,0],["Line Width",0.01,0.99,0.01,0.5],["Softness",0,1,0.01,0.05],["Amplitude (Zigzag)",0,1,0.05,0.2]],
+  Crosshatch: [["Frequency / Scale",1,100,1,20],["Angle 1 (Deg)",-90,90,1,0],["Line Width",0.01,0.99,0.01,0.5],["Angle 2 (Cross)",-90,90,1,-45]],
+  TriGrid: [["Scale",1,50,1,10],["Line Width",0.01,0.5,0.01,0.1]],
+  RadialLines: [["Ray Count",2,100,1,36],["Width",0.01,0.5,0.01,0.1],["Softness",0.01,1,0.01,0.1],["Spin",-5,5,0.1,0]],
+  Swirl: [["Arms",1,20,1,3],["Twist",-20,20,0.5,5],["Center Focus",0.1,5,0.1,1]],
+  PixelNoise: [["Scale",1,256,1,32],["Speed",0,10,0.1,1]],
+  StripeNoise: [["Scale X",0.1,100,0.1,10],["Scale Y",0.1,100,0.1,1],["Angle",-90,90,1,0],["Contrast",0.5,5,0.1,1]],
+  FlowLines: [["Scale",1,20,0.5,5],["Density",1,50,1,10],["Speed",0,5,0.1,0.5]],
+  SymmetricNoise: [["Scale",0.5,20,0.5,3],["Axes",1,8,1,4],["Speed",0,5,0.1,1]],
+  BevelSquare: [["Size",0.1,2,0.01,0.7],["Bevel Depth",0,1,0.01,0.2],["Light Dir",0,360,1,135]],
+  PyramidPattern: [["Scale",1,50,1,5],["Depth",0,1,0.01,1]],
+  CellularEdge: [["Scale",1,50,1,10],["Jitter",0,1,0.05,1],["Thickness",0.01,0.5,0.01,0.05]],
+  Weave: [["Scale",1,50,1,8],["Band Width",0.1,0.9,0.05,0.6],["Shadow",0,1,0.05,0.5]],
+  SpiralV2: [["Arms",1,20,1,2],["Power",0.1,5,0.1,1],["Speed",-5,5,0.1,1]],
+  Scanline: [["Count",10,500,1,100],["Speed",-10,10,0.1,1],["Brightness",0,2,0.1,1]],
+  Kaleido: [["Sides",3,20,1,6],["Scale",0.5,5,0.1,1],["Speed",0,2,0.1,0.5]],
+  FractalCamo: [["Scale",0.5,20,0.5,3],["Levels",2,8,1,4],["Smoothness",0,0.5,0.01,0.1]],
+  SweepGradient: [["Turns",1,10,1,1],["Angle Offset",0,360,1,0]],
+  Bricks: [["Columns",1,50,1,5],["Rows",1,50,1,10],["Mortar Size",0,0.2,0.01,0.05],["Shift",0,1,0.05,0.5]],
+  PlasmaV2: [["Scale",0.5,20,0.5,5],["Speed",0,5,0.1,1],["Complexity",1,5,1,3]],
+  GrungeV2: [["Scale",1,50,1,15],["Scratches",0,1,0.05,0.5],["Spots",0,1,0.05,0.3]],
+  Pulse: [["Frequency",0.5,5,0.1,1],["Width",0.01,0.5,0.01,0.1],["Count",1,10,1,3]],
+  Burst: [["Rays",5,200,1,50],["Noise Freq",0,20,0.5,5],["Power",0.1,10,0.1,2]],
+  Twirl: [["Strength",-20,20,0.5,5],["Radius",0.1,2,0.05,0.5],["Base Scale",1,20,1,5]],
+  Halftone: [["Scale",5,200,1,50],["Angle",-45,45,1,15],["Contrast",0.5,5,0.1,2]],
+  Mosaic: [["Blocks X",2,100,1,16],["Blocks Y",2,100,1,16],["Noise Scale",0.5,10,0.1,2]],
+  VoronoiFluid: [["Scale",1,20,0.5,5],["Speed",0,5,0.1,1],["Smoothness",0.01,0.5,0.01,0.1]],
+  Grain: [["Strength",0,1,0.01,0.5],["Speed",0,30,1,10]],
+  DistortionWave: [["Frequency",1,30,0.5,10],["Amplitude",0,0.5,0.01,0.05],["Base Scale",1,20,1,5]],
+  PolarDots: [["Rings",1,30,1,5],["Dots/Ring",2,60,1,12],["Radius",0.1,1,0.05,0.4]],
+  Crystal: [["Scale",1,20,0.5,5],["Jaggedness",0,1,0.05,0.5],["Layers",1,5,1,3]],
+  AbsNoise: [["Scale",0.5,20,0.5,3],["Power",0.1,5,0.1,1],["Octaves",1,8,1,4]],
+  EnergyRing: [["Radius",0.1,1,0.01,0.4],["Thickness",0.01,0.5,0.01,0.05],["Noise Scale",0,20,0.5,5],["Power",0.1,5,0.1,1]],
+  SparkBurst: [["Count",5,100,1,30],["Speed",0.1,5,0.1,1],["Length",0.01,0.5,0.01,0.1],["Width",0.001,0.05,0.001,0.01]],
+  Wormhole: [["Scale",1,20,0.5,5],["Speed",0,5,0.1,1],["Void Size",0,0.8,0.01,0.1],["Contrast",0.5,5,0.1,2]],
+  StarFlare: [["Intensity",0,2,0.01,1],["Spike Width",0.001,0.1,0.001,0.01],["Spike Length",0.1,2,0.01,0.5],["Halo Size",0,1,0.01,0.2]],
+  ImpactLines: [["Density",10,200,1,50],["Length Variation",0,1,0.05,0.5],["Sharpness",0.1,5,0.1,1],["Center Clear",0,1,0.01,0.2]],
+  AuraRing: [["Radius",0.1,1,0.01,0.4],["Thickness",0.01,0.5,0.01,0.05],["Flame Scale",1,20,0.5,5],["Ray Intensity",0,5,0.1,1]],
+  Crescent: [["Radius",0.1,1,0.01,0.4],["Inner Radius",0.1,1,0.01,0.35],["Angle",0,360,1,45],["Softness",0,0.2,0.001,0.01],["Glow Power",0,10,0.1,0],["Ring Width",0,0.1,0.001,0]],
+  Glare: [["Rays",2,16,1,4],["Width",0.001,0.05,0.001,0.005],["Length",0.1,2,0.05,1],["Core Intensity",0.1,5,0.1,1.5]],
+  LaserBeam: [["Density",5,100,1,20],["Speed",0,10,0.1,2],["Height Var",0,2,0.05,1],["Glow",0,5,0.1,1]],
+  GlitchBlock: [["Scale X",1,50,1,10],["Scale Y",1,50,1,25],["Speed",0,5,0.1,1],["Density",0,1,0.01,0.2]],
+  AnalogGlitch: [["Line Count",10,100,1,50],["Speed",0,5,0.1,1.5],["Glitch Width",0,1,0.01,0.3],["Sharpness",0.1,5,0.1,2]],
+  CosmicPortal: [["Zoom",1,10,0.1,2],["Twist",0,5,0.1,2.5],["Evo Speed",0,3,0.1,1],["Detail",0.5,3,0.1,1.5]],
+  CyberBlock: [["Grid Size",5,100,1,30],["Flash Speed",0,5,0.1,2],["Block Density",0,1,0.01,0.4],["Blur",0,0.5,0.01,0.05]],
+  ToxicCloud: [["Scale",1,10,0.1,3],["Speed",0,3,0.1,1],["Octaves",1,8,1,4],["Softness",0.1,3,0.1,1]],
+  GeoRelief: [["Scale",1,20,0.1,5],["Elevation",0.5,3,0.1,1],["Detail",1,5,0.1,2.5],["Ridge Sharp",0.1,2,0.1,0.8]]
+};
+</script><script>// Scalar fields use normalized coordinates and seconds. Only the active family runs.
+globalThis.EmberFieldMath = `
+uniform float P[16], kind, seconds;
+uniform vec4 placement;
+uniform vec2 drift;
+uniform float angle, negative;
+float hash1(float x){
+ float n=fract(.1031*x);
+ n*=33.33+n;
+ return fract(2.*n*n);
+}
+float hash1v2(vec2 pt){
+ vec3 v=fract(.13*pt.xyx);
+ float bias=dot(v,3.333+v.yzx);
+ v+=bias;
+ return fract(v.z*(v.x+v.y));
+}
+float lattice(vec2 corner,vec2 delta,bool gradient){
+ float random=hash1v2(corner);
+ if(!gradient)return random;
+ float phase=random*6.2831853;
+ return dot(delta,vec2(cos(phase),sin(phase)));
+}
+float interpolateGrid(vec2 point,bool gradient){
+ vec2 origin=floor(point), pos=fract(point), w=smoothstep(0.,1.,pos);
+ vec2 X=vec2(1.,0.),Y=X.yx;
+ float lower=mix(lattice(origin,pos,gradient),lattice(origin+X,pos-X,gradient),w.x);
+ float upper=mix(lattice(origin+Y,pos-Y,gradient),lattice(origin+1.,pos-1.,gradient),w.x);
+ return mix(lower,upper,w.y);
+}
+float perlin(vec2 q){return .5+.5*interpolateGrid(q,true);}
+float valueNoise(vec2 q){return interpolateGrid(q,false);}
+float fractal(vec2 q,float count,float ratio,float gain){
+ float result=0.,weight=.5,frequency=1.;
+ for(int j=0;j<10;j++){
+  if(float(j)>=count)break;
+  result+=weight*perlin(frequency*q);
+  frequency*=ratio;
+  weight*=gain;
+ }
+ return result;
+}
+float octave(vec2 q,float count){return fractal(q,count,2.,.5);}
+float perm(float n){return mod(n*(34.*n+10.),289.);}
+float cornerWeight(vec2 cell,vec2 v){
+ float index=perm(perm(cell.y)+cell.x);
+ float x=2.*fract(index/41.)-1.;
+ vec2 g=vec2(x-floor(x+.5),abs(x)-.5);
+ float support=max(.5-dot(v,v),0.);
+ support*=support;
+ return support*support*(1.792842914-.853734721*dot(g,g))*dot(v,g);
+}
+float simplex(vec2 q){
+ const float skew=.366025403784439, unskew=.211324865405187;
+ vec2 cell=floor(q+skew*(q.x+q.y));
+ vec2 d=q-cell+unskew*(cell.x+cell.y);
+ vec2 side=d.x>d.y?vec2(1,0):vec2(0,1);
+ cell=mod(cell,289.);
+ float sum=cornerWeight(cell,d)+cornerWeight(cell+side,d-side+unskew);
+ return .5+65.*(sum+cornerWeight(cell+1.,d-.57735026919));
+}
+vec2 cellDistances(vec2 point,float jitter,bool square){
+ vec2 best=vec2(10.);
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+  vec2 offset=vec2(float(i),float(j)),id=floor(point)+offset;
+  vec2 random=fract(sin(mat2(127.1,269.5,311.7,183.3)*id)*43758.5453);
+  vec2 delta=abs(offset-fract(point)+jitter*random);
+  float dist=square?max(delta.x,delta.y):length(delta);
+  best=vec2(min(best.x,dist),min(best.y,max(best.x,dist)));
+ }
+ return best;
+}
+float terrain(vec2 q,float exponent){
+ float height=0.;
+ for(int j=0;j<5;j++){
+  float freq=exp2(float(j));
+  height+=pow(max(0.,1.-simplex(q*freq+vec2(3.7,1.3))),exponent)/freq;
+ }
+ return height/1.9375;
+}
+vec2 ray(float phase){return vec2(cos(phase),sin(phase));}
+`;
+
+globalThis.EmberFields = {
+ Grain: 'return mix(.5,hash1v2(q+.1*floor(10.*t*P[1])),P[0]);',
+ PerlinNoise: 'return P[3]*fractal(q*P[0]+.1*t,P[1],2.,P[2]);',
+ FbmNoise: 'return fractal(q*P[0]+.1*t,P[1],P[2],P[3]);',
+ DistortionWave: `
+  q.x+=P[1]*sin(P[0]*q.y+2.*t);
+  q.y+=P[1]*cos(P[0]*q.x+2.*t);
+  return octave(q*P[2],5.);`,
+ StripeNoise: `
+  vec2 axis=ray(radians(P[2]));
+  vec2 coord=mat2(axis,vec2(-axis.y,axis.x))*q*vec2(P[0],P[1]);
+  return .5+P[3]*(octave(coord+.1*t,4.)-.5);`,
+ ToxicCloud: `
+  q*=P[0];
+  float phase=t*P[1];
+  vec2 offset=vec2(octave(q+vec2(1.7,9.2),P[2]),octave(q+vec2(8.3,2.8),P[2]));
+  vec2 base=q+4.*offset;
+  vec2 warp=vec2(octave(base+vec2(0.,phase*.5),P[2]),octave(base+vec2(5.2,phase*.3),P[2]));
+  float density=octave(q+3.*warp+vec2(.2*phase,0.),P[2]);
+  return pow(smoothstep(.2,.9,density),1./P[3]);`,
+ GeoRelief: `
+  q*=P[0];
+  float h=terrain(q,P[2]);
+  float slope=terrain(q+vec2(.01,0.),P[2])-h;
+  return pow(h*P[1],P[3])+clamp(2.4*slope,-.3,.3);`,
+ Smoke: 'return 10.*P[2]*pow(octave(q*P[0]+.2*t,6.),P[1]);',
+ WaterTurbulence: `
+  q*=P[0];
+  vec2 flow=vec2(cos(.21*t),sin(.24*t));
+  return P[1]*(octave(q+.5*ray(.3*t).yx,5.)+.5*octave(2.1*q+.3*flow,4.));`,
+ Electric: 'return pow(1.-smoothstep(0.,.05,abs(octave(q*P[1]*P[0]+.5*t,4.)-.5)),P[2]);',
+ SimplexNoise: `
+  float sum=0.;
+  for(int j=0;j<8;j++){
+   if(float(j)>=P[1])break;
+   float freq=exp2(float(j));
+   sum+=simplex(q*(P[0]*freq)+.05*t)*(.5/freq);
+  }
+  return sum;`,
+ Lava: 'return pow(smoothstep(-.05,.05,octave(q*P[0]+.05*t,6.)-P[1]),P[2]);',
+ Wrinkle: `
+  float level=1.,weight=1.;
+  q*=P[0];
+  for(int j=0;j<10;j++){
+   if(float(j)>=P[1])break;
+   level-=weight*abs(2.*perlin(q)-1.);
+   q*=2.;
+   weight*=P[2];
+  }
+  return level;`,
+ Crystal: `
+  float intensity=0.;
+  for(int j=0;j<5;j++){
+   if(float(j)>=P[2])break;
+   float freq=exp2(float(j));
+   intensity+=cellDistances(q*P[0]*freq,P[1],true).x/freq;
+  }
+  return intensity;`,
+ AbsNoise: `
+  float sum=0.;
+  for(int j=0;j<8;j++){
+   if(float(j)>=P[2])break;
+   float freq=exp2(float(j));
+   sum+=abs(simplex((q*P[0]+.5*t)*freq))/freq;
+  }
+  return pow(sum,P[1]);`,
+ FractalCamo: `
+  float band=P[1]*octave(q*P[0],6.);
+  return (floor(band)+smoothstep(0.,max(.00001,P[2]),fract(band)))/P[1];`,
+ PlasmaV2: `
+  float sum=0.;
+  q*=P[0];
+  for(int j=0;j<5;j++){
+   if(float(j)>=P[2])break;
+   vec2 waves=sin(q+t*P[1]+float(j));
+   sum+=waves.x+waves.y;
+   q=q*vec2(.8,1.2)+sum;
+  }
+  return .5+.5*sin(sum*PI);`,
+ Squiggles: 'return 1.-smoothstep(.4,.5,abs(sin(2.*PI*P[2]*octave(q*P[1]*P[0]+.1*t,4.))));',
+ Grunge: `
+  q*=P[0];
+  return 1.-smoothstep(0.,.1*P[1],P[2]*abs(octave(q,8.)-octave(q*1.7+5.3,8.)));`,
+ GrungeV2: `
+  q*=P[0];
+  float lineMask=smoothstep(1.-max(P[1],.00001),1.,abs(simplex(q*vec2(10.,.5))));
+  return max(lineMask,smoothstep(1.-max(P[2],.00001),1.,octave(q*5.,6.)));`,
+ CellularEdge: `
+  vec2 d=cellDistances(q*P[0],P[1],false);
+  return 1.-smoothstep(0.,.05,d.y-d.x-P[2]);`,
+ Twirl: `
+  float phase=a+P[0]*max(0.,1.-r*.5/P[1]);
+  return octave((.5+.5*r*ray(phase))*P[2]+.5*t,4.);`,
+ CosmicPortal: `
+  vec2 vortex=.5*r*P[0]*ray(a+P[1]*exp(-2.*r));
+  float phase=P[2]*t;
+  float total=4.*octave(vortex*2.+vec2(.3,.7)+.3*phase,4.);
+  total+=2.*octave(vortex*3.5+vec2(1.1,2.3)-.2*phase,4.);
+  total+=octave(vortex*7.+vec2(3.7,.9)+.1*phase,4.);
+  return pow(total/7.,1./P[3])-.5*(1.-smoothstep(0.,.2,r));`,
+ Wormhole: `
+  vec2 tunnel=vec2(P[0]/(.5*r+.01),2.*a+1./(r+.1))-t*P[1]*vec2(2.,1.);
+  return pow(octave(tunnel,4.),P[3])*smoothstep(-.1,.1,.5*r-P[2]);`,
+ Plasma: `
+  vec2 wave=sin(q*P[0]+.5*t);
+  float phase=wave.x+wave.y+sin((q.x+q.y)*P[0]*.7+.65*t)+sin(.5*(r*P[0]+t));
+  return .5+.5*sin(PI*phase+P[1]);`,
+ MarbleNoise: 'return .5+.5*sin(PI*(q.x*P[1]+P[2]*octave(q*P[0]+.05*t,6.)));',
+ Fire: `
+  vec2 flow=vec2(.5*p.x*P[3]/P[4],q.y)*3.-vec2(0.,2.*t);
+  return pow(max(0.,(1.-q.y)*P[0]*P[1]*octave(flow,6.)),P[2]);`,
+ Cloud: `
+  vec2 cloud=p*1.5/vec2(P[0],P[1])+.05*t;
+  return P[3]+P[2]*smoothstep(1.-P[4],1.,octave(cloud,6.));`,
+ Caustics: `
+  q*=P[0];
+  float phase=P[1]*t;
+  float combined=simplex(q+phase*vec2(.7,.3))*simplex(q*1.3+phase*vec2(-.4,.6))*simplex(q*.8+phase*vec2(.2,-.5));
+  return combined*combined*combined;`,
+ Aurora: `
+  float light=0.,phase=t*P[3];
+  for(int j=0;j<6;j++){
+   float band=float(j);
+   if(band>=P[0])break;
+   float wave=simplex(vec2(3.*q.x+band*1.7+phase,2.*band));
+   float center=P[1]+.12*band-.06+.3*P[4]*wave;
+   float pulse=1.+sin(q.x*8.+2.3*band+.7*phase);
+   float veil=1.+simplex(vec2(q.x*4.,band+.3*t));
+   light=max(light,.25*pulse*veil*(1.-smoothstep(0.,.12*P[2],abs(q.y-center))));
+  }
+  return light;`,
+ Flame: `
+  vec2 stretched=p/vec2(P[1],1.);
+  return P[0]*max(0.,1.-length(stretched))*octave(stretched*(.5*P[2])-vec2(0.,1.5*t),4.);`
+};
+</script><script>// Scalar fields use the editor's centered coordinates. Radius in UV units is r/2.
+(() => {
+  const softDisk = (distance, width) => `
+    float feather=max(.000001,${width});
+    return pow(smoothstep(-feather,feather,P[0]-${distance}),P[2]);`;
+  const wave = (radius, exponent=4) => `
+    float edge=max(.000001,.5*P[1]);
+    return pow(smoothstep(-edge,edge,(${radius})-r),P[${exponent}]);`;
+  const sinusoid='P[0]+P[3]*sin(2.*t+a*max(1.,floor(.5+P[2])))';
+  const outline = (glow, stroke) => `
+    float mask=P[${stroke}]>0. ? 1.-smoothstep(0.,P[${stroke}],abs(d)) : smoothstep(0.,max(.000001,P[2]),-d);
+    if(P[${glow}]>0.) mask+=.6*exp(-5.*P[${glow}]*max(d,0.));
+    return mask;`;
+  const tiles = `
+    vec2 q=(p+1.)*.5*vec2(P[0],P[1]);
+    float parity=mod(dot(floor(q),vec2(1.)),2.);
+    vec2 cell=abs(fract(q)-.5);`;
+  const hashPair = key => `fract(43758.5453*sin(mat2(127.1,269.5,311.7,183.3)*${key}))`;
+  const cells = (scale,adjust,output) => `
+    vec2 samplePos=.5*(1.+p)*${scale};
+    float nearest=9.;
+    for(int k=0;k<9;k++){
+      vec2 id=floor(samplePos)+vec2(mod(float(k),3.),floor(float(k)/3.))-1.;
+      vec2 jitter=${hashPair('id')};
+      ${adjust}
+      vec2 delta=(id-floor(samplePos))+jitter-fract(samplePos);
+      nearest=min(nearest,dot(delta,delta));
+    }
+    return ${output};`;
+
+  globalThis.EmberShapes={
+    Circle:softDisk('r','.3*P[1]'),
+    Vignette:softDisk('length(vec2(p.x,p.y*(1.+.5*P[3])))','.5*P[1]'),
+    LensFlare:`
+      float core=1.-smoothstep(0.,max(.00001,P[0]),r);
+      return pow(max(exp(-r*P[2]),core),P[1]);`,
+    Sun:'return max(.8*exp(-P[1]*r),1.-smoothstep(0.,max(P[0],.00001),r));',
+    SolarGlow:'return P[1]*pow(max(1.-r,0.),P[0]);',
+    Ring:`
+      float d=r-P[0], feather=max(.000001,P[2]*.1);
+      float band=smoothstep(-feather,0.,d+P[1])*(1.-smoothstep(0.,max(P[1],.00001),d-feather));
+      return pow(band,P[3]);`,
+    Crescent:`
+      float theta=radians(P[2]),blur=max(.00001,P[3]);
+      float cut=.5*length(p-(P[0]-P[1])*vec2(cos(theta),sin(theta)))-P[1];
+      float depth=P[0]-.5*r;
+      float light=smoothstep(-blur,0.,cut);
+      if(P[4]>0.) light+=.8*exp(-10.*P[4]*abs(cut));
+      float trim=P[5]>0.?1.-smoothstep(0.,P[5],abs(depth-P[5])):0.;
+      return trim+light*smoothstep(0.,blur,depth);`,
+    Flash:'return pow(max(0.,.5*(1.-r)*(1.+sin(P[0]*r-5.*t))),P[1]);',
+    EnergyRing:`
+      float jitter=(.5+.5*simplex(P[2]*vec2(cos(a),sin(a))+2.*t));
+      float gap=abs(.5*r-P[0]-jitter*P[1]);
+      return pow(1.+10.*gap/max(.00001,P[1]),-P[3]);`,
+    AuraRing:`
+      float distortion=.1*simplex(.5*P[2]*vec2(cos(a),sin(a))+t);
+      vec2 fireUV=vec2(a,.5*r)*P[2]-vec2(0.,2.*t);
+      float flame=octave(fireUV,3.);
+      float rays=hash1(floor(a*30.)/30.)*P[3]*(1.-.5*r);
+      return rays*smoothstep(.5,1.,flame)+2.*flame/(1.+10.*abs((.5*r-P[0])/max(.00001,P[1])-distortion));`,
+    Halo:`
+      float band=max(0.,1.-abs(P[0]-r)/max(P[1],.001));
+      return pow(band,P[3])+P[2]*max(0.,1.-r/max(P[0],.001));`,
+    Ripple:`
+      float d=distance(.5*(p+1.),vec2(P[3],P[4]));
+      return .5*P[2]*(1.-smoothstep(0.,max(.00001,P[0]),d))*(1.+sin(P[1]*d-3.*t));`,
+    Concentric:`
+      float wave=.5*sin(PI*P[0]*(r+P[1]-.3*t)), edge=max(.000001,P[2]);
+      return (1.-.5*r)*smoothstep(-edge,edge,wave);`,
+    Pulse:'return 1.-smoothstep(0.,max(.00001,P[1]),abs(fract(P[2]*r-P[0]*t)-.5));',
+    MetaBalls:`
+      float fieldSum=0.;
+      for(int j=0;j<8;j++){
+        if(float(j)>=P[0])break;
+        float phase=.5*t+2.*PI*float(j)/min(8.,P[0]);
+        vec2 delta=.5*p-.3*vec2(cos(phase),sin(phase));
+        fieldSum+=1./max(dot(delta,delta),.0001);
+      }
+      return fieldSum*P[2]*P[2]/max(.0001,P[1])-1.;`,
+    WaveRingSine:wave(sinusoid),
+    WaveRingNoisy:wave('P[0]+P[2]*simplex(vec2(sin(a),cos(a))*P[4]+vec2(0.,.5*t))',3),
+    WaveRingSquare:wave('P[0]+P[3]*mix(-1.,1.,step(.5,fract(a*max(1.,floor(P[2]+.5))/(2.*PI)+.3*t)))'),
+    WaveRingDouble:wave(`max(${sinusoid},1.4*P[0]+P[3]*sin(1.5*t+a*max(1.,floor(.7*P[2]+.5))))`),
+    Star:`
+      float halfArc=PI/max(3.,floor(P[0]));
+      float angle=abs(mod(a+radians(P[5])+.5*PI+halfArc,2.*halfArc)-halfArc);
+      float tip=max(P[2],P[1]+.01);
+      float shift=(P[3]-P[4])*min(1.,.99*(tip-P[1])/max(.000001,P[3]+P[4]));
+      vec2 start=vec2(max(.01,tip+shift),0.);
+      vec2 edge=vec2(cos(halfArc),sin(halfArc))*max(.005,P[1]+shift)-start;
+      vec2 rel=r*vec2(cos(angle),sin(angle))-start;
+      float proj=clamp(dot(edge,rel)/max(.000001,dot(edge,edge)),0.,1.);
+      float d=shift+sign(dot(rel,vec2(edge.y,-edge.x)))*length(rel-proj*edge);
+      float fill=P[7]>0.?1.-smoothstep(0.,P[7],abs(d)):1.-smoothstep(-.005,.005,d);
+      return fill+(P[6]>0.?.7*exp(-8.*P[6]*max(0.,d)):0.);`,
+    Polygon:`
+      float sector=2.*PI/max(3.,floor(P[0]));
+      float d=r*cos(mod(a+radians(P[3])-.5*PI+.5*sector,sector)-.5*sector)-P[1];
+      ${outline(4,5)}`,
+    HexGridRadial:`
+      float x=.5*r*P[0]*cos(mod(a,PI/3.)-PI/6.);
+      float edge=max(.000001,.1*P[2]);
+      return smoothstep(-edge,edge,P[1]-abs(2.*fract(x)-1.));`,
+    Rectangle:`
+      float theta=a+radians(P[3]);
+      float rounding=.5*min(P[4],min(P[0],P[1]));
+      vec2 q=r*abs(vec2(cos(theta),sin(theta)))+rounding-.5*vec2(P[0],P[1]);
+      float d=length(max(vec2(0.),q))-rounding+min(0.,max(q.x,q.y));
+      ${outline(5,6)}`,
+    Checker:tiles+'return parity;',
+    GradientChecker:tiles+'return mix(2.*length(cell),1.-2.*length(cell),parity);',
+    RoundChecker:tiles+'return abs(parity-smoothstep(-.05,0.,2.*length(cell)-.5*(1.+P[2])));',
+    DiamondChecker:tiles+'return abs(parity-smoothstep(-.02,0.,cell.x+cell.y-.3-.2*P[2]));',
+    Spark:'return P[0]*(1.-r)*pow(abs(cos(P[2]*a)),P[1]);',
+    Flare:'return P[0]*(1.-r)*pow(max(0.,1.-2.*min(abs(p.x),abs(p.y))/(r+.002)),P[1]);',
+    Cross:`
+      float d=min(abs(p.x),abs(p.y));
+      return pow(clamp(P[0]*(1.-.5*r)*exp(-d/max(.002,.2*P[2])),0.,1.),P[1]);`,
+    Glare:`
+      float peaks=0.;
+      for(int k=0;k<8;k++){
+        if(float(k)>=P[0])break;
+        peaks+=1./(1.+50.*r*abs(sin(a+PI*float(k)/P[0]))/max(.000001,P[1]));
+      }
+      return peaks*max(0.,1.-.5*r/max(.0001,P[2]))+P[3]*clamp(1./(1.+r*(100.-50.*P[3])),0.,1.);`,
+    StarFlare:`
+      vec2 streak=max(vec2(0.),1.-abs(p)*.5/max(.00001,P[2]))/(1.+25.*abs(p.yx)/max(.00001,P[1]));
+      float light=min(1.,.08/(r*r+.004))+.3*(1.-smoothstep(0.,max(.00001,P[3]),.5*r));
+      return (light+2.*(streak.x+streak.y))*P[0]*(.9+.1*simplex(vec2(5.*t,0.)));`,
+    RayBurst:`
+      float direction=abs(sin(.5*P[0]*(a+radians(P[3]))));
+      return pow(direction,P[1]*P[4])*pow(max(0.,1.-P[2]*r),.5*P[4]);`,
+    Burst:`
+      float wobble=.5+.5*simplex(vec2(a*P[1],t));
+      return (1.-r+.2*wobble)*pow(abs(sin(.5*a*P[0]+wobble)),P[2]);`,
+    ImpactLines:`
+      float id=a*P[0];
+      float rand=hash1(hash1(floor(id)/P[0])+floor(15.*t));
+      float beam=1.-smoothstep(0.,max(.000001,.1*P[2]),abs(fract(id)-.5));
+      return beam*(.5+.5*rand)*smoothstep(-.05,.05,.5*r-P[3]-P[1]*rand);`,
+    RadialLines:`
+      float wave=abs(2.*fract(P[0]*(a+P[3]*t)/(2.*PI))-1.);
+      float edge=max(.000001,.1*P[2]);
+      return smoothstep(-edge,edge,P[1]-wave);`,
+    SpiralV2:'return .5+.5*sin(a*P[0]+10.*P[1]*log(max(.000001,.5*r))+t*P[2]);',
+    Swirl:'return .5*pow(max(r,.000001),P[2])*(1.+sin(P[0]*a+5.*r*P[1]-2.*t));',
+    GodRay:`
+      float spread=P[2]*(1.1+.1*simplex((p+1.)*(2.5*P[4]+1.)+.2*t));
+      float brightest=0.;
+      for(int j=0;j<8;j++){
+        if(float(j)>=P[0])break;
+        float angle=a-radians(P[1])-2.*PI*float(j)/P[0];
+        float weight=max(0.,1.-abs(.5*r*sin(angle))/max(.001,spread));
+        brightest=max(brightest,.5*(1.+r*cos(angle))*weight);
+      }
+      return brightest*pow(max(0.,1.-r),P[3]);`,
+    StarBurst:'return pow(abs(cos(.5*a*P[0])),P[2])*(1.-smoothstep(0.,max(.00001,P[1]),r));',
+    Flower:`
+      float envelope=1.-smoothstep(0.,max(.00001,P[1]),r);
+      return pow(min(1.,.5*P[3]*envelope*(1.+cos(P[0]*a+PI*P[2]))),P[4]);`,
+    Spiral:`
+      float phase=fract(P[0]*(a/(2.*PI)+.5*r*P[1]-.3*t));
+      return (1.-smoothstep(0.,max(.00001,P[3]),phase))*(1.-smoothstep(0.,max(.00001,P[2]),r));`,
+    Energy:`
+      float d=r*P[3];
+      float wave=.5+.5*sin(.5*d*P[1]+3.*a-2.*t);
+      return pow(wave,P[0]*P[2])*pow(1.-smoothstep(0.,1.,d),P[0]);`,
+    Crack:cells('P[0]','','1.-P[2]*smoothstep(-.05,0.,sqrt(nearest)-P[1])'),
+    Bokeh:`
+      float result=0.;
+      for(int j=0;j<20;j++){
+        if(float(j)>=P[0])break;
+        vec2 center=.8*(${hashPair('vec2(float(j),P[3]+1.)')}-.5);
+        float d=distance(.5*p,center);
+        float glow=P[4]*(1.-d/max(.00001,2.*P[1]));
+        float rim=.5*max(0.,1.-abs(d-.45*P[1])/(.001+.15*P[1]));
+        float disc=smoothstep(0.,max(.00001,P[2]*P[1]),.5*P[1]-d);
+        result=max(result,max(glow,rim+disc));
+      }
+      return result;`,
+    Shimmer:`
+      float result=0.;
+      for(int j=0;j<30;j++){
+        if(float(j)>=P[0])break;
+        vec2 center=P[4]*(${hashPair('vec2(float(j),42.)')}-.5);
+        vec2 q=abs(p*.5-center);
+        float glow=1.-smoothstep(0.,max(.00001,.04*P[1]),length(q));
+        float spike=exp(-min(q.x,q.y)/max(.001,.02*P[1])-max(q.x,q.y)/max(.001,.1*P[1]));
+        result=max(result,(glow+spike)*pow(.5+.5*sin(3.7*float(j)+P[2]*t),3.));
+      }
+      return P[3]*result;`,
+    VoronoiFluid:cells('P[0]','jitter=.5+.5*sin(6.2831*jitter+t*P[1]);','1.-smoothstep(0.,max(.000001,P[2]),nearest)'),
+    Speckle:cells('P[1]',`
+      if(hash1v2(id+999.)<=1.-P[2])continue;`,
+      '1.-smoothstep(0.,max(.00001,.3*P[0]),sqrt(nearest))')
+  };
+})();
+</script><script>// Material functions operate on layer-local coordinates. Each P slot mirrors
+// the corresponding control, including non-contiguous parameter layouts.
+(() => {
+  'use strict';
+  const cell = 'vec2 q = (p + 1.) * (.5 * P[0]);';
+  const grid = cell + 'vec2 d = abs(fract(q) - .5);';
+  const tile = 'vec2 q = (p + 1.) * .5 * vec2(P[0], P[2]);';
+  const spin = `
+    float angle = radians(P[1]);
+    vec2 q = mat2(cos(angle),sin(angle),-sin(angle),cos(angle)) * ((p+1.) * (.5*P[0]));
+  `;
+  function feather(distance, radius, softness) {
+    return `
+      float edge = max(.000001, ${softness});
+      return 1. - smoothstep((${radius}) - edge, (${radius}) + edge, ${distance});
+    `;
+  }
+  function gradient(value) {
+    return `
+      float axis = radians(P[0]);
+      float pos = dot(vec2(cos(axis),sin(axis)), p+1.) * (.5*P[1]) + P[2];
+      return pow(${value}, max(.001, P[3]));
+    `;
+  }
+  function voronoi(position, jitter, output) {
+    return `
+      vec2 point = ${position};
+      float nearest = 10.;
+      vec2 winner = vec2(0.);
+      for (int i = 0; i < 9; ++i) {
+        vec2 tileId = floor(point) + vec2(mod(float(i),3.),floor(float(i)/3.)) - 1.;
+        vec2 randomPair = fract(sin(mat2(127.1,269.5,311.7,183.3) * tileId) * 43758.5453);
+        vec2 delta = tileId - point + randomPair * ${jitter};
+        float squared = dot(delta,delta);
+        if (squared < nearest) {
+          winner = randomPair;
+          nearest = squared;
+        }
+      }
+      return ${output};
+    `;
+  }
+  globalThis.EmberPatterns = {
+    CrossGrid: grid + feather('min(d.x,d.y)', 'P[1]', '.05*P[2]'),
+    SquareGrid: grid + feather('max(d.x,d.y)', '.5-P[1]', '.1*P[2]'),
+    PyramidPattern: grid + 'return 1. - 2.*P[1]*max(d.x,d.y);',
+    RandomTiles: tile + `
+      vec2 margin = .5 - abs(fract(q)-.5);
+      float variation = hash1v2(floor(q)) * P[3] * .1;
+      return smoothstep(.5*P[1], P[1]+variation, min(margin.x,margin.y));
+    `,
+    SquareGridDash: grid + feather('fract(q.x*2.) < .5 ? d.x : min(d.x,d.y)', 'P[1]', '.05*P[2]'),
+    Dots: grid + feather('length(d)', 'P[2]', '.1*P[1]'),
+    SquareGridPolka: grid + feather('min(length(d),length(.5-d))', 'P[2]', '.1*P[1]'),
+    DotMatrix: tile + `
+      float visible = step(P[3], hash1v2(floor(q)+vec2(.2*t,0.)));
+      return visible * (1.-smoothstep(P[1]-.001,P[1]+.001,length(fract(q)-.5)));
+    `,
+    Zigzag: spin + `
+      vec2 phase = fract(q)-.5;
+      float wave = (2.*abs(phase.x)-.5)*P[4];
+      ${feather('2.*abs(phase.y-wave)', 'P[2]', '.1*P[3]')}
+    `,
+    Crosshatch: cell + `
+      vec2 angles = radians(vec2(P[1],P[3]));
+      vec2 distanceToLine = abs(2.*fract(q.x*cos(angles)+q.y*sin(angles))-1.);
+      return step(min(distanceToLine.x,distanceToLine.y), P[2]);
+    `,
+    TriGrid: cell + `
+      vec3 phase = vec3(q.y, .5*q.y + .8660254*q.x, .5*q.y - .8660254*q.x);
+      vec3 dist = abs(2.*fract(phase)-1.);
+      return 1.-smoothstep(P[1],P[1]+.05,min(dist.x,min(dist.y,dist.z)));
+    `,
+    Bricks: `
+      vec2 brick = .5*(p+1.)*vec2(P[0],P[1]);
+      brick.x += P[3]*mod(floor(brick.y),2.);
+      vec2 gap = .5-abs(fract(brick)-.5);
+      return smoothstep(0.,max(.000001,P[2]),min(gap.y,gap.x*P[1]/P[0]));
+    `,
+    Scanline: 'return .5*P[2]*(1.+sin(.5*(p.y+1.)*P[0]+P[1]*t));',
+    FlowLines: cell + `
+      float phase = .5*(1.+p.y)*P[1] + octave(q+t*P[2],4.);
+      float band = .5+.5*sin(2.*PI*phase);
+      return band*band;
+    `,
+    Fabric: `
+      vec2 yarn = sin(PI*(p.yx+1.)*vec2(P[0],P[1]));
+      return .5+.5*mix(yarn.x,yarn.y,P[2]);
+    `,
+    PolarDots: `
+      float spacing = 2.*PI/P[1];
+      float theta = (floor(a/spacing)+.5)*spacing;
+      float orbit = (2.*floor(.5*r*P[0])+1.)/P[0];
+      float gap = distance(p,orbit*vec2(cos(theta),sin(theta)));
+      return step(r,1.)*(1.-smoothstep(P[2]/P[0]-.02,P[2]/P[0],gap));
+    `,
+    Weave: grid + `
+      if (mod(dot(floor(q),vec2(1.)),2.)<.5) d=d.yx;
+      d *= 2.;
+      if (d.x<P[1]) return 1.-d.x*P[2];
+      return d.y<P[1] ? .5-d.y*P[2] : 0.;
+    `,
+    Halftone: spin + `
+      float value = .5*sin(q.x)*sin(q.y)-.25*(p.x+p.y);
+      return smoothstep(-.1*P[2],.1*P[2],value);
+    `,
+    SweepGradient: 'return fract(P[0]*(.5+a/(2.*PI)+P[1]/360.));',
+    GradationLinear: gradient('clamp(pos+.5,0.,1.)'),
+    GradationReflect: gradient('abs(2.*fract(pos)-1.)'),
+    GradationRepeat: gradient('fract(pos)'),
+    BevelSquare: `
+      vec2 border = abs(p)-P[0];
+      float sdf = max(border.x,border.y);
+      vec2 slope = sign(p)*max(vec2(0.),border+P[1]);
+      float theta = radians(P[2]);
+      float diffuse = dot(slope,vec2(cos(theta),sin(theta)))/max(length(slope),.000001);
+      float edge = smoothstep(-max(.00001,P[1]),0.,sdf);
+      return (1.-smoothstep(0.,.05,sdf))*(1.+.5*edge*(diffuse-1.));
+    `,
+    PixelNoise: cell + 'return hash1v2(floor(q)+floor(t*10.*P[1]));',
+    AnalogGlitch: `
+      float y = floor(.5*(p.y+1.)*P[0])/P[0];
+      float clock = 1.+P[1]*t;
+      float offset = P[2]*(hash1v2(vec2(1.3*y,.1*floor(5.*clock)))-.5);
+      float scan = .3+.5*hash1v2(vec2(5.*y,.05*clock));
+      vec2 point = vec2(1.5*(1.+p.x)+3.*offset,5.*y+.3*clock);
+      float signal = simplex(point);
+      return pow(clamp(mix(scan,.5+.5*signal,.7),0.,1.),1./max(.1,P[3]));
+    `,
+    CyberBlock: grid + `
+      float wave = .5+.5*sin(t*P[1]+2.*PI*hash1v2(floor(q)));
+      float envelope = smoothstep(0.,max(.01,P[3]),.5-max(d.x,d.y));
+      return envelope*smoothstep(1.-P[2],1.,wave);
+    `,
+    Mosaic: `
+      vec2 resolution = vec2(P[0],P[1]);
+      vec2 center = floor(.5*(1.+p)*resolution)/resolution;
+      return octave(center*P[2]+.1*t,4.);
+    `,
+    LaserBeam: `
+      float row = .5*(1.+p.y)*P[0];
+      float indexY = floor(row)/P[0];
+      float phase = hash1(indexY);
+      float thickness = max(.000001, (.1+.9*phase)*P[2]);
+      float travel = fract(.5*(1.+p.x)-t*P[1]*(2.*phase-1.));
+      float light = smoothstep(.4,.6,hash1v2(vec2(floor(5.*travel),indexY)));
+      float falloff = abs(fract(row)-.5);
+      return light*(thickness/(500.*falloff+thickness)+P[3]*(1.-smoothstep(0.,.5,falloff)));
+    `,
+    GlitchBlock: `
+      vec2 id = floor(.5*(1.+p)*vec2(P[0],P[1]));
+      float phase = floor(10.*P[2]*t);
+      float value = hash1v2(id+vec2(.01,.1)*phase);
+      return step(1.-P[3],value)+.5*smoothstep(1.-1.5*P[3],1.,value);
+    `,
+    VoronoiCell: voronoi('.5*(1.+p)*P[0]', 'P[1]', 'hash1v2(winner)'),
+    Matrix: `
+      float column = floor(.5*(1.+p.x)*P[1]);
+      float delta = fract(.3*t*P[0]+10.*hash1(column))-.5*(1.+p.y);
+      return .4*step(0.,delta)*(1.+5.*delta)+P[2]*(1.-smoothstep(0.,.04,abs(delta)));
+    `,
+    Wood: `
+      float grain = octave(1.5*(p+1.)+.05*t,5.);
+      return pow(fract(.5*r*P[0]+grain*P[2]),max(.001,P[1]));
+    `,
+    SparkBurst: `
+      float sector = a*P[0]/(2.*PI);
+      float phase = hash1(floor(sector));
+      float age = fract(.5*t*P[1]*(1.+phase)+10.*phase);
+      float transverse = abs(fract(sector)-.5)*PI*r/P[0];
+      float axial = abs(.5*r-1.5*age);
+      float shape = (1.-smoothstep(0.,P[3],transverse))*(1.-smoothstep(0.,P[2],axial));
+      return shape*(1.-age)*smoothstep(0.,.2,r);
+    `,
+    VoronoiNoise: voronoi('.5*(p+1.)*P[0]+.1*t','P[1]', 'pow(min(1.,nearest),.5*max(.001,P[2]))'),
+    Cell: voronoi('.5*(p+1.)*P[1]+.05*t','1.', 'pow(clamp((1.-sqrt(nearest))*P[0],0.,1.),max(.001,P[2]))'),
+    Lightning: `
+      float bend = octave(vec2(.5*(p.y+1.)*P[1],t),5.)-.5;
+      return P[0]*(1.-smoothstep(0.,max(.000001,.1*P[2]),abs(p.x-.8*bend)));
+    `,
+    Kaleido: `
+      float fold = abs(fract(a*P[0]/(2.*PI))-.5)*(2.*PI/P[0]);
+      vec2 point = vec2(cos(fold),sin(fold))*(.5*r*P[1])+t*P[2];
+      float signal = simplex(point);
+      return .5+.5*signal;
+    `,
+    SymmetricNoise: `
+      float wedge = PI/max(1.,P[1]);
+      float angle = abs(mod(a+.5*wedge,wedge)-.5*wedge);
+      vec2 point = .5*r*P[0]*vec2(cos(angle),sin(angle));
+      return octave(point+t*P[2],5.);
+    `
+  };
+})();
 </script><script>(() => {
 'use strict';
 const materials=[['Ring','링','shape'],['FbmNoise','노이즈','natural'],['Circle','글로우','shape'],['RayBurst','방사광','shape'],['Fire','불꽃','natural'],['Lightning','번개','natural'],['Stripe','줄무늬','shape'],['Spiral','나선','shape'],['Smoke','연기','natural'],['Slash','베기','shape'],['Star','별빛','shape'],['Ripple','파문','shape']];
@@ -251,9 +999,14 @@ const clone=v=>JSON.parse(JSON.stringify(v));
 function layer(type=0){return{name:materials[type][0],type,opacity:1,radius:.62,noise:4,distort:.3,rotation:0,offsetX:0,offsetY:0,scaleX:1,scaleY:1,scrollX:0,scrollY:.2,seed:42,polar:false,invert:false,visible:true,blend:'add'};}
 function stops(colors){return colors.map((color,i)=>({position:i/(colors.length-1),color}));}
 function defaults(){return{selected:0,layers:[layer(0),{...layer(1),opacity:.58,blend:'multiply'},{...layer(2),opacity:.3,radius:.7}],stops:stops(palettes.Water),gradient:true,effects:Object.fromEntries(effects.map(([key,,min,max,step,value])=>[key,{enabled:key==='bloom',value}])),resolution:512,time:.15,speed:1,duration:2,fps:16,loop:true,tiling:false,tileBlend:.2,directionalAngle:0};}
+function procedural(type){
+ const spec=EmberParameters[materials[type][0]];
+ if(!spec)return layer(type);
+ return {...layer(type),scrollY:0,blend:'normal',values:spec.map(row=>row[4])};
+}
 function newScene(){
  const scene=defaults();
- scene.layers=[{...layer(2),name:'Layer 1',blend:'normal',radius:.5,softness:.2,power:1}];
+ scene.layers=[{...procedural(2),name:'Layer 1'}];
  scene.gradient=false;
  scene.stops=stops(['#000000','#ffffff']);
  scene.effects.bloom.enabled=false;
@@ -267,6 +1020,11 @@ function validate(input){
  const num=(v,min,max,label,integer=false)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max||(integer&&!Number.isInteger(v)))throw Error('유효하지 않은 설정: '+label);return v;};
  const bool=(v,label)=>{if(typeof v!=='boolean')throw Error('유효하지 않은 설정: '+label);return v;};
  out.layers=input.layers.map((l,i)=>{if(!l||typeof l!=='object')throw Error('레이어 설정이 올바르지 않습니다.');const type=num(l.type,0,materials.length-1,'소재',true),v=layer(type);if(typeof l.name!=='string'||l.name.length>32)throw Error('레이어 이름이 너무 깁니다.');v.name=l.name;
+ if(l.values!==undefined){
+  const spec=EmberParameters[materials[type][0]];
+  if(!spec||!Array.isArray(l.values)||l.values.length!==spec.length)throw Error('소재 파라미터 개수가 잘못되었습니다.');
+  v.values=spec.map(([label,min,max],index)=>num(l.values[index],min,max,label));
+ }
  if(l.softness!==undefined){
   v.softness=num(l.softness,0,1,'부드러움');
   v.power=num(l.power,.1,10,'감쇠');
@@ -286,7 +1044,7 @@ function parse(data){
 }
 function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size)=>tileable?((n%(size-1)+(size-1))%(size-1)):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h)*w+coord(x,w))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
 function pack(image,normal,channels){const result=new Uint8ClampedArray(image.data.length),source={r:0,g:1,b:2,a:3};for(let i=0;i<result.length;i+=4)for(let c=0;c<4;c++){const key=channels[c];result[i+c]=key==='one'?255:key==='zero'?0:key==='nx'?normal.data[i]:key==='ny'?normal.data[i+1]:key==='nz'?normal.data[i+2]:image.data[i+source[key]];}return{data:result,width:image.width,height:image.height};}
-globalThis.EmberModel={materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,newScene,sample,validate,parse,normalMap,pack};
+globalThis.EmberModel={materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
 })();
 </script><script>/* Filters operate in premultiplied color; output is converted to straight alpha. */
 globalThis.EmberPostShader = `precision highp float;
@@ -367,6 +1125,28 @@ if(layers[2].z>.5)v=blend(v,sampleImage(image2,polar[2]),layers[2]);
 if(layers[1].z>.5)v=blend(v,sampleImage(image1,polar[1]),layers[1]);
 if(layers[0].z>.5)v=blend(v,sampleImage(image0,polar[0]),layers[0]);
 gl_FragColor=vec4(vec3(clamp(v,0.,1.)),1.);}`;
+// Keep the original shader for saved layers that predate material-specific controls.
+const kernels={...EmberShapes,...EmberPatterns,...EmberFields};
+function fieldProgram(names){
+ const helpers=source.slice(0,source.indexOf('float field('));
+ const functions=names.map(name=>{
+  if(!kernels[name])throw Error('Missing field: '+name);
+  const coords=EmberFields[name]?'vec2 q=.5*(p+1.);':'';
+  return 'float field'+name+'(vec2 p,float r,float a,float t){'+coords+kernels[name]+'}';
+ });
+ const dispatch=names.map((name,i)=>'if(kind=='+i+'.) value=field'+name+'(p,length(p),atan(p.y,p.x),seconds);');
+ return helpers+EmberFieldMath+functions.join('\n')+`
+ void main(){
+  vec2 local=uv-.5-placement.xy;
+  float c=cos(angle),s=sin(angle);
+  vec2 p=2.*(mat2(c,-s,s,c)*local/placement.zw+seconds*drift);
+  float value=0.;
+  ${dispatch.join('\n')}
+  value=clamp(value,0.,1.);
+  if(negative>.5)value=1.-value;
+  gl_FragColor=vec4(vec3(value),1.);
+ }`;
+}
 const blends={normal:0,add:1,multiply:2,screen:3,mask:4};
 class Renderer {
  constructor(){
@@ -375,21 +1155,52 @@ class Renderer {
   const gl=this.gl;this.maxSize=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const compile=(type,code)=>{const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
   const make=fragment=>{const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const locations={};return{p,loc:k=>locations[k]??(locations[k]=gl.getUniformLocation(p,k))};};
+  this.programs=new Map();
+  this.getField=name=>{
+   if(!this.programs.has(name)){
+    const names=Object.keys(kernels);
+    const start=Math.floor(names.indexOf(name)/8)*8;
+    const batch=names.slice(start,start+8);
+    const program=make(fieldProgram(batch));
+    batch.forEach((key,index)=>this.programs.set(key,{program,index}));
+   }
+   return this.programs.get(name);
+  };
   this.source=make(source);this.composite=make(composite);this.post=make(post);this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);this.texture=this.makeTexture();this.zero=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.zero);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));this.layerTextures=[];this.layerSizes=[];this.fbo=gl.createFramebuffer();this.size=0;
  }
  makeTexture(){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v]of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t;}
  use(prog){const gl=this.gl;gl.useProgram(prog.p);const a=gl.getAttribLocation(prog.p,'a');gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);}
+ drawField(layer,seconds){
+  const gl=this.gl;
+  const {program,index}=this.getField(EmberModel.materials[layer.type][0]);
+  this.use(program);
+  const parameters=new Float32Array(16);
+  parameters.set(layer.values);
+  gl.uniform1fv(program.loc('P[0]'),parameters);
+  gl.uniform1f(program.loc('kind'),index);
+  gl.uniform1f(program.loc('seconds'),seconds);
+  gl.uniform1f(program.loc('angle'),layer.rotation*Math.PI/180);
+  gl.uniform1f(program.loc('negative'),Number(layer.invert));
+  gl.uniform4f(program.loc('placement'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
+  gl.uniform2f(program.loc('drift'),layer.scrollX,layer.scrollY);
+  gl.drawArrays(gl.TRIANGLES,0,6);
+ }
  render(target,state,options={}){
   const gl=this.gl,size=options.size||Math.min(state.resolution,512),time=options.time??state.time,channel=options.channel??'rgba';gl.activeTexture(gl.TEXTURE0);
   if(!Number.isInteger(size)||size<16||size>this.maxSize)throw Error('지원하지 않는 출력 크기입니다.');
   if(gl.isContextLost())throw Error('그래픽 연결이 중단되었습니다. 새로고침 후 프리셋을 다시 열어주세요.');
   if(size!==this.size){this.canvas.width=size;this.canvas.height=size;gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.texture,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('출력 버퍼를 만들지 못했습니다. 해상도를 낮춰주세요.');this.size=size;}
   gl.viewport(0,0,size,size);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);this.use(this.source);
-  const layers=options.material===undefined?state.layers:[{...state.layers[0],type:options.material,opacity:1,visible:true,blend:'add',radius:options.material===2 ? .5 : .62,softness:.2,power:1,seed:42,rotation:0,offsetX:0,offsetY:0,scaleX:1,scaleY:1,polar:false,invert:false}];
+  const layers=options.material===undefined?state.layers:[EmberModel.procedural(options.material)];
   const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
   p.push(...(l?[l.radius,disk?-l.power:l.noise,disk?l.softness:l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[l.scrollX,l.scrollY,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
   for(const [key,value]of [['layers',a],['params',p],['transforms',tr],['motion',m]])gl.uniform4fv(this.source.loc(key+'[0]'),new Float32Array(value));gl.uniform1fv(this.source.loc('seeds[0]'),new Float32Array(seeds));gl.uniform1f(this.source.loc('time'),time);gl.uniform1f(this.source.loc('loop'),state.loop?1:0);
-  for(let i=0;i<layers.length;i++){if(!layers[i].visible)continue;if(!this.layerTextures[i])this.layerTextures[i]=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.layerTextures[i]);if(this.layerSizes[i]!==size){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);this.layerSizes[i]=size;}gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.layerTextures[i],0);gl.uniform1f(this.source.loc('activeLayer'),i);gl.drawArrays(gl.TRIANGLES,0,6);}
+  for(let i=0;i<layers.length;i++){if(!layers[i].visible)continue;if(!this.layerTextures[i])this.layerTextures[i]=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.layerTextures[i]);if(this.layerSizes[i]!==size){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);this.layerSizes[i]=size;}gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.layerTextures[i],0);if(layers[i].values){
+    this.drawField(layers[i],time*state.duration);
+    continue;
+   }
+   this.use(this.source);
+   gl.uniform1f(this.source.loc('activeLayer'),i);gl.drawArrays(gl.TRIANGLES,0,6);}
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.texture,0);this.use(this.composite);gl.uniform4fv(this.composite.loc('layers[0]'),new Float32Array(a));gl.uniform1fv(this.composite.loc('polar[0]'),new Float32Array(Array.from({length:8},(_,i)=>layers[i]?.polar?1:0)));gl.uniform1f(this.composite.loc('resolution'),size);for(let i=0;i<8;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,layers[i]?.visible?this.layerTextures[i]:this.zero);gl.uniform1i(this.composite.loc('image'+i),i);}gl.drawArrays(gl.TRIANGLES,0,6);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);this.use(this.post);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.uniform1i(this.post.loc('src'),0);
   const stops=[];for(let i=0;i<8;i++){const s=state.stops[Math.min(i,state.stops.length-1)];stops.push(...[1,3,5].map(j=>parseInt(s.color.slice(j,j+2),16)/255),s.position);}gl.uniform4fv(this.post.loc('stops[0]'),new Float32Array(stops));gl.uniform1f(this.post.loc('stopCount'),state.stops.length);
@@ -482,6 +1293,176 @@ class Viewport {
 }
 Viewport.zoomAt=zoomAt;globalThis.EmberViewport=Viewport;
 })();
+</script><script>/* Viewport controls stay outside the render targets used for export. */
+'use strict';
+globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, refresh}) {
+  const {stage} = viewer;
+  const tools = document.createElement('div');
+  tools.id = 'transform-tools';
+  tools.setAttribute('role', 'group');
+  tools.setAttribute('aria-label', '레이어 변환');
+  tools.innerHTML = `
+    <button data-mode="w" aria-keyshortcuts="W" title="이동 (W)">W 이동</button>
+    <button data-mode="e" aria-keyshortcuts="E" title="회전 (E) · Shift로 15° 단위">E 회전</button>
+    <button data-mode="r" aria-keyshortcuts="R" title="축별 크기 또는 중앙에서 비율 유지 (R)">R 스케일</button>
+    <button title="이동·회전·스케일 초기화" aria-label="변환 초기화">↺</button>`;
+  const style = document.createElement('style');
+  style.textContent = `
+    #transform-tools {position:absolute;left:8px;top:8px;display:flex;gap:2px;
+      padding:3px;border:1px solid #ffffff25;border-radius:6px;background:#151518e8;z-index:2}
+    #tc-layout-proposals #studio #transform-tools button {padding:4px 7px;font-size:11px;
+      color:#ddd;background:transparent;border:0;border-radius:3px}
+    #tc-layout-proposals #studio #transform-tools button:hover {background:#3c3d43}
+    #tc-layout-proposals #studio #transform-tools button[aria-pressed=true] {background:#2966d9;color:white}
+    #transform-widget {position:absolute;width:176px;height:176px;pointer-events:none;
+      overflow:visible;filter:drop-shadow(0 1px 2px #000b);user-select:none;touch-action:none}
+    #transform-widget [data-axis] {pointer-events:all;cursor:move;touch-action:none}
+    #transform-widget [data-axis]:hover {color:#ffdf54}
+    #transform-widget [data-axis=x] {cursor:ew-resize}
+    #transform-widget [data-axis=y] {cursor:ns-resize}
+    #transform-widget [data-axis=angle] {pointer-events:stroke;cursor:crosshair}
+    #transform-widget text {font:600 11px monospace;paint-order:stroke;stroke:#131313;stroke-width:3}
+  `;
+  const widget = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  widget.id = 'transform-widget';
+  widget.setAttribute('viewBox', '-88 -88 176 176');
+  widget.setAttribute('aria-hidden', 'true');
+  stage.append(style, widget, tools);
+  const buttons = tools.querySelectorAll('[data-mode]');
+  let mode = '';
+  let drag = null;
+
+  function update() {
+    if (!mode) return;
+    const current = layer();
+    const side = viewer.resolution * viewer.view.zoom;
+    widget.style.left = viewer.width / 2 + viewer.view.x + current.offsetX * side - 88 + 'px';
+    widget.style.top = viewer.height / 2 + viewer.view.y - current.offsetY * side - 88 + 'px';
+    const spoke = widget.querySelector('#angle-spoke');
+    if (spoke) spoke.setAttribute('transform', 'rotate(' + -current.rotation + ')');
+    const label = widget.querySelector('#transform-value');
+    if (mode === 'e') label.textContent = current.rotation.toFixed(1) + '°';
+    else if (mode === 'r') label.textContent = current.scaleX.toFixed(2) + ' × ' + current.scaleY.toFixed(2);
+    else label.textContent = current.offsetX.toFixed(3) + ', ' + current.offsetY.toFixed(3);
+  }
+  const previousChange = viewer.onChange;
+  viewer.onChange = view => {
+    previousChange?.(view);
+    update();
+  };
+
+  function axis(name, color, rotation) {
+    const tip = mode === 'w' ? '<path d="M54 -7 L71 0 L54 7Z"/>' :
+      '<rect x="55" y="-6" width="12" height="12" rx="1"/>';
+    return `<g data-axis="${name}" color="${color}" transform="rotate(${rotation})" fill="currentColor">
+      <path d="M9 0 H61" stroke="currentColor" stroke-width="3"/>
+      ${tip}<rect x="10" y="-11" width="64" height="22" fill="transparent"/>
+    </g>`;
+  }
+  function choose(key) {
+    if (drag) return;
+    mode = key;
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    widget.style.display = mode ? 'block' : 'none';
+    if (!mode) return;
+    const handles = mode === 'e' ? `
+      <circle r="59" fill="none" stroke="#ffcb47" stroke-width="3"/>
+      <path id="angle-spoke" d="M0 0 H59" stroke="#ffcb47" stroke-width="2"/>
+      <circle data-axis="angle" r="59" fill="none" stroke="transparent" stroke-width="21"/>
+      <circle r="4" fill="#ffcb47"/>` : `
+      ${axis('x', '#ff5454', 0)}${axis('y', '#54db82', -90)}
+      <text x="75" y="4" fill="#ff6969">X</text><text x="-3" y="-74" fill="#63ed93">Y</text>
+      <rect data-axis="both" x="-10" y="-10" width="20" height="20" rx="${mode === 'w' ? 10 : 2}"
+        fill="#ffc83f" stroke="#332708" stroke-width="1.5"/>`;
+    widget.innerHTML = handles + '<text id="transform-value" text-anchor="middle" y="84" fill="white"></text>';
+    update();
+  }
+  for (const button of buttons) {
+    button.onclick = () => choose(mode === button.dataset.mode ? '' : button.dataset.mode);
+  }
+  const initial = {offsetX:0, offsetY:0, rotation:0, scaleX:1, scaleY:1};
+  tools.lastElementChild.onclick = () => {
+    if (drag) return;
+    begin();
+    Object.assign(layer(), initial);
+    refresh();
+    finish();
+  };
+  document.addEventListener('keydown', event => {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
+        document.querySelector('dialog[open]') || event.target.isContentEditable ||
+        event.target.matches('textarea, select, input:not([type=range]):not([type=checkbox])')) return;
+    if (event.key === 'Escape') {
+      if (drag) endDrag(true);
+      else choose('');
+      return;
+    }
+    const key = event.key.toLowerCase();
+    if (['w', 'e', 'r'].includes(key)) {
+      event.preventDefault();
+      choose(key);
+    }
+  });
+  widget.addEventListener('pointerdown', event => {
+    const handle = event.target.closest('[data-axis]');
+    if (drag || event.button !== 0 || !handle) return;
+    event.preventDefault();
+    const box = widget.getBoundingClientRect();
+    const target = layer();
+    begin();
+    drag = {
+      id:event.pointerId, axis:handle.dataset.axis, target,
+      start:Object.fromEntries(Object.keys(initial).map(key => [key, target[key]])),
+      x:event.clientX, y:event.clientY, cx:box.left + box.width/2, cy:box.top + box.height/2,
+      side:viewer.resolution * viewer.view.zoom
+    };
+    widget.setPointerCapture(drag.id);
+  });
+  function clamp(key, value) {
+    const [min, max] = EmberModel.bounds[key];
+    return Math.max(min, Math.min(max, value));
+  }
+  widget.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const {axis, start, target, side, cx, cy} = drag;
+    const dx = event.clientX - drag.x;
+    const dy = drag.y - event.clientY;
+    if (mode === 'w') {
+      if (axis !== 'y') target.offsetX = clamp('offsetX', start.offsetX + dx / side);
+      if (axis !== 'x') target.offsetY = clamp('offsetY', start.offsetY + dy / side);
+    } else if (mode === 'e') {
+      const delta = Math.atan2(cy-event.clientY, event.clientX-cx) - Math.atan2(cy-drag.y, drag.x-cx);
+      const angle = start.rotation + delta * 180 / Math.PI;
+      const snapped = event.shiftKey ? Math.round(angle / 15) * 15 : angle;
+      target.rotation = (snapped + 540) % 360 - 180;
+    } else if (axis === 'both') {
+      const [min, max] = EmberModel.bounds.scaleX;
+      const factor = Math.max(min / Math.min(start.scaleX, start.scaleY),
+        Math.min(max / Math.max(start.scaleX, start.scaleY), 2 ** ((dx + dy) / 100)));
+      target.scaleX = clamp('scaleX', start.scaleX * factor);
+      target.scaleY = clamp('scaleY', start.scaleY * factor);
+    } else if (axis === 'x') target.scaleX = clamp('scaleX', start.scaleX * (1 + dx/61));
+    else target.scaleY = clamp('scaleY', start.scaleY * (1 + dy/61));
+    update();
+    refresh();
+  });
+  function endDrag(cancel) {
+    if (!drag) return;
+    const {id, target, start} = drag;
+    drag = null;
+    if (widget.hasPointerCapture(id)) widget.releasePointerCapture(id);
+    if (cancel) Object.assign(target, start);
+    refresh();
+    finish();
+  }
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    widget.addEventListener(type, event => {
+      if (event.pointerId === drag?.id) endDrag(type === 'pointercancel');
+    });
+  }
+  choose('');
+  return update;
+};
 </script><script>(() => {
 'use strict';
 const M=globalThis.EmberModel,$=id=>document.getElementById(id),clone=M.clone;
@@ -496,16 +1477,46 @@ function duration(){return state.duration/state.speed;}
 function history(before){if(JSON.stringify(before)!==JSON.stringify(state)){undo.push(before);if(undo.length>40)undo.shift();redo.length=0;}pending=null;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;persist();}
 function change(fn){const before=clone(state);fn();history(before);sync();draw();}
 function requestDraw(){if(!drawJob)drawJob=requestAnimationFrame(()=>{drawJob=0;draw();});}
+const controlDefaults=M.defaults();
+function resetValue(key,scope){
+ if(scope==='state')return controlDefaults[key];
+ if(scope==='layer'){
+  const defaults={...M.layer(layer().type),softness:.2,power:1};
+  if(layer().values)defaults.scrollY=0;
+  if(layer().softness!==undefined)defaults.radius=.5;
+  return defaults[key];
+ }
+ return controlDefaults.effects[scope].value;
+}
 function range(container,key,label,min,max,step,scope='layer'){
+ const slot=scope==='parameter'?Number(key.slice(5)):null;
+ function assign(value){
+  if(scope==='parameter')layer().values[slot]=value;
+  else if(scope==='layer')layer()[key]=value;
+  else if(scope==='state')state[key]=value;
+  else state.effects[scope].value=value;
+ }
+
  const wrap=document.createElement('div');wrap.className='tc-control';const id='control-'+key;wrap.innerHTML=`<label for="${id}"><span>${label}</span><input type="number" data-number="${key}" min="${min}" max="${max}" step="${step}" aria-label="${label} 値"></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" aria-label="${label}">`;$(container).append(wrap);
  const slider=wrap.querySelector('input[type=range]'),number=wrap.querySelector('input[type=number]');number.setAttribute('aria-label',label+' 값');ranges.set(key,{slider,number,scope});
+ const reset=document.createElement('button');
+ reset.type='button';
+ reset.className='reset-control';
+ reset.textContent='↺';
+ reset.title=label+' 초기화';
+ reset.setAttribute('aria-label',reset.title);
+ reset.onclick=()=>change(()=>{
+  const value=scope==='parameter'?EmberParameters[M.materials[layer().type][0]][slot][4]:resetValue(key,scope);
+  assign(value);
+ });
+ wrap.append(reset);
  const begin=()=>{if(!pending)pending=clone(state);};
- const input=el=>{if(!Number.isFinite(el.valueAsNumber))return;begin();const value=Math.max(min,Math.min(max,el.valueAsNumber));if(scope==='layer')layer()[key]=value;else if(scope==='state')state[key]=value;else state.effects[scope].value=value;const other=el===slider?number:slider;other.value=value;requestDraw();};
+ const input=el=>{if(!Number.isFinite(el.valueAsNumber))return;begin();const value=Math.max(min,Math.min(max,el.valueAsNumber));assign(value);const other=el===slider?number:slider;other.value=value;requestDraw();};
  for(const el of [slider,number]){el.addEventListener('pointerdown',begin);el.addEventListener('focus',begin);el.addEventListener('input',()=>input(el));el.addEventListener('change',()=>{if(pending){history(pending);syncLayers();}syncRange(key);});el.addEventListener('blur',()=>{if(pending)history(pending);syncRange(key);});}
 }
 function syncRange(key){
  if((key==='softness'||key==='power')&&layer().softness===undefined)return;
- const r=ranges.get(key),value=r.scope==='layer'?layer()[key]:r.scope==='state'?state[key]:state.effects[r.scope].value;r.slider.value=value;r.number.value=value;}
+ const r=ranges.get(key),value=r.scope==='parameter'?layer().values[Number(key.slice(5))]:r.scope==='layer'?layer()[key]:r.scope==='state'?state[key]:state.effects[r.scope].value;r.slider.value=value;r.number.value=value;}
 range('opacity-control','opacity','불투명도',0,1,.01);
 for(const item of [['rotation','회전',-180,180,1],['offsetX','오프셋 X',-.5,.5,.01],['offsetY','오프셋 Y',-.5,.5,.01],['scaleX','스케일 X',.1,3,.01],['scaleY','스케일 Y',.1,3,.01],['scrollX','스크롤 X',-1,1,.05],['scrollY','스크롤 Y',-1,1,.05]])range('transform-controls',...item);
 range('tile-blend-control','tileBlend','타일 경계 블렌드',.05,.5,.01,'state');
@@ -515,7 +1526,7 @@ range('speed-control','speed','속도',.1,3,.1,'state');
 for(const [key,label,min,max,step]of M.effects){const details=document.createElement('details');details.className='tc-effect';details.dataset.effect=key;details.open=key==='bloom';details.innerHTML=`<summary><span>${label}</span><input id="fx-${key}" type="checkbox" aria-label="${label} 사용"></summary><div id="effect-${key}"></div>`;$('effects').append(details);range('effect-'+key,'fx-'+key,label+' 강도',min,max,step,key);const checkbox=$('fx-'+key);checkbox.onclick=e=>e.stopPropagation();checkbox.onchange=()=>change(()=>{state.effects[key].enabled=checkbox.checked;if(checkbox.checked){if(state.effects[key].value===0)state.effects[key].value=M.effects.find(e=>e[0]===key)[5];bypass=false;$('bypass').setAttribute('aria-pressed','false');}});}
 range('effect-directional','directionalAngle','방향 (°)',-180,180,1,'state');
 for(const [key,text]of Object.entries({mirror:'대칭 소재에서는 변화가 작을 수 있습니다.',kaleido:'비대칭 소재에서 분할 효과를 쉽게 확인할 수 있습니다.'})){const p=document.createElement('p');p.className='effect-hint';p.textContent=text;document.querySelector('[data-effect='+key+']').append(p);}
-for(const [name,colors]of Object.entries(M.palettes)){const b=document.createElement('button');b.innerHTML=`<i style="background:linear-gradient(90deg,${colors.join(',')})"></i>${name}`;b.onclick=()=>{change(()=>{state.gradient=true;state.stops=M.stops(colors);});selectedStop=1;syncGradient();thumbnails();draw();};$('palettes').append(b);}
+for(const [name,colors]of Object.entries(M.palettes)){const b=document.createElement('button');b.innerHTML=`<i style="background:linear-gradient(90deg,${colors.join(',')})"></i>${name}`;b.onclick=()=>{change(()=>{state.gradient=true;state.stops=M.stops(colors);});selectedStop=1;syncGradient();draw();};$('palettes').append(b);}
 const favorites=new Set(),recent=[];let libraryMode='all';try{const prefs=JSON.parse(localStorage.getItem('ember-library-v1'));for(const i of prefs?.favorites||[])if(M.materials[i])favorites.add(i);for(const i of prefs?.recent||[])if(M.materials[i]&&!recent.includes(i))recent.push(i);}catch{}
 function saveLibrary(){try{localStorage.setItem('ember-library-v1',JSON.stringify({favorites:[...favorites],recent}));}catch{}}
 function rememberMaterial(index){recent.splice(0,recent.length,index,...recent.filter(i=>i!==index).slice(0,23));saveLibrary();filter();}
@@ -524,8 +1535,13 @@ function selectType(index){
  const current=layer();
  rememberMaterial(index);
  change(()=>{
+  if(current.type===index&&current.values)return;
   current.type=index;
-  if(index===2&&current.softness===undefined)Object.assign(current,{radius:.5,softness:.2,power:1});
+  delete current.softness;
+  delete current.power;
+  delete current.values;
+  const next=M.procedural(index);
+  if(next.values)current.values=next.values;
  });
 }
 M.materialOrder.forEach(index=>{const [name,label,category]=M.materials[index];const option=document.createElement('option');option.value=index;option.textContent=name===label?name:name+' · '+label;optionGroups.get(category).append(option);const card=document.createElement('div');card.className='material-card';card.dataset.card=index;const b=document.createElement('button');b.dataset.material=index;b.dataset.category=category;b.innerHTML='<canvas width="64" height="64" aria-hidden="true"></canvas><span></span>';b.querySelector('span').textContent=name;b.setAttribute('aria-label',name+' 소재');b.onclick=()=>selectType(index);const star=document.createElement('button');star.className='material-favorite';star.textContent='☆';star.setAttribute('aria-label',name+' 즐겨찾기');star.setAttribute('aria-pressed',String(favorites.has(index)));star.onclick=()=>{if(favorites.has(index))favorites.delete(index);else favorites.add(index);star.setAttribute('aria-pressed',String(favorites.has(index)));saveLibrary();filter();};card.append(b,star);$('materials').append(card);});
@@ -536,28 +1552,48 @@ function syncGradient(){selectedStop=Math.max(0,Math.min(selectedStop,state.stop
  b.style.left=s.position*100+'%';
  b.dataset.stop=i;
  b.setAttribute('aria-label','정지점 '+(i+1)+' · '+Math.round(s.position*100)+'%');b.setAttribute('aria-pressed',String(i===selectedStop));b.onclick=()=>{selectedStop=i;syncGradient();};$('gradient-stops').append(b);});$('stop-position').value=Math.round(state.stops[selectedStop].position*100);$('stop-color').value=state.stops[selectedStop].color;$('delete-stop').disabled=state.stops.length<=2;$('add-stop').disabled=state.stops.length>=8;}
+const upgrade=document.createElement('button');
+upgrade.className='full-button';
+upgrade.textContent='소재별 기본값으로 전환';
+upgrade.title='이전 프리셋을 새 수식으로 전환합니다. 실행 취소로 복원할 수 있습니다.';
+upgrade.onclick=()=>selectType(layer().type);
+$('source-controls').before(upgrade);
+let displayedSpec;
+function syncParameters(name){
+ const spec=layer().values?EmberParameters[name]:null;
+ upgrade.hidden=!!spec||!EmberParameters[name];
+ if(displayedSpec===spec)return;
+ displayedSpec=spec;
+ for(const key of ranges.keys())if(key.startsWith('slot-'))ranges.delete(key);
+ $('procedural-controls').replaceChildren();
+ $('source-controls').hidden=!!spec;
+ spec?.forEach(([label,min,max,step],i)=>{
+  range('procedural-controls','slot-'+i,label,min,max,step,'parameter');
+ });
+}
 function sync(){
  const [name,label,category]=M.materials[layer().type];
+ syncParameters(name);
  const disk=layer().type===2&&layer().softness!==undefined;
  $('circle-controls').hidden=!disk;
  for(const id of ['noise','distort'])ranges.get(id).slider.parentElement.hidden=disk;
- document.querySelector('.seed-row').hidden=disk;
+ document.querySelector('.seed-row').hidden=disk||!!layer().values;
  $('param-title').textContent=name.toUpperCase()+' PARAMS';
  $('type-info').firstElementChild.textContent=name;
  const group=EmberCatalog.groups.find(item=>item[0]===category);
  $('type-info').lastElementChild.textContent=disk?'방사형 · 링  /  가장자리가 부드러운 원':group[1]+(name===label?'':' · '+label);
  for(const key of ranges.keys())syncRange(key);$('layer-name').value=layer().name;$('material').value=layer().type;$('blend').value=layer().blend;$('polar').checked=layer().polar;$('invert').checked=layer().invert;$('seed').value=layer().seed;$('loop').checked=state.loop;$('tileable').checked=state.tiling;$('resolution').value=state.resolution;$('fps').value=state.fps;$('duration').value=state.duration;$('gradient-enabled').checked=state.gradient;for(const [key]of M.effects){$('fx-'+key).checked=state.effects[key].enabled;document.querySelector(`[data-effect="${key}"]`).classList.toggle('active',state.effects[key].enabled);}document.querySelectorAll('[data-material]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.material)===layer().type)));$('resolution-label').textContent=state.resolution+' × '+state.resolution+' px';$('selected-label').textContent=layer().name;syncLayers();syncGradient();}
-function thumbnails(){if(!renderer)return;const neutral={...state,gradient:false};document.querySelectorAll('[data-material]').forEach(b=>renderer.render(b.querySelector('canvas'),neutral,{size:64,time:.15,material:Number(b.dataset.material),bypass:true}));}
+function thumbnails(){if(!renderer)return;const neutral=M.newScene();document.querySelectorAll('[data-material]').forEach(b=>renderer.render(b.querySelector('canvas'),neutral,{size:64,time:0,material:Number(b.dataset.material),bypass:true}));}
 function draw(){if(!renderer)return;try{renderer.render($('preview'),state,{size:playing?Math.min(state.resolution,512):state.resolution,channel:viewChannel,bypass});viewer?.update(state.resolution);$('timeline').value=state.time;$('time-read').textContent=(state.time*duration()).toFixed(2)+' / '+duration().toFixed(2)+' s';$('effective-duration').textContent='속도 적용 후 '+duration().toFixed(2)+'초';$('animation-info').textContent=state.fps+' FPS · '+duration().toFixed(2)+'초 · '+Math.max(1,Math.round(state.fps*duration()))+'프레임';}catch(e){stop(false);status(e.message);}}
 function stop(redraw=true){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶';$('play').setAttribute('aria-label','애니메이션 재생');if(redraw)draw();}
 function tick(now){if(!playing)return;if(document.hidden){last=now;raf=requestAnimationFrame(tick);return;}elapsed+=Math.min(.15,(now-last)/1000);last=now;if(elapsed>=1/state.fps){state.time+=elapsed/duration();elapsed=0;if(state.time>=1){if(state.loop)state.time%=1;else{state.time=1;stop();persist();return;}}draw();}raf=requestAnimationFrame(tick);}
 $('play').onclick=()=>{if(playing){stop();persist();return;}if(state.time>=1)state.time=0;playing=true;elapsed=0;last=performance.now();$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','애니메이션 일시정지');raf=requestAnimationFrame(tick);};$('rewind').onclick=()=>{stop(false);state.time=0;draw();persist();};$('timeline').oninput=e=>{const time=Number(e.target.value);stop(false);state.time=time;draw();};$('timeline').onchange=persist;
 $('layer-name').onchange=e=>change(()=>layer().name=e.target.value.trim()||'Layer');$('material').onchange=e=>selectType(Number(e.target.value));$('blend').onchange=e=>change(()=>layer().blend=e.target.value);for(const key of ['polar','invert'])$(key).onchange=e=>change(()=>layer()[key]=e.target.checked);$('seed').onchange=e=>change(()=>layer().seed=Math.round(Math.max(0,Math.min(99999,Number(e.target.value)||0))));$('random-seed').onclick=()=>change(()=>layer().seed=Math.floor(Math.random()*100000));
-$('reset-layer').onclick=()=>change(()=>{const l=layer();state.layers[state.selected]={...(l.type===2?M.newScene().layers[0]:M.layer(l.type)),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...layer(),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>change(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
+$('reset-layer').onclick=()=>change(()=>{const l=layer();if(l.values){l.values=M.procedural(l.type).values;return;}state.layers[state.selected]={...M.procedural(l.type),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...clone(layer()),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>change(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
 for(const [id,delta]of [['move-up',-1],['move-down',1]])$(id).onclick=()=>change(()=>{const from=state.selected,to=from+delta;if(to<0||to>=state.layers.length)return;[state.layers[from],state.layers[to]]=[state.layers[to],state.layers[from]];state.selected=to;});
 for(const key of ['resolution','fps','duration'])$(key).onchange=e=>change(()=>{const n=Number(e.target.value);if(!Number.isFinite(n))return;state[key]=key==='duration'?Math.max(.5,Math.min(8,n)):n;});$('loop').onchange=e=>change(()=>state.loop=e.target.checked);$('tileable').onchange=e=>change(()=>state.tiling=e.target.checked);$('gradient-enabled').onchange=e=>change(()=>state.gradient=e.target.checked);
 $('add-stop').onclick=()=>{if(state.stops.length>=8)return;change(()=>{const neighbour=state.stops[selectedStop+1]??state.stops[selectedStop-1];const position=(state.stops[selectedStop].position+neighbour.position)/2;const stop={position,color:state.stops[selectedStop].color};state.stops.push(stop);state.stops.sort((a,b)=>a.position-b.position);selectedStop=state.stops.indexOf(stop);});};$('delete-stop').onclick=()=>{if(state.stops.length<=2)return;change(()=>state.stops.splice(selectedStop,1));};$('stop-position').onchange=e=>change(()=>{const value=Number(e.target.value);if(!Number.isFinite(value))return;const stop=state.stops[selectedStop];stop.position=Math.max(0,Math.min(1,value/100));state.stops.sort((a,b)=>a.position-b.position);selectedStop=state.stops.indexOf(stop);});let colorBefore;
-$('stop-color').oninput=e=>{colorBefore??=clone(state);state.stops[selectedStop].color=e.target.value;syncGradient();requestDraw();};$('stop-color').onchange=()=>{if(colorBefore)history(colorBefore);colorBefore=null;thumbnails();draw();};
+$('stop-color').oninput=e=>{colorBefore??=clone(state);state.stops[selectedStop].color=e.target.value;syncGradient();requestDraw();};$('stop-color').onchange=()=>{if(colorBefore)history(colorBefore);colorBefore=null;draw();};
 const stopsBar=$('gradient-stops');
 let dragStop;
 stopsBar.onpointerdown=event=>{
@@ -584,7 +1620,7 @@ $('ramp').onclick=e=>{if(state.stops.length>=8)return;const r=e.currentTarget.ge
 $('black-bg').onchange=e=>{viewer.checker=!e.target.checked;$('checker-bg').checked=!e.target.checked;viewer.paint();};$('checker-bg').onchange=e=>{viewer.checker=e.target.checked;$('black-bg').checked=!e.target.checked;viewer.paint();};$('repeat-view').onclick=()=>{viewer.setRepeat(!viewer.repeat);$('repeat-view').setAttribute('aria-pressed',String(viewer.repeat));};$('fit-view').onclick=()=>viewer.fit();$('actual-view').onclick=()=>viewer.actual();document.querySelectorAll('[data-channel]').forEach(b=>b.onclick=()=>{viewChannel=b.dataset.channel;document.querySelectorAll('[data-channel]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));draw();});$('bypass').onclick=()=>{bypass=!bypass;$('bypass').setAttribute('aria-pressed',String(bypass));draw();};
 function filter(){const query=$('search').value.toLowerCase(),category=$('category').value;let count=0;document.querySelectorAll('[data-material]').forEach(b=>{const index=Number(b.dataset.material),m=M.materials[index],hidden=!(m[0]+' '+m[1]).toLowerCase().includes(query)||(category!=='all'&&m[2]!==category)||(libraryMode==='favorites'&&!favorites.has(index))||(libraryMode==='recent'&&!recent.includes(index));b.parentElement.hidden=hidden;if(!hidden)count++;});$('library-results').textContent=count+' / '+M.materials.length+'종';}$('search').oninput=filter;$('category').onchange=filter;
 $('show-boundary').onchange=e=>{viewer.boundary=e.target.checked;$('resolution-label').hidden=!viewer.boundary;viewer.paint();try{localStorage.setItem('ember-view-boundary',String(viewer.boundary));}catch{}};
-$('samples').onchange=e=>{if(!e.target.value)return;stop(false);change(()=>{state=M.sample(e.target.value);selectedStop=1;});thumbnails();draw();e.target.value='';status('샘플을 불러왔습니다. 이전 작업은 실행 취소로 복원할 수 있습니다.');};
+$('samples').onchange=e=>{if(!e.target.value)return;stop(false);change(()=>{state=M.sample(e.target.value);selectedStop=1;});draw();e.target.value='';status('샘플을 불러왔습니다. 이전 작업은 실행 취소로 복원할 수 있습니다.');};
 $('undo').onclick=()=>{if(!undo.length)return;stop(false);redo.push(clone(state));state=undo.pop();pending=null;sync();draw();persist();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;};$('redo').onclick=()=>{if(!redo.length)return;stop(false);undo.push(clone(state));state=redo.pop();pending=null;sync();draw();persist();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;};
 document.addEventListener('keydown',e=>{if(busy||$('export-dialog').open||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();}});
 const results=document.createElement('div');results.id='export-results';results.hidden=true;$('export-progress').after(results);
@@ -592,7 +1628,7 @@ function clearResults(){for(const url of resultUrls)URL.revokeObjectURL(url);res
 function showResults(files){clearResults();results.hidden=false;for(const {blob,name}of files){const url=URL.createObjectURL(blob);resultUrls.push(url);const a=document.createElement('a');a.href=url;a.download=name;a.textContent=name+' 다운로드';a.onclick=()=>status(name+' 다운로드를 요청했습니다.');results.append(a);}}
 function jsonBlob(value){return new Blob([JSON.stringify(value,null,2)],{type:'application/json'});}
 function filename(){return (layer().name||'texture').replace(/[^a-zA-Z0-9가-힣_-]+/g,'-').slice(0,40)||'texture';}
-$('save-preset').onclick=()=>{stop();showResults([{blob:jsonBlob(project()),name:'ember-'+filename()+'.json'}]);$('export-options').hidden=true;$('export-progress').hidden=true;$('start-export').hidden=true;$('cancel-export').hidden=true;$('export-dialog').showModal();status('프리셋을 준비했습니다. 다운로드 링크를 눌러 보관하세요.');};$('load-preset').onclick=()=>$('preset-file').click();$('preset-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>256000)throw Error('프리셋은 256KB 이하 JSON 파일이어야 합니다.');const next=M.parse(JSON.parse(await file.text()));stop(false);change(()=>state=next);thumbnails();draw();status('프리셋을 불러왔습니다.');}catch(err){status('불러오기 실패: '+err.message);}e.target.value='';};
+$('save-preset').onclick=()=>{stop();showResults([{blob:jsonBlob(project()),name:'ember-'+filename()+'.json'}]);$('export-options').hidden=true;$('export-progress').hidden=true;$('start-export').hidden=true;$('cancel-export').hidden=true;$('export-dialog').showModal();status('프리셋을 준비했습니다. 다운로드 링크를 눌러 보관하세요.');};$('load-preset').onclick=()=>$('preset-file').click();$('preset-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>256000)throw Error('프리셋은 256KB 이하 JSON 파일이어야 합니다.');const next=M.parse(JSON.parse(await file.text()));stop(false);change(()=>state=next);draw();status('프리셋을 불러왔습니다.');}catch(err){status('불러오기 실패: '+err.message);}e.target.value='';};
 // Export settings and bounded, cancellable offline image generation.
 const channelSources=[['r','컬러 R'],['g','컬러 G'],['b','컬러 B'],['a','알파 / 농도'],['nx','Normal X'],['ny','Normal Y'],['nz','Normal Z'],['zero','0 (검정)'],['one','1 (흰색)']];
 ['R','G','B','A'].forEach((c,i)=>{const label=document.createElement('label');label.className='dialog-field';label.textContent=c;const select=document.createElement('select');select.id='pack-'+c;select.setAttribute('aria-label',c+' 채널 소스');channelSources.forEach(([key,name])=>{const o=document.createElement('option');o.value=key;o.textContent=name;select.append(o);});select.value=['r','g','b','a'][i];label.append(select);$('pack-options').append(label);});
@@ -622,6 +1658,21 @@ $('start-export').onclick=async()=>{
  }catch(err){if(err.message==='EXPORT_CANCELLED'){status('파일 생성을 취소했습니다.');$('progress-label').textContent='생성을 취소했습니다.';}else{status('내보내기 실패: '+err.message);$('progress-label').textContent=err.message;}}
  finally{busy=false;cell.width=cell.height=1;out.width=out.height=1;gif=null;$('start-export').disabled=false;$('close-export').disabled=false;$('cancel-export').hidden=true;$('export-options').hidden=false;viewChannel=savedView;draw();}
 };
+for(const [id,label,value] of [['seed','시드',42],['fps','FPS',16],['duration','길이',2],['resolution','해상도',512]]){
+ const input=$(id);
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='reset-field';
+ button.textContent='↺';
+ button.title=label+' 초기화';
+ button.setAttribute('aria-label',button.title);
+ button.onclick=event=>{
+  event.preventDefault();
+  input.value=value;
+  input.dispatchEvent(new Event('change'));
+ };
+ input.parentElement.append(button);
+}
 const library=$('library');
 const wide=matchMedia('(min-width:1100px)');
 function dockLibrary(){
@@ -649,7 +1700,16 @@ for(const panel of document.querySelectorAll('.tc-right .tc-panel:not(:last-chil
  toggle.onclick=()=>setOpen(content.hidden);
  setOpen(!!panel.querySelector('#resolution'));
 }
-try{renderer=new EmberRenderer();new EmberLayout($('studio'));viewer=new EmberViewport($('stage'),$('preview'),v=>{$('zoom-label').textContent=(v.zoom*100).toFixed(0)+'%';$('view-position').textContent='X '+Math.round(v.x)+' · Y '+Math.round(v.y);});try{viewer.boundary=localStorage.getItem('ember-view-boundary')!=='false';}catch{}$('show-boundary').checked=viewer.boundary;$('resolution-label').hidden=!viewer.boundary;sync();filter();thumbnails();draw();renderer.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop(false);status('그래픽 연결이 중단됐습니다. 프리셋 저장 후 새로고침해주세요.');});}catch(e){status(e.message);document.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);$('stage').textContent=e.message;}
+try{renderer=new EmberRenderer();new EmberLayout($('studio'));viewer=new EmberViewport($('stage'),$('preview'),v=>{$('zoom-label').textContent=(v.zoom*100).toFixed(0)+'%';$('view-position').textContent='X '+Math.round(v.x)+' · Y '+Math.round(v.y);});installGizmo({
+ viewer,layer,
+ begin(){pending=clone(state);},
+ finish(){if(pending)history(pending);syncLayers();},
+ refresh(){
+  for(const key of ['offsetX','offsetY','scaleX','scaleY','rotation'])syncRange(key);
+  requestDraw();
+ }
+});
+try{viewer.boundary=localStorage.getItem('ember-view-boundary')!=='false';}catch{}$('show-boundary').checked=viewer.boundary;$('resolution-label').hidden=!viewer.boundary;sync();filter();thumbnails();draw();renderer.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop(false);status('그래픽 연결이 중단됐습니다. 프리셋 저장 후 새로고침해주세요.');});}catch(e){status(e.message);document.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);$('stage').textContent=e.message;}
 window.addEventListener('pagehide',()=>{try{localStorage.setItem(storageKey,JSON.stringify(project()));}catch{}stop(false);});
 })();
 </script>

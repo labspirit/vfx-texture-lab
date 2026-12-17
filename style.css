@@ -93,3 +93,21 @@
 }
 #tc-layout-proposals #studio #gradient-stops {display:block;position:relative;height:20px;margin:0 8px;touch-action:none}
 #tc-layout-proposals #studio #gradient-stops button {position:absolute;width:13px;height:19px;padding:0;transform:translateX(-50%);cursor:ew-resize}
+
+#studio .tc-control {position:relative}
+#studio .tc-control>label {padding-right:25px;gap:4px}
+#studio .tc-control>label span {min-width:0;overflow-wrap:anywhere}
+#tc-layout-proposals #studio .tc-control .reset-control {
+ position:absolute;right:0;top:0;width:22px;height:22px;
+ padding:0;border:1px solid #484848;color:#d5d6df;
+ font-size:15px;line-height:18px;background:#303033;
+}
+#tc-layout-proposals #studio .reset-control:hover {background:#335582;color:white}
+
+#studio .tc-field:has(.reset-field),#studio .seed-row {position:relative}
+#tc-layout-proposals #studio .reset-field {
+ position:absolute;top:-3px;right:0;padding:0 4px;
+ font-size:14px;line-height:18px;border:1px solid #484848;
+}
+#tc-layout-proposals #studio .seed-row {padding-right:26px}
+#tc-layout-proposals #studio .seed-row .reset-field {top:3px}
