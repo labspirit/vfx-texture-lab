@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const modes=[
- ['Energy Wave','에너지 웨이브',[0,3,.42,.29,5,.035,.11,35,  .71,.39,.68,.88, .42,.29,.15,.24]],
+ ['Energy Wave','에너지 웨이브',[0,2,.42,.36,5,.036,.14,35,  .69,.26,.84,.96, .31,.20,.15,.24, .96,.76]],
  ['Spectrum','스펙트럼',[90,1,.5,.26,72,.016,1,8, .4,.56,.16,.23, .38,.25,.1,.15]],
  ['Light Curtain','빛 장막',[90,1,.25,.17,7,.032,.03,11, .51,.32,.4,.18, .78,.44,.08,.18]],
  ['Energy Flame','에너지 불꽃',[90,1,.08,.31,14,.055,.12,14, .65,.49,.31,.1, .35,.22,.11,.27]],
@@ -18,6 +18,7 @@ const specs=[
  ['미세 선',0,1,.01],['발광',0,1,.01],['흐름 속도',-2,2,.01],['형태 변화',0,2,.01]
 ];
 for(const [name,,values] of modes)EmberParameters[name]=specs.map((row,i)=>[...row,values[i]]);
+EmberParameters['Energy Wave'].push(['불규칙성',0,1,.01,modes[0][2][16]],['가로 번짐',0,1,.01,modes[0][2][17]]);
 const profiles={
  Linear:[[0,0],[1,1]],
  Gaussian:[[0,0],[.21,.055],[.36,.54],[.5,1],[.64,.54],[.79,.055],[1,0]],
@@ -64,6 +65,9 @@ float waveNoise(float u,float freq,float seed,float phase,float sharp){
 }
 float waveBand(float x,float y,float seed,float t){
  float u=y+P[14]*t,phase=t*P[15]*3.;
+ // Periodic phase distortion breaks the shared rhythm without changing the loop period.
+ float scatter=kind<.5?P[16]:0.,smear=kind<.5?P[17]:0.;
+ if(scatter>0.)u+=scatter*(.24*(waveNoise(u,3.,seed+69.,phase,.12)-.5)+.031*(waveNoise(u,11.,seed+76.,phase,.3)-.5));
  float n=0.,gain=1.,norm=0.,freq=P[4];
  for(int j=0;j<6;j++){
   float f=waveNoise(u,freq,seed+float(j)*17.,phase,P[9]);
@@ -83,10 +87,23 @@ float waveBand(float x,float y,float seed,float t){
   float cell=fract(u)*P[4],id=floor(cell);
   float height=.04+1.03*waveRandom(id,P[4],seed+41.);
   float center=.27+.46*waveRandom(id,P[4],seed+3.);
-  float spike=pow(max(0.,1.-abs(fract(cell)-center)*3.8),.75+2.2*P[9])*height;
+  float slope=3.8+scatter*1.7*waveRandom(id,P[4],seed+13.);
+  float spike=pow(max(0.,1.-abs(fract(cell)-center)*slope),.75+2.2*P[9])*height;
+  if(scatter>0.){
+   spike=spike/(1.+.55*scatter*spike);
+   spike*=1.+.16*scatter*(fine-.5);
+  }
   offset=amp*(2.18*n+.9*spike+rays*.12*(fine-.5));
   size*=.41+peak*1.22+spike*1.65;
   opacity*=.09+1.25*peak+1.42*spike;
+  if(scatter>0.){
+   float patches=waveNoise(u,max(3.,floor(P[4]*1.5)),seed+31.,phase,.18);
+   float breaks=waveNoise(u,P[4]*4.,seed+54.,phase,.35);
+   float gate=smoothstep(.39,.73,.69*patches+.31*breaks+.29*spike+.1*peak);
+   opacity=mix(opacity,(.23+.96*peak+.99*spike)*mix(1.,gate,P[11]),scatter);
+   offset+=scatter*amp*(.52*(patches-.5)+.23*(breaks-.5)+.075*(fine-.5));
+   size*=mix(1.,.6+.78*breaks,scatter);
+  }
  }else if(kind<1.5){
   size+=amp*peak*(.55+rays*fine);
  }else if(kind<2.5){
@@ -114,8 +131,15 @@ float waveBand(float x,float y,float seed,float t){
  float side=step(0.,leading*d);
  float spread=mix(.16,1.,mix(side,1.,P[6]));
  float width=max(.001,size*(.32+spread*(.68+P[10]*2.)));
+ // Sample the cross-section in local space, so the diffusion follows rotation.
+ width+=smear*P[5]*(.6+.61*peak+P[10]*.9)*(1.+.38*(fine-.5));
  float q=d/width;
  float core=profileAt(.5+.23*q)*(1.-smoothstep(1.95,2.18,abs(q)));
+ if(smear>0.){
+  float z=.5+.23*q,h=.072*smear;
+  float soft=.36*core+.24*(profileAt(z-h)+profileAt(z+h))+.08*(profileAt(z-2.*h)+profileAt(z+2.*h));
+  core=mix(core,soft*(1.-smoothstep(1.95,2.18,abs(q))),smear);
+ }
  float halo=exp(-abs(q)*.74)*P[13];
  float detail=max(0.,1.+rays*(.76*(fine-.5)+.24*(grain-.5)));
  if(kind>=.5)detail*=.76;

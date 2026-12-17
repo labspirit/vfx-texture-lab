@@ -183,6 +183,14 @@
   const test=M.newScene(),l=M.procedural(index);test.layers=[l];
   const start=render(test,96,{time:0});
   if(M.isWave(l))row('Wave motion '+index,difference(start,render(test,96,{time:.4})).changed>0,'animation');
+  if(index===M.firstWave){
+   for(const slot of [16,17]){
+    const original=l.values[slot];l.values[slot]=0;
+    const diff=difference(start,render(test,96,{time:0}));
+    row('Energy Wave '+EmberParameters['Energy Wave'][slot][0],diff.changed>100,'changed '+diff.changed);
+    l.values[slot]=original;
+   }
+  }
   l.profile=[[0,0],[1,0]];
   row('Profile '+index,difference(start,render(test,96,{time:0})).changed>0,'zero curve');
  }

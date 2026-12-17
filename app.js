@@ -244,10 +244,10 @@ function syncParameters(name){
  spec?.forEach(([label,min,max,step],i)=>{
   let container='procedural-controls';
   if(M.isWave(layer())&&i>=8){
-   container=i<12?'wave-peaks':'wave-detail';
+   container=i<12||i>=16?'wave-peaks':'wave-detail';
    if(i===8||i===12){
     const d=document.createElement('details');
-    d.innerHTML='<summary>'+(i===8?'피크 · 감쇠':'디테일 · 움직임')+'</summary><div class="fields" id="'+container+'"></div>';
+    d.innerHTML='<summary>'+(i===8?(spec.length>16?'피크 · 감쇠 · 번짐':'피크 · 감쇠'):'디테일 · 움직임')+'</summary><div class="fields" id="'+container+'"></div>';
     $('wave-groups').append(d);
    }
   }

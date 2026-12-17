@@ -8,7 +8,7 @@ const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
 assert.equal(M.materials.length,127);assert.equal(new Set(M.materialOrder).size,124);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
-assert.equal(Object.values(EmberParameters).flat().length,535);
+assert.equal(Object.values(EmberParameters).flat().length,537);
 for(const index of M.materialOrder){
  const scene=M.newScene();
  scene.layers[0]=M.procedural(index);
@@ -24,6 +24,9 @@ for(const name of ['BevelSquare','Matrix','Slash']){
 }
 const profiled=M.newScene();
 profiled.layers=[M.procedural(M.firstWave)];
+const legacyWave=M.clone(profiled);
+legacyWave.layers[0].values.length=16;
+assert.deepEqual(M.validate(legacyWave).layers[0].values.slice(16),[0,0]);
 profiled.layers[0].profile=[[0,0],[.4,.9],[1,0]];
 assert.deepEqual(M.validate(JSON.parse(JSON.stringify(profiled))),profiled);
 profiled.layers[0].profile=[[0,0],[0,1],[1,0]];

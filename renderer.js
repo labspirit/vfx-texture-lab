@@ -166,7 +166,7 @@ class Renderer {
   gl.uniform2fv(program.loc('wrapAxes'),wrap);
   gl.uniform2fv(program.loc('periodAxes'),period);
   gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
-  const parameters=new Float32Array(16);
+  const parameters=new Float32Array(18);
   parameters.set(layer.values);
   EmberGeneratorShader.upload(gl,program,layer);
   gl.uniform1fv(program.loc('P[0]'),parameters);
