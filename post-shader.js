@@ -1,7 +1,7 @@
 /* Filters operate in premultiplied color; output is converted to straight alpha. */
 globalThis.EmberPostShader = `precision highp float;
 varying vec2 uv;uniform sampler2D src;
-uniform vec4 stops[8];uniform float stopCount,resolution;
+uniform vec4 stops[8];uniform float stopCount;uniform vec2 resolution;
 uniform vec4 fx1,fx2,fx3;
 uniform vec2 directional,tileAxes,repetitions;
 uniform float edgeFade,tileLock;
@@ -15,13 +15,13 @@ vec4 samplePost(vec2 q){
  return vec4(vec3(color(v.r).r,color(v.g).g,color(v.b).b)*v,max(v.r,max(v.g,v.b)));
 }
 #else
-float gaussian(vec2 p,float radius){vec2 d=vec2(radius/resolution,0.);return (val(p)*4.+2.*(val(p+d)+val(p-d)+val(p+d.yx)+val(p-d.yx))+val(p+d+d.yx)+val(p+d-d.yx)+val(p-d+d.yx)+val(p-d-d.yx))/16.;}
-float sobel(vec2 p){vec2 d=vec2(1./resolution,0.);float a=val(p-d-d.yx),b=val(p-d.yx),c=val(p+d-d.yx),e=val(p-d),f=val(p+d),g=val(p-d+d.yx),h=val(p+d.yx),i=val(p+d+d.yx);return length(vec2(-a-2.*e-g+c+2.*f+i,-a-2.*b-c+g+2.*h+i));}
+float gaussian(vec2 p,float radius){vec2 d=vec2(radius,0.)/resolution,dy=vec2(0.,radius)/resolution;return (val(p)*4.+2.*(val(p+d)+val(p-d)+val(p+dy)+val(p-dy))+val(p+d+dy)+val(p+d-dy)+val(p-d+dy)+val(p-d-dy))/16.;}
+float sobel(vec2 p){vec2 d=vec2(1.,0.)/resolution,dy=vec2(0.,1.)/resolution;float a=val(p-d-dy),b=val(p-dy),c=val(p+d-dy),e=val(p-d),f=val(p+d),g=val(p-d+dy),h=val(p+dy),i=val(p+d+dy);return length(vec2(-a-2.*e-g+c+2.*f+i,-a-2.*b-c+g+2.*h+i));}
 vec2 mapped(vec2 p){if(bypass>.5)return p;if(fx2.z>.5)p=abs(p-.5)*2.;vec2 z=p-.5;float r=length(z),a=atan(z.y,z.x);if(abs(fx3.x)>.001)a+=fx3.x*(1.-smoothstep(0.,.75,r))*3.;if(fx2.y>1.){float sector=6.2831853/fx2.y;a=abs(mod(a,sector)-sector*.5);}p=vec2(cos(a),sin(a))*r+.5;if(fx1.x>1.)p=(floor(p*(resolution/fx1.x))+.5)/(resolution/fx1.x);return p;}
 float softened(vec2 p){return blur>.001?gaussian(p,blur):val(p);}
 float directionalBlur(vec2 p){vec2 d=vec2(cos(directional.y),sin(directional.y))*directional.x/resolution;float v=0.;for(int i=0;i<13;i++)v+=softened(p+d*(float(i)/12.-.5));return v/13.;}
 float filtered(vec2 p){float v=val(p);if(bypass>.5)return v;v=directional.x>.001?directionalBlur(p):softened(p);if(sharp>.001)v=clamp(v+(v-gaussian(p,1.5))*sharp*3.,0.,1.);if(bloom>.001)v=clamp(v+gaussian(p,3.+bloom*4.)*bloom*.9,0.,1.);if(fx3.y>.001)v=clamp(sobel(p)*fx3.y,0.,1.);if(fx3.z>1.){float levels=max(1.,floor(fx3.z)-1.);v=floor(clamp(v,0.,1.)*levels+.5)/levels;}return clamp(v,0.,1.);}
-vec4 samplePost(vec2 q){vec2 p=mapped(q);float v=filtered(p);float vr=v,vb=v;if(bypass<.5&&fx1.y>.001){vec2 d=vec2(fx1.y/resolution,0.);vr=filtered(p+d);vb=filtered(p-d);}vec3 bands=bandsAt(p);vr=clamp(vr+(bands.r-bands.g),0.,1.);vb=clamp(vb+(bands.b-bands.g),0.,1.);float a=max(v,max(vr,vb));vec3 premul=vec3(color(vr).r*vr,color(v).g*v,color(vb).b*vb);if(bypass<.5){float attenuation=1.-fx1.z*smoothstep(.15,.7,length(q-.5));if(fx2.x>.001)attenuation*=1.-fx2.x*(1.-step(1.,mod(floor(q.y*min(resolution,512.)),3.)));if(mask>.5)attenuation*=1.-smoothstep(.32,.68,length(q-.5));premul*=attenuation;a*=attenuation;}return vec4(premul,a);}
+vec4 samplePost(vec2 q){vec2 p=mapped(q);float v=filtered(p);float vr=v,vb=v;if(bypass<.5&&fx1.y>.001){vec2 d=vec2(fx1.y/resolution.x,0.);vr=filtered(p+d);vb=filtered(p-d);}vec3 bands=bandsAt(p);vr=clamp(vr+(bands.r-bands.g),0.,1.);vb=clamp(vb+(bands.b-bands.g),0.,1.);float a=max(v,max(vr,vb));vec3 premul=vec3(color(vr).r*vr,color(v).g*v,color(vb).b*vb);if(bypass<.5){float attenuation=1.-fx1.z*smoothstep(.15,.7,length(q-.5));if(fx2.x>.001)attenuation*=1.-fx2.x*(1.-step(1.,mod(floor(q.y*min(resolution.y,512.)),3.)));if(mask>.5)attenuation*=1.-smoothstep(.32,.68,length(q-.5));premul*=attenuation;a*=attenuation;}return vec4(premul,a);}
 #endif
 void main(){
  vec4 result;

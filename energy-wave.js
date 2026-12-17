@@ -163,7 +163,8 @@ float energyWave(vec2 p,float t){
   if(float(i)>=P[1])break;
   float center=P[2]+(float(i)-.5*(P[1]-1.))/P[1];
   float seed=P[7]+float(i)*47.;
-  total+=waveBand(pos.x-center,pos.y+float(i)*.197,seed,t);
+  vec2 wf=lengthAt(pos.y);
+   total+=wf.y*step(.0001,wf.x)*waveBand((pos.x-center)/max(.0001,wf.x),pos.y+float(i)*.197,seed,t);
  }
  return total;
 }

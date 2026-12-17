@@ -1,12 +1,14 @@
 // Layer-local profile editor. Dragging a knot commits one history entry.
 globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
- const isSection=()=>M.hasSection(layer())&&(!M.fluid(layer())||M.fluid(layer()).group==='Water'||M.fluid(layer()).kernel==='filaments');
+ const isSection=()=>M.hasSection(layer())&&(!M.fluid(layer())||M.fluid(layer()).group==='Water'||M.fluid(layer()).kernel==='filaments'||M.lengthCurves(layer()));
  const M=EmberModel,W=EmberWave,root=document.createElement('details');
  root.id='profile';
  root.innerHTML=`<summary>Profile Curve</summary>
  <div class="fields">
   <div class="curve-flips" id="curve-target" hidden>
-   <button type="button" data-target="profile">전체 빔</button>
+   <button type="button" data-target="profile">Profile</button>
+   <button type="button" data-target="widthCurve">Width</button>
+   <button type="button" data-target="fadeCurve">Fade</button>
    <button type="button" data-target="rayProfile">가는 광선</button>
   </div>
   <div id="fine-ray-controls" hidden></div>
@@ -29,25 +31,32 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
  document.getElementById('wave-groups').before(root);
  const svg=root.querySelector('svg'),sel=root.querySelector('select');
  const [remove,reset]=root.querySelectorAll('.curve-tools button'),[xBox,yBox]=root.querySelectorAll('.curve-coords input');
- for(const name of Object.keys(W.profiles))sel.add(new Option(name,name));
- const custom=new Option('Custom','custom');custom.disabled=true;sel.add(custom);
+ let lastList;
+ const custom=new Option('Custom','custom');custom.disabled=true;
  const blend=document.querySelector('[data-page="0"]>details');
  let wasOpen=blend.open,selected=0,drag=null,lastWave=null;
  const tabs=root.querySelector('#curve-target'),fine=root.querySelector('#fine-ray-controls');
  let key='profile';
- const points=()=>layer()[key]??W.profiles[key==='profile'?M.defaultProfile(layer()):'Sharp'];
+ const along=()=>key==='widthCurve'||key==='fadeCurve';
+ const points=()=>along()?M.lengthPoints(layer(),key):layer()[key]??W.profiles[key==='profile'?M.defaultProfile(layer()):'Sharp'];
  for(const button of tabs.children)button.onclick=()=>{
   key=button.dataset.target;selected=0;paint();
  };
  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
  function paint(){
-  tabs.hidden=layer().values?.length!==27;
+  tabs.hidden=!M.lengthCurves(layer());
+  const ray=tabs.querySelector('[data-target="rayProfile"]');
+  ray.hidden=layer().values?.length!==27;
+  if(key==='rayProfile'&&ray.hidden)key='profile';
   if(tabs.hidden)key='profile';
+  const list=along()?EmberPaths.curves:W.profiles;
+  if(lastList!==list){lastList=list;sel.replaceChildren(...Object.keys(list).map(n=>new Option(n,n)),custom);}
+  root.querySelector('summary').textContent=key==='widthCurve'?'Width Curve':key==='fadeCurve'?'Fade Curve':'Profile Curve';
   fine.hidden=key!=='rayProfile';
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.target===key));
-  root.querySelector('small').textContent=(key==='rayProfile'?'강도 0이면 꺼짐 · 한 줄의 단면':isSection()?'X 단면 · Y 밝기':'X 입력 밝기 · Y 출력 밝기')+'  /  클릭으로 점 추가';
+  root.querySelector('small').textContent=(along()?(key==='widthCurve'?'X 길이 · Y 두께':'X 길이 · Y 밝기'):key==='rayProfile'?'강도 0이면 꺼짐 · 한 줄의 단면':isSection()?'X 단면 · Y 밝기':'X 입력 밝기 · Y 출력 밝기')+'  /  클릭으로 점 추가';
   const pts=points(),samples=W.curve(pts);
-  const preset=Object.keys(W.profiles).find(k=>JSON.stringify(pts)===JSON.stringify(W.profiles[k]));
+  const preset=Object.keys(list).find(k=>JSON.stringify(pts)===JSON.stringify(list[k]));
   sel.value=preset||'custom';
   selected=clamp(selected,0,pts.length-1);
   const xy=pts[selected];
@@ -105,7 +114,7 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
   });
  }
  reset.onclick=()=>change(()=>{delete layer()[key];selected=0;});
- sel.onchange=()=>change(()=>{layer()[key]=M.clone(W.profiles[sel.value]);selected=0;});
+ sel.onchange=()=>change(()=>{layer()[key]=M.clone(lastList[sel.value]);selected=0;});
  for(const box of [xBox,yBox])box.onchange=()=>{
   if(Number.isFinite(box.valueAsNumber))change(()=>storePoint(selected,+xBox.value,+yBox.value));
   else paint();

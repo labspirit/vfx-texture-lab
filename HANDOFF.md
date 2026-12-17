@@ -2,6 +2,13 @@
 
 이 파일을 읽고 기존 소스에서 작업을 계속한다. 기본 실행 파일은 **Ember.html**이며, 프로젝트 폴더 전체가 개발 원본이다.
 
+## 2026-12-17 직사각형, 길이 커브, Trail과 Electric
+
+- 렌더 타깃, 레이어 캐시, 타일링, 후처리, 카메라, 이동 위젯과 내보내기에 가로·세로를 반영했다. resolution은 긴 변이고 dimensions가 없는 이전 프로젝트는 정사각형이다. 각 변 16~2048px, 긴 변 64px 이상이다. UV에 맞춰 늘어나므로 원형은 1:1이 적합하다.
+- paths.js에 Trail 6개 모드 16종과 Electric 8개 모드를 ID 189~212로 추가했다. 라이브러리는 생성기 16개, 프리셋 191종이다. 기존 번개는 Legacy로 구분하고 새 Lightning에 주기적 다중 주파수 경로, 굵기·발광, 분기, 재점화와 성장을 적용했다. Width Curve와 Fade Curve는 새 Trail, Electric, 기존 Beams, Energy Wave의 8개 파형에서 공유한다.
+- node verify.mjs와 localhost Chrome GPU 검사 1032/1032 통과. 단일 HTML에서 모드 전환, 커브 편집, 1024×256 PNG·노멀맵·패킹, 2048×512 4프레임 시트와 JSON, 128×32 GIF, 세로 미리보기와 직접 입력한 683×219 PNG를 확인했다. preview-paths.png와 preview-trail-editor.png 참고.
+- 다음 검토 후보는 고주파 Electric Web의 가는 선을 저해상도에서도 더 선명하게 유지하는 처리와 비율 보정 옵션이다.
+
 ## 2026-12-17 Flow 생성기
 
 - flow.js에 Filament, Silk, Marble, Wisps, Flow Web, Contour와 ID 181~188의 프리셋 8개를 추가했다. 기본 Silk Smoke는 주기적 흐름을 역추적해 겹친 실선과 막을 만든다. 프리셋과 모드 선택을 분리했다. 미리보기는 4/7/12단계, 출력은 12단계다.

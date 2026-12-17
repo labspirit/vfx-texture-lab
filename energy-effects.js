@@ -397,6 +397,7 @@ function shader(family){
  float energyWave(vec2 p,float secondsLocal){
   float angle=radians(P[6]),time=secondsLocal*P[17];
   p=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*p;
+  ${['Spotlight','Beams'].includes(family)?'vec2 wf=lengthAt(.5-.5*p.y);p.x/=max(.0001,wf.x);':''}
   ${bodies[family]}
  }`;
 }

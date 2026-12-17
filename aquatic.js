@@ -296,7 +296,9 @@ const sheetBody=`
  vec3 sea=mix(vec3(.048,.245,.34),vec3(.40,.78,.82),smoothstep(.15,.75,tint+.18*total));
  return mix(vec3(y),sea+vec3(1.04,.8,.77)*(total+glints),P[12]);`;
 EmberFlow.register(add);
+EmberPaths.register(add,byName);
 function shader(kernel){
+ if(EmberPaths.modes[kernel])return base+EmberPaths.shader(kernel);
  if(kernel==='filaments')return base+EmberFlow.helpers+'float energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+EmberFlow.body+'}';
  const water=!!waterFamilies[kernel];
  return (kernel==='sheet'?'uniform float sheetPixel;':'')+base+(water?'vec3':'float')+' energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+

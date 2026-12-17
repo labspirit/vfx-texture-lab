@@ -3,18 +3,34 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 const root=path.dirname(fileURLToPath(import.meta.url));
-await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./energy-effects.js');await import('./flow.js');await import('./aquatic.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
+await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./energy-effects.js');await import('./flow.js');await import('./paths.js');await import('./aquatic.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
 const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
-assert.equal(M.materials.length,189);assert.equal(new Set(M.materialOrder).size,167);
+assert.equal(M.materials.length,213);assert.equal(new Set(M.materialOrder).size,191);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
-assert.equal(Object.values(EmberParameters).flat().length,1683);
+assert.equal(Object.values(EmberParameters).flat().length,2171);
 for(const index of M.materialOrder){
  const scene=M.newScene();
  scene.layers[0]=M.procedural(index);
  assert.deepEqual(M.validate(scene),scene);
 }
 assert.equal(EmberWave.modes.length,8);
+for(const [kernel,count,modes] of [['trail',16,6],['bolt',8,8]]){
+ const items=EmberAquatic.entries.filter(e=>e.kernel===kernel);
+ assert.equal(items.length,count);
+ assert.equal(new Set(items.map(e=>EmberParameters[e.name][0][4])).size,modes);
+ for(const e of items){
+  const scene=M.newScene();
+  const layer=M.procedural(M.materials.findIndex(m=>m[0]===e.name));
+  scene.layers=[layer];scene.resolution=1024;scene.dimensions=[1024,256];
+  assert.deepEqual(M.dimensions(scene,512),[512,128]);
+  layer.widthCurve=[[0,.3],[.3,.9],[1,.1]];layer.fadeCurve=[[0,1],[1,.4]];
+  assert.deepEqual(M.validate(JSON.parse(JSON.stringify(scene))),scene);
+  layer.widthCurve=[[0,0],[0,1]];
+  assert.throws(()=>M.validate(scene));
+ }
+}
+assert.throws(()=>M.validate({...M.newScene(),dimensions:[123,0]}));
 const flowGroup=EmberGenerators.groups.find(g=>g.title==='Flow');
 assert.equal(M.materials[flowGroup.primary][0],'Silk Smoke');
 assert.deepEqual(EmberFlow.modes,['Filament','Silk','Marble','Wisps','Flow Web','Contour']);
@@ -37,7 +53,7 @@ for(let i=0;i<6;i++){
 }
 smoke.layers[0].values[0]=6;
 assert.throws(()=>M.validate(smoke));
-assert.equal(EmberAquatic.entries.length,25);
+assert.equal(EmberAquatic.entries.length,49);
 assert.equal(M.materials[EmberGenerators.groups.find(g=>g.title==='Water').primary][0],'Sunlit Pool');
 for(const entry of EmberAquatic.entries){
  const type=M.materials.findIndex(([name])=>entry.name===name);
@@ -125,8 +141,8 @@ for(const key of Object.keys(M.tileDefaults))delete migrated[key];
 delete migrated.layers[0].tileMethod;
 assert.equal(M.validate(migrated).layers[0].tileMethod,'blend');
 assert.equal(M.validate(migrated).temporal,false);
-assert.equal(EmberGenerators.byType.size,189);
-assert.equal(EmberGenerators.groups.length,15);
+assert.equal(EmberGenerators.byType.size,213);
+assert.equal(EmberGenerators.groups.length,16);
 for(const [title,name] of Object.entries({Ring:'Broken Energy Ring',Spiral:'Energy Spiral',Beams:'Spotlight'})){
  const group=EmberGenerators.groups.find(g=>g.title===title);
  assert.equal(M.materials[group.primary][0],name);

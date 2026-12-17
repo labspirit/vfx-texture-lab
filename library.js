@@ -4,7 +4,10 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  const shelf='ember-layer-presets-v1',prefs='ember-library-v1';
  const favorites=new Set(),recent=[];
  let mode='all',tab='generators',saved=[],lastGroup;
- const nameOf=id=>M.materials[id][0];
+ const nameOf=id=>{
+  const name=M.materials[id][0];
+  return M.fluid({type:id})?.title??(['Lightning','Fork Lightning','Arc Cluster'].includes(name)?name+' (Legacy)':name);
+ };
  const groupOf=id=>G.byType.get(id);
  function store(key,value){
   try{localStorage.setItem(key,JSON.stringify(value));return true;}
@@ -91,9 +94,10 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   const query=$('search').value.trim().toLowerCase(),category=$('category').value;
   const matches=id=>{
    const [name,label,cat]=M.materials[id];
-   const flowMode=M.fluid({type:id})?.kernel==='filaments'?EmberFlow.modes[EmberParameters[name][0][4]]:'';
+   const kernel=M.fluid({type:id})?.kernel;
+   const flowMode=(kernel==='filaments'?EmberFlow.modes:EmberPaths.modes[kernel])?.[EmberParameters[name]?.[0][4]]??'';
    return (category==='all'||cat===category||category==='group-'+groupOf(id).title)&&
-    (name+' '+label+' '+flowMode+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
+    (name+' '+nameOf(id)+' '+label+' '+flowMode+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
     (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
   };
 

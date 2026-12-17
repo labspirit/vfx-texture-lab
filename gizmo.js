@@ -43,7 +43,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     const side = viewer.resolution * viewer.view.zoom;
     const [nx,ny]=repetitions();
     widget.style.left = viewer.width / 2 + viewer.view.x + current.offsetX * side / nx - 88 + 'px';
-    widget.style.top = viewer.height / 2 + viewer.view.y - current.offsetY * side / ny - 88 + 'px';
+    widget.style.top = viewer.height / 2 + viewer.view.y - current.offsetY * viewer.imageHeight * viewer.view.zoom / ny - 88 + 'px';
     const spoke = widget.querySelector('#angle-spoke');
     if (spoke) spoke.setAttribute('transform', 'rotate(' + -current.rotation + ')');
     const label = widget.querySelector('#transform-value');
@@ -122,7 +122,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
       applied:{...effective()},
       start:Object.fromEntries(Object.keys(initial).map(key => [key, target[key]])),
       x:event.clientX, y:event.clientY, cx:box.left + box.width/2, cy:box.top + box.height/2,
-      counts:repetitions(), side:viewer.resolution * viewer.view.zoom
+      counts:repetitions(), tall:viewer.imageHeight*viewer.view.zoom, side:viewer.resolution * viewer.view.zoom
     };
     widget.setPointerCapture(drag.id);
   });
@@ -139,7 +139,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     const dy = drag.y - event.clientY;
     if (mode === 'w') {
       if (axis !== 'y') target.offsetX = clamp('offsetX', start.offsetX + dx * drag.counts[0] / side);
-      if (axis !== 'x') target.offsetY = clamp('offsetY', start.offsetY + dy * drag.counts[1] / side);
+      if (axis !== 'x') target.offsetY = clamp('offsetY', start.offsetY + dy * drag.counts[1] / drag.tall);
     } else if (mode === 'e') {
       const delta = Math.atan2(cy-event.clientY, event.clientX-cx) - Math.atan2(cy-drag.y, drag.x-cx);
       const angle = start.rotation + delta * 180 / Math.PI;

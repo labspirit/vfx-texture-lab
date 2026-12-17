@@ -4,7 +4,7 @@ precision highp float;
 varying vec2 uv;
 uniform sampler2D currentFrame, previousFrame;
 uniform vec2 axes, beamFade;
-uniform float method, transition, width, pixels;
+uniform float method, transition, width;uniform vec2 pixels;
 
 vec3 frame(vec2 p){
  vec3 current=texture2D(currentFrame,p).rgb;

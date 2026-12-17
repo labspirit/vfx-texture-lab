@@ -15,7 +15,7 @@
   ['Ripple','Ripple Concentric Pulse'],
   ['Spark','Spark Flare Cross StarFlare'],
   ['Spiral','Spiral SpiralV2 Swirl'],
-  ['Beams',''],
+  ['Beams',''],['Trail',''],
   ['Petals','Flower'],
   ['Tiles','RandomTiles PyramidPattern Bricks Mosaic'],
   ['Lines','Zigzag Crosshatch Scanline FlowLines Stripe'],
@@ -69,10 +69,10 @@
   const existing=[...modes,...names.split(' ').filter(Boolean)];
   if(title==='Flow')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='filaments')-Number(EmberAquatic.byName.get(a).kernel==='filaments'));
   if(title==='Water')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='sheet')-Number(EmberAquatic.byName.get(a).kernel==='sheet'));
-  const group=register(title,title==='Water'?[...added,...existing]:[...existing,...added]);
+  const group=register(title,['Water','Electric'].includes(title)?[...added,...existing]:[...existing,...added]);
   for(const id of group.types){
    const entry=M.fluid({type:id});
-   if(entry)sourceByType.set(id,entry.kernel==="filaments"?"Flow":EmberAquatic.waterFamilies[entry.kernel]||entry.name);
+   if(entry)sourceByType.set(id,entry.width?entry.kernel==="bolt"?"Lightning · 8 modes":EmberPaths.modes.trail[EmberParameters[entry.name][0][4]]:entry.kernel==="filaments"?"Flow":EmberAquatic.waterFamilies[entry.kernel]||entry.name);
   }
  }
  for(const id of M.materialOrder)if(!byType.has(id)){
@@ -81,7 +81,7 @@
  }
 
  // Sort the library by construction method, keeping every saved material ID.
- const order=['Shape','Gradient','Pattern','Noise','Voronoi','Clouds','Flow','Water','Ring','Spiral','Radial Burst','Beams','Energy Wave','Electric','Glitch'];
+ const order=['Shape','Gradient','Pattern','Noise','Voronoi','Clouds','Flow','Water','Ring','Spiral','Radial Burst','Beams','Trail','Energy Wave','Electric','Glitch'];
  groups.sort((a,b)=>order.indexOf(a.title)-order.indexOf(b.title));
  for(const [id,[name]] of M.materials.entries())if(!byType.has(id))byType.set(id,{title:name,primary:id,types:[id]});
 

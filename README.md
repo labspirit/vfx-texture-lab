@@ -8,6 +8,27 @@
 - 오른쪽 세로 탭은 위부터 소재, 변형, 심리스 타일링, 색상, 후처리, 애니메이션입니다. W/E/R 도구를 선택하면 변형 탭이 열립니다. 숫자 입력과 슬라이더 드래그를 지원하며, 슬라이더를 더블클릭하면 초기화합니다.
 - 상단 파일 메뉴에서 프리셋을 저장하고 불러옵니다. 출력 해상도와 내보내기는 오른쪽 위, 보기 설정과 채널은 뷰포트 상단, 반복 재생과 FPS는 하단 타임라인에 있습니다.
 
+## 직사각형과 길이 커브
+
+상단 해상도에서 정사각형, 2:1, 4:1, 8:1 및 세로 비율을 선택하거나 **직접 입력**을 사용하세요. 각 변은 16~2048px, 긴 변은 64px 이상입니다. 긴 변을 바꿔 내보내면 다른 변은 비율에 맞게 픽셀 단위로 반올림합니다. 시트는 전체 4096×4096px 이내, GIF는 긴 변 512px와 128프레임 이내입니다. 기본 출력은 기존의 정사각형을 유지합니다. 생성식은 정규화된 UV 좌표를 쓰므로 종횡비를 바꾸면 원형도 타원으로 늘어납니다.
+
+[Trail 편집 화면](preview-trail-editor.png) · [신규 프리셋 비교](preview-paths.png)
+
+- 새 Trail 및 Electric, Beams, Energy Wave의 파형 8종은 커브 편집기를 공유합니다. **Profile**은 폭 방향의 단면, **Width**는 길이를 따른 두께, **Fade**는 길이를 따른 밝기입니다. 좌우·상하 반전, 점 추가와 이동, 삭제, 초기화를 지원합니다. 모드를 바꾸면 커브와 수치가 유지되고 프리셋을 바꾸면 해당 소재 기본값으로 돌아갑니다.
+- **Trail**은 1024×256에서 시작하는 것을 권합니다. 왼쪽이 머리이고 오른쪽이 꼬리입니다. 감쇠 · 방향 · 속도에서 좌우와 상하를 반전할 수 있습니다. 실루엣은 Width, 잔상이 끊기는 위치는 Fade와 부식으로 조정합니다.
+
+| 모드 | Trail 프리셋 |
+| --- | --- |
+| Beam | Soft Light, Diamond Beam, Focused Light |
+| Beam Trail | Thin Energy, Magic Streak |
+| Ghost Trail | Silk Ribbon, Ghost Ribbon, Spirit Tail |
+| Slash Trail | Sharp Slash, Double Slash, Energy Slash |
+| Stinger Trail | Bullet Trail, Comet Tail |
+| Sword Trail | Clean Blade, Torn Blade, Phantom Blade |
+
+- **Electric**의 새 기본값은 Lightning입니다. Fork Lightning, Arc, Arc Cluster, Electric Web, Electric Ring, Radial Lightning, Stylized를 포함해 8가지 모드입니다. 주기적인 경로 노이즈, 발광과 감쇠, 최대 16개 가지와 3단계 분기, 재점화, 깜빡임, 성장, 맥동을 조절합니다. 모드별로 쓰는 항목은 다릅니다. 가로 반복은 양끝 감쇠와 성장을 0으로 두고 Width와 Fade의 양끝을 같게 맞춥니다. 링과 방사형은 1:1을 권합니다.
+- 이전 Lightning, Fork Lightning, Arc Cluster는 Legacy로 표시됩니다. 기존 파일과 이전 소재의 수식은 유지됩니다.
+
 ## 빠른 테스트
 
 뷰포트 오른쪽 위 해상도 선택기에서 빠르게(최대 256px, 기본), 초고속(최대 128px), 원본 해상도를 선택합니다. 편집과 재생에 적용되며 출력 해상도는 유지됩니다. 가는 선이나 픽셀 단위 효과를 최종 확인할 때는 원본 해상도를 사용하세요. 선택은 현재 브라우저에 저장됩니다.
@@ -22,8 +43,8 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 
 ## 생성기와 프리셋
 
-- **생성기**에서 15개 그룹 중 하나를 고릅니다. 카드 왼쪽 위의 숫자를 클릭하면 해당 생성기의 프리셋만 열립니다. 생성기 탭으로 돌아오면 필터가 해제됩니다. 오른쪽 소재 탭의 **모드**에서 같은 계열의 기존 수식끼리 전환하면 이름이 같은 파라미터가 새 범위 안에서 유지됩니다. 라이브러리의 **프리셋** 탭은 해당 소재의 기본값을 적용합니다.
-- **프리셋**에서 167종을 이름으로 검색합니다. **＋ 내 소재 저장**은 선택한 레이어를 이름과 함께 **내 소재**에 보관합니다. 이 목록은 현재 브라우저에 저장됩니다. 다른 컴퓨터에서는 상단 **파일 → 프리셋 저장**으로 전체 작업 JSON을 옮기세요.
+- **생성기**에서 16개 그룹 중 하나를 고릅니다. 카드 왼쪽 위의 숫자를 클릭하면 해당 생성기의 프리셋만 열립니다. 생성기 탭으로 돌아오면 필터가 해제됩니다. 오른쪽 소재 탭의 **모드**에서 같은 계열의 기존 수식끼리 전환하면 이름이 같은 파라미터가 새 범위 안에서 유지됩니다. 라이브러리의 **프리셋** 탭은 해당 소재의 기본값을 적용합니다.
+- **프리셋**에서 191종을 이름으로 검색합니다. **＋ 내 소재 저장**은 선택한 레이어를 이름과 함께 **내 소재**에 보관합니다. 이 목록은 현재 브라우저에 저장됩니다. 다른 컴퓨터에서는 상단 **파일 → 프리셋 저장**으로 전체 작업 JSON을 옮기세요.
 - 기존 Ring 모드에서 Wave, Multi Ring, Glow를 함께 펼쳐 파형, 반복, 발광을 조합합니다. Shape에서 Fill, Outline, Both를 선택합니다. Noise는 알고리즘과 프랙탈을, Voronoi는 출력과 거리 공식을 각각 선택합니다. 기존 Radial Burst 모드에서 추가 광선을 올리면 길이, 폭, 각도 편차가 반영됩니다.
 - 피벗은 변형 탭, 선택 레이어 움직임은 애니메이션 탭, Domain Warp와 Output은 소재 탭에 있습니다. 각 그룹 제목 옆 ↺는 해당 그룹만 초기화합니다. 초기화는 실행 취소할 수 있습니다.
 
@@ -95,7 +116,7 @@ Grain은 기본 목록에서 제거했습니다. PixelNoise는 Noise에서 사�
 | --- | --- |
 | Ring | Broken Energy Ring, Plasma Ring, Shockwave, Flame Ring, Electric Ring, Dissolve Ring, Aura Ring, Impact Ring |
 | Radial Burst | Impact Burst, Solar Rays, Speed Burst |
-| Electric | Fork Lightning, Arc Cluster, Pulse Arc |
+| Electric 이전 프리셋 | Fork Lightning (Legacy), Arc Cluster (Legacy), Pulse Arc |
 | Ring → Ripple | Broken Ripple, Water Echo, Pulse Front, Rain Rings |
 | Spiral | Energy Spiral, Vortex, Twin Helix, Frayed Spiral |
 | Beams | Spotlight, Fan Rays, Focus Beam, Wide Wash, Soft Beam, Mist Cone, Plasma Beam, Ribbon Beam, Light Shafts, Laser Core, Veil Rays |
@@ -125,7 +146,7 @@ Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 �
 
 ## 편집
 
-- 에너지 파형을 포함한 9개 분류에 167개 프리셋이 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
+- 에너지 파형을 포함한 9개 분류에 191개 프리셋이 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
 - 타입 선택은 분류별로 묶었으며, 소재 라이브러리에서 검색·분류 필터·즐겨찾기·최근 사용을 지원합니다. 별 버튼으로 즐겨찾기를 바꾸며 목록은 브라우저에 보관합니다.
 - 최대 8개 레이어. 표시/숨김, 복제, 삭제, 순서 변경, 이름, 불투명도, 일반/더하기/곱하기/스크린/마스크 합성.
 - 레이어마다 시드, 노이즈, 왜곡, 크기, 회전, 오프셋, 스케일, 극좌표, 흑백 반전.

@@ -51,3 +51,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T08:50:47.513Z — Consolidate the generator library and add four layered surface caustics
 
 - 2026-12-17T09:07:50.290Z — Add six Flow modes and eight filament presets, regroup flow materials and retire legacy modes
+
+- 2026-12-17T10:11:52.946Z — Add rectangular rendering, shared width and fade curves, Trail presets and branching Electric modes

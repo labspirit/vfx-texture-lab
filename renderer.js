@@ -3,7 +3,8 @@
 'use strict';
 const vertex = `attribute vec2 a; varying vec2 uv; void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}`;
 const source = `precision highp float;
-uniform sampler2D profileMap;
+uniform sampler2D profileMap,lengthMap;
+vec2 lengthAt(float u){return texture2D(lengthMap,vec2((clamp(u,0.,1.)*255.+.5)/256.,.5)).rg;}
 uniform float useProfile;
 uniform float waveWrap;
 float profileAt(float x){if(useProfile<.5)return x;return texture2D(profileMap,vec2((clamp(x,0.,1.)*255.+.5)/256.,.5)).r;}
@@ -76,7 +77,7 @@ function animated(layer){
   !!(mods.wave&&mods.waveSpeed!==0)||!!(mods.rayMix&&mods.spin)||
   !!(mods.output||mods.algorithm||mods.fractal);
 }
-function fieldProgram(names,sectionShader,fluid){
+function fieldProgram(names,sectionShader,fluid,beam=false){
  const helpers=source.slice(0,source.indexOf('float field('));
  const functions=sectionShader?[]:names.map(name=>{
   if(!kernels[name])throw Error('Missing field: '+name);
@@ -104,8 +105,9 @@ function fieldProgram(names,sectionShader,fluid){
   gl_FragColor=vec4(bands,1.);`: `
   float value=0.;
   ${dispatch.join('\n')}
+  ${beam?'value*=beamFadeAt(p);':''}
   value=clamp(adjustOutput(value),0.,1.);
-  ${sectionShader&&(!fluid||fluid.kernel==='filaments')?'':'value=profileAt(value);'}
+  ${sectionShader&&(!fluid||fluid.kernel==='filaments'||fluid.width)?'':'value=profileAt(value);'}
   if(negative>.5)value=1.-value;
   gl_FragColor=vec4(vec3(value),1.);`}
  }`;
@@ -135,7 +137,9 @@ class Renderer {
     const sectionShader=family?EmberEffects.shader(family):modes&&EmberWave.shader;
     const start=Math.floor(names.indexOf(name)/8)*8;
     const batch=names.slice(start,start+8);
-    const program=make(fieldProgram(batch,sectionShader));
+    const beam=['Spotlight','Beams'].includes(family);
+    const fade=beam?'float beamFadeAt(vec2 p){float a=radians(P[6]);vec2 wf=lengthAt(.5-.5*dot(p,vec2(-sin(a),cos(a))));return wf.y*step(.0001,wf.x);}':'';
+    const program=make(fieldProgram(batch,beam?sectionShader+fade:sectionShader,null,beam));
     batch.forEach((key,index)=>this.programs.set(key,{program,index}));
    }
    return this.programs.get(name);
@@ -152,7 +156,7 @@ class Renderer {
   this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);this.zero=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.zero);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));this.fbo=gl.createFramebuffer();
   // Small library and layer thumbnails must not evict the working textures.
   const bank=()=>({texture:this.makeTexture(),layers:[],keys:[],size:0,composite:null});
-  this.profileMap=this.makeTexture();
+  this.profileMap=this.makeTexture();this.lengthMap=this.makeTexture();
   this.main=bank();
   this.thumbs=bank();
   this.stats={layers:0,composites:0,posts:0};
@@ -161,6 +165,18 @@ class Renderer {
  use(prog){const gl=this.gl;gl.useProgram(prog.p);const a=gl.getAttribLocation(prog.p,'a');gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);}
  bindProfile(program,layer){
   const gl=this.gl;
+  if(program.loc('lengthMap')!==null){
+   const curves=['widthCurve','fadeCurve'].map(k=>EmberModel.lengthPoints(layer,k));
+   const id=JSON.stringify(curves);
+   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.lengthMap);
+   if(this.lastLength!==id){
+    const bytes=new Uint8Array(1024),[width,fade]=curves.map(p=>EmberWave.curve(p));
+    for(let i=0;i<256;i++){bytes[4*i]=width[i];bytes[4*i+1]=fade[i];}
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+    this.lastLength=id;
+   }
+   gl.uniform1i(program.loc('lengthMap'),1);
+  }
   const points=layer.profile??EmberWave.profiles[EmberModel.defaultProfile(layer)];
   const rays=layer.rayProfile??EmberWave.profiles.Sharp;
   const key=JSON.stringify([points,rays]);
@@ -191,7 +207,10 @@ class Renderer {
   gl.uniform2fv(program.loc('wrapAxes'),wrap);
   gl.uniform2fv(program.loc('periodAxes'),period);
   gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
-  gl.uniform1f(program.loc('rayPixel'),2/size);
+  const swap=Math.abs(Math.sin(layer.rotation*Math.PI/180))>.7071;
+  gl.uniform2f(program.loc('pathSize'),(swap?this.canvas.height:this.canvas.width)*layer.scaleX,(swap?this.canvas.width:this.canvas.height)*layer.scaleY);
+  gl.uniform1f(program.loc('pathPhase'),loopGrid?Math.abs(loopGrid[0]):0);
+  gl.uniform1f(program.loc('rayPixel'),2/this.canvas.width);
   if(flowSamples){
    gl.uniform1f(program.loc('flowPixel'),1/(size*Math.min(layer.scaleX,layer.scaleY)));
    gl.uniform1f(program.loc('flowSamples'),flowSamples);
@@ -211,6 +230,7 @@ class Renderer {
   gl.drawArrays(gl.TRIANGLES,0,6);
  }
  renderLayer(layer,index,state,time,size,output,flowSamples){
+  const {width,height}=this.canvas,extent=width*4096+height;
   const gl=this.gl;
   const name=EmberModel.materials[layer.type][0];
   const method=state.tiling?EmberModel.tileMethod(layer):'off';
@@ -245,10 +265,10 @@ class Renderer {
    let texture=output;
    if(resolve){
     texture=this.frames[pass];
-    if(this.frameSizes[pass]!==size){
+    if(this.frameSizes[pass]!==extent){
      gl.bindTexture(gl.TEXTURE_2D,texture);
-     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-     this.frameSizes[pass]=size;
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+     this.frameSizes[pass]=extent;
     }
    }
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
@@ -280,30 +300,32 @@ class Renderer {
   const beam=method==='beam';
   const horizontal=EmberModel.isEffect(layer)?Math.abs(Math.sin((layer.rotation+layer.values[6])*Math.PI/180))>.7071:name==='LaserBeam';
   gl.uniform2f(program.loc('beamFade'),beam&&!horizontal?1:0,beam&&horizontal?1:0);
-  gl.uniform1f(program.loc('pixels'),size);
+  gl.uniform2f(program.loc('pixels'),width,height);
   gl.uniform1f(program.loc('transition'),weight);
   gl.uniform1f(program.loc('width'),state.tileBlend);
   gl.drawArrays(gl.TRIANGLES,0,6);
  }
  render(target,state,options={}){
   const gl=this.gl,size=options.size||Math.min(state.resolution,512),time=options.time??state.time,channel=options.channel??'rgba';gl.activeTexture(gl.TEXTURE0);
+  const [width,height]=options.thumbnail||options.material!==undefined?[size,size]:EmberModel.dimensions(state,size);
+  const extent=width*4096+height;
   if(!Number.isInteger(size)||size<16||size>this.maxSize)throw Error('지원하지 않는 출력 크기입니다.');
   if(gl.isContextLost())throw Error('그래픽 연결이 중단되었습니다. 새로고침 후 프리셋을 다시 열어주세요.');
   const bank=options.thumbnail||options.material!==undefined?this.thumbs:this.main;
-  if(this.canvas.width!==size||this.canvas.height!==size){
-   this.canvas.width=size;
-   this.canvas.height=size;
+  if(this.canvas.width!==width||this.canvas.height!==height){
+   this.canvas.width=width;
+   this.canvas.height=height;
   }
-  if(size!==bank.size){
+  if(extent!==bank.size){
    gl.bindTexture(gl.TEXTURE_2D,bank.texture);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
    gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,bank.texture,0);
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('출력 버퍼를 만들지 못했습니다. 해상도를 낮춰주세요.');
-   bank.size=size;
+   bank.size=extent;
    bank.composite=null;
   }
-  gl.viewport(0,0,size,size);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);
+  gl.viewport(0,0,width,height);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);
   const sourceLayers=options.material===undefined?state.layers:[EmberModel.procedural(options.material)];
   const layers=sourceLayers.map(l=>EmberModel.tileLayer(l,state));
   const locked=EmberModel.locked(state)&&options.material===undefined;
@@ -320,16 +342,16 @@ class Renderer {
    if(!l.visible)continue;
    const {name,opacity,blend,polar,visible,scrollX,scrollY,...field}=l;
    const flowSamples=EmberModel.fluid(l)?.kernel==='filaments'?(options.finalQuality||size>=512?12:size<=64?4:7):0;
-   const key=JSON.stringify([size,flowSamples,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
+   const key=JSON.stringify([extent,flowSamples,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
     animated(l)?[time,state.temporal,state.duration,state.loop]:l.smoothNoise?[state.temporal]:null]);
    composition.push([i,key,opacity,blend,polar]);
    if(bank.keys[i]===key)continue;
    const slot=bank.layers[i]??={texture:this.makeTexture(),size:0};
    bank.keys[i]=null;
-   if(slot.size!==size){
+   if(slot.size!==extent){
     gl.bindTexture(gl.TEXTURE_2D,slot.texture);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-    slot.size=size;
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    slot.size=extent;
    }
    this.renderLayer(l,i,state,time,size,slot.texture,flowSamples);
    bank.keys[i]=key;
@@ -346,27 +368,28 @@ class Renderer {
    bank.composite=compositeKey;
    this.stats.composites++;
   }
-  const postKey=JSON.stringify([locked,direct,size,compositeKey,state.gradient,state.stops,state.effects,state.directionalAngle,
+  const postKey=JSON.stringify([locked,direct,extent,compositeKey,state.gradient,state.stops,state.effects,state.directionalAngle,
    state.tiling,state.tileX,state.tileY,state.repeatX,state.repeatY,state.edgeFade,state.tileBlend,
    channel,!!options.opaque,!!options.bypass,options.material!==undefined]);
-  if(this.lastTarget===target&&this.lastPost===postKey&&target.width===size&&target.height===size){
+  if(this.lastTarget===target&&this.lastPost===postKey&&target.width===width&&target.height===height){
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
    return;
   }
   this.stats.posts++;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);const output=this.getPost(state,options);this.use(output);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bank.texture);gl.uniform1i(output.loc('src'),0);
-  const pot=(size&(size-1))===0;
+  const pot=(width&(width-1))===0&&(height&(height-1))===0;
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,locked&&pot&&state.tileX?gl.REPEAT:gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,locked&&pot&&state.tileY?gl.REPEAT:gl.CLAMP_TO_EDGE);
   const distortPost=!options.bypass&&['swirl','kaleido','pixel','scan','mirror'].some(k=>state.effects[k]?.enabled);
   gl.uniform1f(output.loc('tileLock'),locked?(direct&&!distortPost?2:1):0);
   const stops=[];for(let i=0;i<8;i++){const s=state.stops[Math.min(i,state.stops.length-1)];stops.push(...[1,3,5].map(j=>parseInt(s.color.slice(j,j+2),16)/255),s.position);}gl.uniform4fv(output.loc('stops[0]'),new Float32Array(stops));gl.uniform1f(output.loc('stopCount'),state.stops.length);
+  gl.uniform2f(output.loc('resolution'),width,height);
   gl.uniform2f(output.loc('tileAxes'),Number(state.tileX),Number(state.tileY));
   gl.uniform2f(output.loc('repetitions'),state.repeatX,state.repeatY);
   gl.uniform1f(output.loc('edgeFade'),state.edgeFade);
   const ev=k=>state.effects[k]?.enabled?state.effects[k].value:0;gl.uniform4f(output.loc('fx1'),ev('pixel'),ev('rgb'),ev('vignette'),0);gl.uniform4f(output.loc('fx2'),ev('scan'),ev('kaleido'),ev('mirror'),0);gl.uniform4f(output.loc('fx3'),ev('swirl'),ev('edge'),ev('toon'),0);gl.uniform2f(output.loc('directional'),ev('directional'),(state.directionalAngle||0)*Math.PI/180);
-  for(const [key,value]of Object.entries({resolution:size,blur:ev('blur'),bloom:ev('bloom'),sharp:ev('sharp'),mask:ev('mask'),gradient:state.gradient?1:0,channel:channel==='alpha'?1:channel==='rgb'?2:0,bypass:options.bypass||options.material!==undefined?1:0,opaque:options.opaque?1:0,seamless:state.tiling&&options.material===undefined?1:0,blendWidth:state.tileBlend??.2}))gl.uniform1f(output.loc(key),value);
-  gl.drawArrays(gl.TRIANGLES,0,6);if(target.width!==size||target.height!==size){target.width=size;target.height=size;}const ctx=target.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('이미지 캔버스를 만들지 못했습니다.');ctx.clearRect(0,0,size,size);ctx.drawImage(this.canvas,0,0);
+  for(const [key,value]of Object.entries({blur:ev('blur'),bloom:ev('bloom'),sharp:ev('sharp'),mask:ev('mask'),gradient:state.gradient?1:0,channel:channel==='alpha'?1:channel==='rgb'?2:0,bypass:options.bypass||options.material!==undefined?1:0,opaque:options.opaque?1:0,seamless:state.tiling&&options.material===undefined?1:0,blendWidth:state.tileBlend??.2}))gl.uniform1f(output.loc(key),value);
+  gl.drawArrays(gl.TRIANGLES,0,6);if(target.width!==width||target.height!==height){target.width=width;target.height=height;}const ctx=target.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('이미지 캔버스를 만들지 못했습니다.');ctx.clearRect(0,0,width,height);ctx.drawImage(this.canvas,0,0);
   this.lastTarget=target;
   this.lastPost=postKey;
  }
