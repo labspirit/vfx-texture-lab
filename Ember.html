@@ -203,7 +203,7 @@ progress{width:100%}
  <strong class="tc-brand">Ember</strong>
  <details class="menu"><summary>파일</summary><div><button id="load-preset">불러오기</button><button id="save-preset">프리셋 저장</button></div></details>
  <details class="menu"><summary>화면</summary><div><div class="ui-controls"><label for="ui-scale">UI 크기</label><input id="ui-scale" type="range" min="80" max="140" step="5" value="100" aria-label="UI 크기"><output id="ui-scale-value" for="ui-scale">100%</output><button id="reset-ui">UI 초기화</button></div></div></details>
- <select id="samples" aria-label="샘플 프리셋"><option value="">✦ 샘플</option><option value="energy">에너지 링</option><option value="fire">불꽃</option><option value="electric">번개</option><option value="smoke">연기</option></select>
+ <select id="samples" aria-label="샘플 프리셋"><option value="">✦ 샘플</option><option value="energy">에너지 링</option><option value="electric">번개</option><option value="smoke">연기</option></select>
  <span class="spacer"></span>
  <button id="undo" title="실행 취소 (Ctrl+Z)" disabled>↶</button><button id="redo" title="다시 실행 (Ctrl+Shift+Z)" disabled>↷</button>
  <label title="출력 해상도"><span class="wide">해상도</span><select id="resolution"><option value="64">64 × 64</option><option value="128">128 × 128</option><option value="256">256 × 256</option><option value="512" selected>512 × 512</option><option value="1024">1024 × 1024</option><option value="2048">2048 × 2048</option></select></label>
@@ -1824,13 +1824,14 @@ const materials=[['Ring','링','shape'],['FbmNoise','노이즈','natural'],['Cir
 const categories=EmberCatalog.groups.map(([id,label])=>[id,label]);
 const originalOrder=[];for(const [category,,names]of EmberCatalog.groups)for(const name of names.split(' ')){let index=materials.findIndex(m=>m[0]===name);if(index<0){index=materials.length;materials.push([name,name,category]);}else materials[index][2]=category;originalOrder.push(index);}for(const name of ['Stripe','Slash'])originalOrder.push(materials.findIndex(m=>m[0]===name));
 // Old IDs remain readable in layer and project files.
-const retired=new Set(['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam','Grain']);
+const retired=new Set(['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam','Grain','Fire','Flame']);
 const firstWave=materials.length;
 categories.push(['waves','에너지 파형']);
 const waveIds=EmberWave.modes.map(([name,label])=>materials.push([name,label,'waves'])-1);
 const firstEffect=materials.length;
 const effectIds=EmberEffects.entries.map(({name,label,family})=>materials.push([name,label,family==='Electric'?'other':family==='Fire'?'natural':'radial'])-1);
-const materialOrder=[...waveIds,...effectIds,...originalOrder.filter(i=>!retired.has(materials[i][0]))];
+for(const entry of EmberEffects.entries)if(entry.family==='Fire')retired.add(entry.name);
+const materialOrder=[...waveIds,...effectIds,...originalOrder].filter(i=>!retired.has(materials[i][0]));
 const isWave=l=>l.type>=firstWave&&l.type<firstEffect;
 const isEffect=l=>l.type>=firstEffect;
 const hasSection=l=>l.type>=firstWave;
@@ -1998,7 +1999,6 @@ globalThis.EmberModel={firstWave,firstEffect,isEffect,hasSection,isWave,defaultP
   ['Clouds','Cloud Smoke ToxicCloud'],
   ['Plasma','Plasma PlasmaV2'],
   ['Portal','CosmicPortal Wormhole'],
-  ['Fire','Fire Flame'],
   ['Water','WaterTurbulence Caustics'],
   ['Glitch','AnalogGlitch CyberBlock GlitchBlock'],
   ['Grunge','Grunge GrungeV2'],

@@ -6,7 +6,7 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./energy-effects.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
 const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
-assert.equal(M.materials.length,164);assert.equal(new Set(M.materialOrder).size,153);
+assert.equal(M.materials.length,164);assert.equal(new Set(M.materialOrder).size,147);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
 assert.equal(Object.values(EmberParameters).flat().length,1302);
 for(const index of M.materialOrder){
@@ -26,7 +26,8 @@ for(const pts of [...Object.values(EmberWave.profiles),[[0,0],[.001,.45],[.33,.7
 assert.deepEqual(Object.values(EmberEffects.families).map(m=>m.length),[8,3,3,7,4,4,4,4]);
 for(const [i,entry] of EmberEffects.entries.entries()){
  const type=M.firstEffect+i,l=M.procedural(type);
- assert.equal(EmberGenerators.byType.get(type).title,entry.family);
+ if(entry.family==='Fire')assert.ok(!M.materialOrder.includes(type));
+ else assert.equal(EmberGenerators.byType.get(type).title,entry.family);
  assert.equal(l.values.length,entry.family==='Beams'?27:18);
  if(entry.family==='Beams'){
   const old=M.newScene();old.layers=[{...l,values:l.values.slice(0,18)}];
@@ -44,7 +45,7 @@ for(const [i,entry] of EmberEffects.entries.entries()){
  assert.equal(M.materials[type][0],entry.name);
 }
 assert.ok(EmberWave.curve(EmberWave.profiles.Linear).every((v,i)=>v===i));
-for(const name of ['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam','Grain']){
+for(const name of ['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam','Grain','Fire','Flame','Wild Flame','Torch','Flame Wall','Ghost Fire']){
  const i=M.materials.findIndex(m=>m[0]===name);
  assert.ok(i>=0&&!M.materialOrder.includes(i));
  const saved=M.newScene();saved.layers=[M.procedural(i)];
@@ -92,8 +93,8 @@ delete migrated.layers[0].tileMethod;
 assert.equal(M.validate(migrated).layers[0].tileMethod,'blend');
 assert.equal(M.validate(migrated).temporal,false);
 assert.equal(EmberGenerators.byType.size,164);
-assert.equal(EmberGenerators.groups.length,25);
-for(const [title,name] of Object.entries({Fire:'Wild Flame',Ripple:'Broken Ripple',Spiral:'Energy Spiral',Beams:'Spotlight'})){
+assert.equal(EmberGenerators.groups.length,24);
+for(const [title,name] of Object.entries({Ripple:'Broken Ripple',Spiral:'Energy Spiral',Beams:'Spotlight'})){
  const group=EmberGenerators.groups.find(g=>g.title===title);
  assert.equal(M.materials[group.primary][0],name);
 }

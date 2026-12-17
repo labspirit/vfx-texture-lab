@@ -22,8 +22,8 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 
 ## 생성기와 프리셋
 
-- **생성기**에서 25개 그룹 중 하나를 고릅니다. 오른쪽 소재 탭의 **모드**에서 같은 계열의 기존 수식끼리 전환하면 이름이 같은 파라미터가 새 범위 안에서 유지됩니다. 라이브러리의 **프리셋** 탭은 해당 소재의 기본값을 적용합니다.
-- **프리셋**에서 153종을 이름으로 검색합니다. **＋ 내 소재 저장**은 선택한 레이어를 이름과 함께 **내 소재**에 보관합니다. 이 목록은 현재 브라우저에 저장됩니다. 다른 컴퓨터에서는 상단 **파일 → 프리셋 저장**으로 전체 작업 JSON을 옮기세요.
+- **생성기**에서 24개 그룹 중 하나를 고릅니다. 오른쪽 소재 탭의 **모드**에서 같은 계열의 기존 수식끼리 전환하면 이름이 같은 파라미터가 새 범위 안에서 유지됩니다. 라이브러리의 **프리셋** 탭은 해당 소재의 기본값을 적용합니다.
+- **프리셋**에서 147종을 이름으로 검색합니다. **＋ 내 소재 저장**은 선택한 레이어를 이름과 함께 **내 소재**에 보관합니다. 이 목록은 현재 브라우저에 저장됩니다. 다른 컴퓨터에서는 상단 **파일 → 프리셋 저장**으로 전체 작업 JSON을 옮기세요.
 - 기존 Ring 모드에서 Wave, Multi Ring, Glow를 함께 펼쳐 파형, 반복, 발광을 조합합니다. Shape에서 Fill, Outline, Both를 선택합니다. Noise는 알고리즘과 프랙탈을, Voronoi는 출력과 거리 공식을 각각 선택합니다. 기존 Radial Burst 모드에서 추가 광선을 올리면 길이, 폭, 각도 편차가 반영됩니다.
 - 피벗은 변형 탭, 선택 레이어 움직임은 애니메이션 탭, Domain Warp와 Output은 소재 탭에 있습니다. 각 그룹 제목 옆 ↺는 해당 그룹만 초기화합니다. 초기화는 실행 취소할 수 있습니다.
 
@@ -64,14 +64,13 @@ Grain은 기본 목록에서 제거했습니다. PixelNoise는 Noise에서 사�
 | Ring | Broken Energy Ring, Plasma Ring, Shockwave, Flame Ring, Electric Ring, Dissolve Ring, Aura Ring, Impact Ring |
 | Radial Burst | Impact Burst, Solar Rays, Speed Burst |
 | Electric | Fork Lightning, Arc Cluster, Pulse Arc |
-| Fire | Wild Flame, Torch, Flame Wall, Ghost Fire |
 | Ripple | Broken Ripple, Water Echo, Pulse Front, Rain Rings |
 | Spiral | Energy Spiral, Vortex, Twin Helix, Frayed Spiral |
 | Beams | Spotlight, Fan Rays, Focus Beam, Wide Wash, Soft Beam, Mist Cone, Plasma Beam, Ribbon Beam, Light Shafts, Laser Core, Veil Rays |
 
-[이전 버전 Fire, Ripple, Spiral, Beams 프리셋 16종](preview-flow-effects.png)과 [기존 수식 비교](preview-flow-comparison.png)를 참고하세요.
+Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 저장 파일과 Fire 색상 팔레트는 계속 지원합니다.
 
-- Fire에서는 갈래 밀도와 갈라짐으로 불꽃 끝을 조정합니다. Ripple에서는 파문 수와 거리 감쇠를, Spiral에서는 팔 개수와 중심 감김을 조정합니다. 회전 수를 음수로 설정하면 감긴 방향이 뒤집힙니다.
+- Ripple에서는 파문 수와 거리 감쇠를, Spiral에서는 팔 개수와 중심 감김을 조정합니다. 회전 수를 음수로 설정하면 감긴 방향이 뒤집힙니다.
 - Beams의 첫 네 모드는 상단 중앙에서 아래로 퍼지는 [스포트라이트](preview-spotlights.png)입니다. 광원 반경과 상단 여백으로 시작점을 잡고 확산각, 광선 밀도, 광선 대비를 조절합니다. 방향 0°와 레이어 회전 0°에서 수직입니다. 기존 작업의 변형은 유지합니다.
 - **Beams → Profile Curve → 가는 광선**에서 가는 선 강도, 수, 폭, 중심 집중을 조절합니다. 전체 빔과 가는 광선의 곡선은 따로 저장합니다. Sharp로 뾰족한 선을, Gaussian으로 부드러운 선을 만듭니다. 강도 0은 기존 모습을 유지합니다. 새 Spotlight 계열 4종은 기본으로 켜지며 이전 저장본과 나머지 모드는 강도를 올려 켭니다. [비교 이미지](preview-fine-rays.png)와 [편집기](preview-fine-editor.png)를 참고하세요.
 - **빛줄기 다시 뽑기**로 시드를 바꿉니다. 랜덤 강도가 0이면 다시 뽑을 때 활성화됩니다. 같은 시드와 설정에서는 재생 중에도 배치가 유지됩니다. 랜덤 강도를 0으로 내리면 기존 공식을 사용합니다.
@@ -80,13 +79,13 @@ Grain은 기본 목록에서 제거했습니다. PixelNoise는 Noise에서 사�
 
 - **Profile Curve**의 가로축은 링 안쪽에서 바깥쪽으로, 선에서는 한쪽에서 반대편으로 이동합니다. 세로축은 단면 밝기입니다. 잔광은 커브와 별도로 더합니다.
 - **불규칙성**, **끊김**, **번짐 · 디테일**, **움직임**을 펼쳐 두께 편차와 끊김 빈도, 양쪽 번짐, 미세 결, 흐름 속도를 조절합니다. 속도 0은 소재의 자체 움직임을 멈춥니다.
-- 공간 심리스 Auto는 새 링, 방사광, 불꽃, 파문, 나선에 Offset Blend, 새 전기와 빔에 Axis + Fade를 사용합니다. 가장자리에 걸친 모양은 혼합되거나 흐려질 수 있습니다.
+- 공간 심리스 Auto는 새 링, 방사광, 파문, 나선에 Offset Blend, 새 전기와 빔에 Axis + Fade를 사용합니다. 가장자리에 걸친 모양은 혼합되거나 흐려질 수 있습니다.
 - 원래 수식은 각 그룹의 모드 목록 아래에 유지합니다. 예를 들어 새 Aura Ring과 기존 AuraRing은 서로 다른 모드입니다.
 - [이전 링·방사광·전기·빔 비교](preview-energy-comparison.png)에서 윗줄은 기존 소재, 아랫줄은 새 모드입니다. [전체 미리보기](preview-energy-effects.png)의 첫 두 줄은 새 링 8종이며 아래 세 줄은 왼쪽부터 기존 소재 1종과 새 모드 3종입니다.
 
 ## 절차적 소재와 변환
 
-152종의 소재가 각자의 수식과 파라미터로 미리보기와 내보내기 이미지를 계산합니다. 각 값 옆 ↺ 버튼으로 그 값만 초기화할 수 있습니다. 예전 프리셋과 기존 샘플은 저장 당시 모양을 유지합니다. 소재별 기본값으로 전환을 누르면 해당 레이어에 새 수식을 적용합니다.
+146종의 소재가 각자의 수식과 파라미터로 미리보기와 내보내기 이미지를 계산합니다. 각 값 옆 ↺ 버튼으로 그 값만 초기화할 수 있습니다. 예전 프리셋과 기존 샘플은 저장 당시 모양을 유지합니다. 소재별 기본값으로 전환을 누르면 해당 레이어에 새 수식을 적용합니다.
 
 - W로 이동, E로 회전, R로 스케일 위젯을 켭니다. Esc로 숨깁니다.
 - 빨강은 X축, 초록은 Y축입니다. 중앙을 끌면 자유 이동하거나 비율을 유지해 확대합니다. 회전 중 Shift를 누르면 15도 단위로 맞춥니다.
@@ -94,7 +93,7 @@ Grain은 기본 목록에서 제거했습니다. PixelNoise는 Noise에서 사�
 
 ## 편집
 
-- 에너지 파형을 포함한 9개 분류에 153개 프리셋이 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
+- 에너지 파형을 포함한 9개 분류에 147개 프리셋이 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
 - 타입 선택은 분류별로 묶었으며, 소재 라이브러리에서 검색·분류 필터·즐겨찾기·최근 사용을 지원합니다. 별 버튼으로 즐겨찾기를 바꾸며 목록은 브라우저에 보관합니다.
 - 최대 8개 레이어. 표시/숨김, 복제, 삭제, 순서 변경, 이름, 불투명도, 일반/더하기/곱하기/스크린/마스크 합성.
 - 레이어마다 시드, 노이즈, 왜곡, 크기, 회전, 오프셋, 스케일, 극좌표, 흑백 반전.

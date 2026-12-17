@@ -23,7 +23,6 @@
   ['Clouds','Cloud Smoke ToxicCloud'],
   ['Plasma','Plasma PlasmaV2'],
   ['Portal','CosmicPortal Wormhole'],
-  ['Fire','Fire Flame'],
   ['Water','WaterTurbulence Caustics'],
   ['Glitch','AnalogGlitch CyberBlock GlitchBlock'],
   ['Grunge','Grunge GrungeV2'],

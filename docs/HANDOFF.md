@@ -1,5 +1,11 @@
 # Ember 작업 기록
 
+## 2026-12-17 Fire 생성기 제거
+
+- Fire 그룹의 Fire, Flame, Wild Flame, Torch, Flame Wall, Ghost Fire와 상단 불꽃 샘플을 기본 목록에서 제외했다. 24개 생성기와 147개 프리셋이 남았다. 다른 그룹의 Flame Ring, Energy Flame 및 Fire 색상 팔레트는 유지한다.
+- node verify.mjs 및 Chrome localhost 렌더링 718/718 통과. 단일 HTML에서 Fire 검색과 샘플 제외, 24개 그룹·147개 프리셋, 숨긴 여섯 모드의 저장 형식 검증과 렌더링을 확인했다.
+- 노이즈 추가는 제안 단계다. 기존 Noise 안에 방향성 Gabor와 Hybrid Multifractal을 넣고, 흐름장과 이류를 공통 기능으로 설계하는 방안을 검토한다.
+
 ## 2026-12-17 생성기 통합과 Grain 제거
 
 - 기본 생성기를 39개에서 25개로 통합했다. 19개 모드를 기존 그룹의 프리셋으로 옮기고 Grain을 기본 목록에서 제외했다. 총 153개 프리셋이며 PixelNoise는 Noise에 있다. 세부 매핑은 README.md를 참고한다.

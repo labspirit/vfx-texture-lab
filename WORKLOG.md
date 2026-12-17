@@ -43,3 +43,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T07:54:40.104Z — Add independent fine ray profiles and retire GodRay and LaserBeam
 
 - 2026-12-17T08:10:05.467Z — Consolidate library into 25 generators, preserve preset kernels and retire Grain
+
+- 2026-12-17T08:23:40.052Z — Retire Fire generator and sample while preserving existing layers
