@@ -196,3 +196,6 @@ progress{width:100%}
  .layerbox{max-height:200px}.prop-body{min-height:390px}
  .tc-footer{position:sticky;bottom:0;z-index:4}
 }
+
+.material-card .browse-presets{position:absolute;top:6px;left:6px;height:18px;padding:0 5px;background:#16191dd9;color:#d0d7df;border-radius:3px;font-size:11px}
+.material-card .browse-presets:hover,.material-card .browse-presets:focus-visible{background:#426a99;color:#fff}

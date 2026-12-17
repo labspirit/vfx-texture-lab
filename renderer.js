@@ -190,6 +190,7 @@ class Renderer {
   gl.uniform2fv(program.loc('periodAxes'),period);
   gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
   gl.uniform1f(program.loc('rayPixel'),2/size);
+  gl.uniform1f(program.loc('sheetPixel'),1/(size*Math.min(layer.scaleX,layer.scaleY)));
   const parameters=new Float32Array(27);
   parameters.set(layer.values);
   EmberGeneratorShader.upload(gl,program,layer);

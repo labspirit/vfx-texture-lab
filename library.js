@@ -36,7 +36,15 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   b.onclick=click;
   return b;
  }
- for(const [id,title] of M.categories)$('category').add(new Option(title,id));
+ const generatorFilter=document.createElement('optgroup');
+ generatorFilter.label='생성기';
+ for(const group of G.groups)generatorFilter.append(new Option(group.title,'group-'+group.title));
+ $('category').append(generatorFilter);
+ const presetOrder=G.groups.flatMap(g=>g.types);
+ const categoryFilter=document.createElement('optgroup');
+ categoryFilter.label='소재 분류';
+ for(const [id,title] of M.categories)categoryFilter.append(new Option(title,id));
+ $('category').append(categoryFilter);
  $('material').onchange=e=>{
   const id=Number(e.target.value);
   const carry=G.familyOf(id)===G.familyOf(layer().type)&&!M.hasSection(layer())&&!M.hasSection({type:id});
@@ -63,16 +71,27 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   });
   star.className='material-favorite';
   star.setAttribute('aria-label',name+' 즐겨찾기');
-  card.append(pick,star);
+  const group=groupOf(id);
+  const browse=button(group.types.length+' ›',()=>{
+   $('category').value='group-'+group.title;
+   $('search').value='';
+   mode='all';
+   for(const el of document.querySelectorAll('[data-library-mode]'))el.setAttribute('aria-pressed',String(el.dataset.libraryMode==='all'));
+   showTab('presets');
+  });
+  browse.className='browse-presets';
+  browse.title=group.title+' 프리셋 '+group.types.length+'개 보기';
+  browse.setAttribute('aria-label',browse.title);
+  card.append(pick,star,browse);
   $('materials').append(card);
-  cards.set(id,{card,pick,star,label,canvas});
+  cards.set(id,{card,pick,star,label,canvas,browse});
  }
 
  function filter(){
   const query=$('search').value.trim().toLowerCase(),category=$('category').value;
   const matches=id=>{
    const [name,label,cat]=M.materials[id];
-   return (category==='all'||cat===category)&&
+   return (category==='all'||cat===category||category==='group-'+groupOf(id).title)&&
     (name+' '+label+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
     (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
   };
@@ -90,15 +109,16 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
    const ids=group.types.filter(matches);
    if(!ids.length)continue;
    const exact=(query===group.title.toLowerCase()||group.title==='Water'&&query==='caustics')&&ids.includes(group.primary)?group.primary:
-    ids.find(id=>nameOf(id).toLowerCase()===query);
+    ids.find(id=>nameOf(id).toLowerCase()===query)??ids.find(id=>G.familyOf(id).toLowerCase()===query);
    const fallback=mode==='recent'?ids.reduce((a,b)=>recent.indexOf(a)<recent.indexOf(b)?a:b):ids[0];
    visible.set(group,exact??(ids.includes(layer().type)?layer().type:fallback));
   }
-  for(const [id,{card,pick,star,label}] of cards){
+  for(const [id,{card,pick,star,label,browse}] of cards){
    const group=groupOf(id);
    const members=grouped?group.types:[id];
    card.hidden=tab==='saved'||(grouped?visible.get(group)!==id:!matches(id));
    if(card.hidden)continue;
+   browse.hidden=!grouped;
    count++;
    const title=grouped&&(!query||id===group.primary)?group.title:nameOf(id);
    label.textContent=title;
@@ -107,13 +127,14 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
    pick.setAttribute('aria-pressed',String(members.includes(layer().type)));
    star.setAttribute('aria-pressed',String(favorites.has(id)));
    star.textContent=favorites.has(id)?'★':'☆';
-   card.style.order=mode==='recent'?Math.min(...members.map(n=>recent.includes(n)?recent.indexOf(n):999)):grouped?G.groups.indexOf(group):M.materialOrder.indexOf(id);
+   const priority=grouped&&query&&[group.title,G.familyOf(id),nameOf(id)].some(s=>s.toLowerCase()===query);
+   card.style.order=priority?-1:mode==='recent'?Math.min(...members.map(n=>recent.includes(n)?recent.indexOf(n):999)):grouped?G.groups.indexOf(group):presetOrder.indexOf(id);
   }
   if(tab==='saved'){
    $('saved-list').replaceChildren();
    for(const record of saved){
     const id=record.layer.type;
-    if(category!=='all'&&category!==M.materials[id][2])continue;
+    if(category!=='all'&&category!==M.materials[id][2]&&category!=='group-'+groupOf(id).title)continue;
     if(!(record.name+' '+groupOf(id).title+' '+nameOf(id)).toLowerCase().includes(query))continue;
     count++;
     const row=document.createElement('div');
@@ -137,6 +158,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   $('empty-library').textContent=tab==='saved'&&!saved.length?'현재 레이어를 저장하면 여기에 표시됩니다.':'조건에 맞는 항목이 없습니다.';
  }
  function showTab(next){
+  if(next==='generators'&&$('category').value.startsWith('group-'))$('category').value='all';
   tab=next;
   for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(next===b.dataset.tab));
   filter();

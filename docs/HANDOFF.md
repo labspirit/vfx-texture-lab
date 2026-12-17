@@ -1,5 +1,12 @@
 # Ember 작업 기록
 
+## 2026-12-17 생성기 라이브러리와 수면 집광
+
+- 24개 카드를 14개 생성기로 통합했다. 기존 ID 0~176을 유지했다. 좌측 카드의 숫자로 해당 생성기의 프리셋만 열 수 있다. 기존 계열은 파라미터와 셰이더 선택에 계속 사용한다.
+- Water → Surface Caustics에 Sunlit Pool, Silk Refraction, Turquoise Lagoon, Rippled Reef를 추가했다. 주기적 가중치와 두 겹의 흐름으로 밝은 선과 반투명 막을 만들며 폭을 해상도에 따라 보정한다. 색이 들어간 모드는 RGB에서 수면 전체를 확인할 수 있다. RGBA에는 투명도가 있다.
+- node verify.mjs와 Chrome localhost GPU 822/822 통과. 단일 HTML에서 생성기 14개 각각의 프리셋 필터, 전체 164개, 수면 4개 모드와 컨트롤을 확인했다. preview-merged-library.png, preview-surface.png를 참고한다.
+- 다음 후보는 Curl 흐름을 따라 실선과 막을 만드는 Flow Filaments이다. 제안 단계이며 아직 구현하지 않았다.
+
 ## 2026-12-17 절차적 노이즈와 Caustics 확장
 
 - aquatic.js에 신규 ID 164~176을 추가했다. Noise 3종, Clouds 2종, Water 8종이며 총 24개 생성기와 160개 프리셋이다. Water 기본은 Swimming Pool이며 기존 Caustics ID와 수식은 보존했다.

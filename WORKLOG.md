@@ -47,3 +47,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T08:23:40.052Z — Retire Fire generator and sample while preserving existing layers
 
 - 2026-12-17T08:35:08.760Z — Add five procedural noise presets, shared curl flow and eight water caustics
+
+- 2026-12-17T08:50:47.513Z — Consolidate the generator library and add four layered surface caustics

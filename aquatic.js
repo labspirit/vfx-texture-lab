@@ -223,10 +223,82 @@ function waterBody(kernel){
   }
   return result;`;
 }
+// Periodic overlapping light sheets. Soft cell weights allow several folds
+// to cross without switching nearest-cell IDs at a junction.
+waterFamilies.sheet='Surface Caustics';
+const sheetSpec=[scale,unit('불규칙성',.9),unit('굴곡',.5),unit('잔물결',.3),seed,
+ ['빛줄기 폭',.005,.22,.005,.05],unit('겹침',.5),unit('빛막 폭',.5),unit('빛막 밝기',.5),
+ unit('산란광',.5),unit('반짝임',.3),unit('수면 밝기',.35),unit('청록색',0),speed,unit('형태 변화',.6)];
+function sheet(name,label,values){
+ add('Water','sheet',name,label,sheetSpec.map((row,i)=>[...row.slice(0,4),values[i]]),
+  {5:'빛줄기 · 겹침',9:'산란 · 수면 색상',13:'움직임'},'Gaussian');
+}
+sheet('Sunlit Pool','햇빛과 잔물결',[5,.94,.48,.43,32, .065,.65,.48,.33, .68,.8,.38,0, .72,.68]);
+sheet('Silk Refraction','겹친 빛막',[4,.92,.44,.09,81, .09,.97,.95,.66, .18,.05,.15,0, .52,.8]);
+sheet('Turquoise Lagoon','청록빛 수면',[4,.91,.27,.12,26, .10,.54,.58,.32, .48,.08,.42,.94, .56,.65]);
+sheet('Rippled Reef','산호초 잔파도',[7,.97,.35,.54,15, .075,.67,.52,.29, .51,.36,.53,.74, .67,.55]);
+
+const sheetBody=`
+ vec2 t=orbit(secondsLocal,P[13]);
+ float f=P[0],seed=P[4];
+ vec2 ph=mod(seed*vec2(.53,.81),TAU)+t*P[14];
+ vec2 u=x+.105*t/f;
+ float low=max(1.,floor(.55*f));
+ vec2 current=streamCurl(u,low,ph,.14);
+ vec2 w=u+.34*P[2]*current/f;
+ vec2 fine=streamCurl(w,f,ph.yx,.38);
+ w+=P[2]*.15*fine/f;
+ vec2 ripples=streamCurl(w,2.*f,ph*1.3,.2);
+ w+=P[3]*(.066*ripples+.019*streamCurl(w,5.*f,ph.yx,.1))/f;
+ float haze=latticeAt(u+.12*current/f,low,seed+12.);
+ float grain=latticeAt(w,f*3.,seed+42.);
+ float tint=P[11]*(.5+.64*haze+.22*grain+.16*latticeAt(w,7.*f,seed+4.));
+ float total=0.;
+ for(int layer=0;layer<2;layer++){
+  float z=float(layer);
+  if(layer==1&&P[6]==0.)break;
+  vec2 q=w*f+z*(.29*current+.16*fine+.14*vec2(cos(ph.x),sin(ph.y)));
+  vec2 baseCell=floor(q);
+  float weights[9];
+  float sum=0.;
+  for(int j=0;j<9;j++){
+   vec2 off=vec2(mod(float(j),3.),floor(float(j)/3.))-1.;
+   vec2 id=mod(baseCell+off,f);
+   vec2 r=vec2(rndCell(id,2.,seed),rndCell(id,6.,seed));
+   vec2 d=fract(q)-off-.5-.44*P[1]*sin(TAU*r+ph);
+   float dd=dot(d,d);
+   float g=exp(-6.5*dd)*(1.-smoothstep(.98,1.12,dd));
+   weights[j]=g;sum+=g;
+  }
+  float gate=latticeAt(w+z*.23,f,seed+7.);
+  float gap=P[7]*(.05+.37*smoothstep(.23,.81,gate));
+  float beam=0.;
+  for(int j=0;j<9;j++){
+   float v=weights[j]/max(sum,.000001);
+   if(v<.012)continue;
+   float d=v-.51;
+   float rawWidth=P[5]*(.68+1.1*grain);
+   float width=sqrt(rawWidth*rawWidth+pow(min(.21,4.8*f*sheetPixel),2.));
+   float edge=profileAt(.5+.5*d/width)*(1.-smoothstep(.86,1.,abs(d)/width));
+   float fold=abs(d+gap);
+   float reflected=profileAt(.5+.5*(d+gap)/width)*(1.-smoothstep(.86,1.,fold/width));
+   float film=smoothstep(-gap-.026,-gap+.023,d)*(1.-smoothstep(-.015,.045,d));
+   float glow=P[9]*(.27*exp(-abs(d)*9.)+.13*exp(-fold*11.));
+   beam+=smoothstep(.012,.11,v)*(.48*edge*rawWidth/width+glow+P[8]*(.40*film+.68*reflected*rawWidth/width));
+  }
+  total+=beam*(layer==0?.56+.6*gate:P[6]*(.12+.86*(1.-gate)));
+ }
+ float star=latticeAt(u+.035*current/f,f*10.,seed+57.);
+ float glints=P[10]*pow(smoothstep(.72,1.,star),3.)*smoothstep(.39,.82,grain)*1.3;
+ // Compress highlights so overlapping translucent rims remain distinct.
+ total=.84*(1.-exp(-1.18*total));
+ float y=tint+(1.-.66*tint)*total+glints;
+ vec3 sea=mix(vec3(.048,.245,.34),vec3(.40,.78,.82),smoothstep(.15,.75,tint+.18*total));
+ return mix(vec3(y),sea+vec3(1.04,.8,.77)*(total+glints),P[12]);`;
 function shader(kernel){
  const water=!!waterFamilies[kernel];
- return base+(water?'vec3':'float')+' energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+
-  (water?waterBody(kernel):bodies[kernel])+'}';
+ return (kernel==='sheet'?'uniform float sheetPixel;':'')+base+(water?'vec3':'float')+' energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+
+  (kernel==='sheet'?sheetBody:water?waterBody(kernel):bodies[kernel])+'}';
 }
 globalThis.EmberAquatic={entries,byName,waterFamilies,shader,curlMath};
 })();

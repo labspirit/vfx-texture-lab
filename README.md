@@ -22,8 +22,8 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 
 ## 생성기와 프리셋
 
-- **생성기**에서 24개 그룹 중 하나를 고릅니다. 오른쪽 소재 탭의 **모드**에서 같은 계열의 기존 수식끼리 전환하면 이름이 같은 파라미터가 새 범위 안에서 유지됩니다. 라이브러리의 **프리셋** 탭은 해당 소재의 기본값을 적용합니다.
-- **프리셋**에서 160종을 이름으로 검색합니다. **＋ 내 소재 저장**은 선택한 레이어를 이름과 함께 **내 소재**에 보관합니다. 이 목록은 현재 브라우저에 저장됩니다. 다른 컴퓨터에서는 상단 **파일 → 프리셋 저장**으로 전체 작업 JSON을 옮기세요.
+- **생성기**에서 14개 그룹 중 하나를 고릅니다. 카드 왼쪽 위의 숫자를 클릭하면 해당 생성기의 프리셋만 열립니다. 생성기 탭으로 돌아오면 필터가 해제됩니다. 오른쪽 소재 탭의 **모드**에서 같은 계열의 기존 수식끼리 전환하면 이름이 같은 파라미터가 새 범위 안에서 유지됩니다. 라이브러리의 **프리셋** 탭은 해당 소재의 기본값을 적용합니다.
+- **프리셋**에서 164종을 이름으로 검색합니다. **＋ 내 소재 저장**은 선택한 레이어를 이름과 함께 **내 소재**에 보관합니다. 이 목록은 현재 브라우저에 저장됩니다. 다른 컴퓨터에서는 상단 **파일 → 프리셋 저장**으로 전체 작업 JSON을 옮기세요.
 - 기존 Ring 모드에서 Wave, Multi Ring, Glow를 함께 펼쳐 파형, 반복, 발광을 조합합니다. Shape에서 Fill, Outline, Both를 선택합니다. Noise는 알고리즘과 프랙탈을, Voronoi는 출력과 거리 공식을 각각 선택합니다. 기존 Radial Burst 모드에서 추가 광선을 올리면 길이, 폭, 각도 편차가 반영됩니다.
 - 피벗은 변형 탭, 선택 레이어 움직임은 애니메이션 탭, Domain Warp와 Output은 소재 탭에 있습니다. 각 그룹 제목 옆 ↺는 해당 그룹만 초기화합니다. 초기화는 실행 취소할 수 있습니다.
 
@@ -33,7 +33,8 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 
 - **Noise**에서 Gabor Directional은 방향과 주파수, 대역폭으로 결을 만듭니다. Hybrid Multifractal은 큰 무늬와 작은 디테일의 연동을 조절합니다. Curl Noise는 벡터의 방향 투영과 크기를 섞은 흑백 마스크입니다. 별도의 RG 벡터 맵 내보내기는 지원하지 않습니다.
 - **Clouds**에서 Flow Turbulence는 흐름을 따라 밀도를 이동시킵니다. 이류 단계를 높이면 이동 경로가 부드러워지고 연산량이 늘어납니다. Pyroclastic Billow는 팽창과 접힘을 조절해 폭발 구름을 만듭니다.
-- **Water**를 선택하면 Swimming Pool이 기본입니다. 모드 목록에서 Refractive Caustics의 Swimming Pool, Shallow Water, Deep Ocean, Crystal Water를 고를 수 있습니다. 물결의 곡률로 빛이 모이는 위치를 근사합니다. Crystal Water는 색 분산이 켜져 있으니 RGBA로 확인하세요.
+- **Water**의 기본은 Sunlit Pool입니다. [Surface Caustics 4종 비교](preview-surface.png)에서 왼쪽 위부터 반짝이는 물결, 겹친 빛막(Silk Refraction), 청록빛 수면(Turquoise Lagoon), 잔파도(Rippled Reef)를 확인할 수 있습니다. 빛줄기 폭, 겹침과 빛막 폭·밝기를 따로 조절합니다. 색상은 RGB에서 확인하고, 흑백 마스크로 쓸 때는 청록색을 0으로 조절하세요.
+- 모드 목록에서 Refractive Caustics의 Swimming Pool, Shallow Water, Deep Ocean, Crystal Water를 고를 수 있습니다. 물결의 곡률로 빛이 모이는 위치를 근사합니다. Crystal Water는 색 분산이 켜져 있으니 RGBA로 확인하세요.
 - **Voronoi Caustics**에는 Stylized와 Lava Web, **Flow Caustics**에는 Magic Liquid와 Energy Caustics가 있습니다. 기존 수식은 Caustics (Legacy)로 남겼습니다. 새 물빛 모드의 Profile Curve는 빛줄기의 단면을, 새 노이즈는 밝기를 조절합니다.
 - 소재 탭의 **Flow / Curl**은 다른 생성기에도 적용할 수 있습니다. 흐름 강도를 0보다 크게 설정하세요. 공간 심리스는 Auto와 Tile Lock을 함께 쓰면 새 모드 자체의 주기가 적용됩니다. 시간 심리스는 별도로 켜세요. 공통 흐름이나 Domain Warp까지 움직일 경우 두 시점을 혼합해 루프를 연결합니다.
 
@@ -45,20 +46,21 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 | --- | --- |
 | Radial Burst | Flower(Petals), Spark, Flare, Cross, StarFlare |
 | Shape | MetaBalls |
-| Grid | Fabric, Weave |
+| Gradient | Glow |
+| Pattern | Grid, Dots, Checker, Tiles, Lines, Fabric, Weave, Symmetry |
 | Noise | PixelNoise, StripeNoise, GeoRelief, FractalCamo, MarbleNoise |
-| Clouds | Lava |
-| Grunge | Squiggles |
-| Ripple | Wood |
+| Clouds | Lava, Plasma |
+| Noise | Grunge, Squiggles |
+| Ring | Ripple, Wood |
 | Energy Wave | Aurora |
-| Portal | Twirl |
+| Spiral | Portal, Twirl |
 | Water | DistortionWave |
 
 Grain은 기본 목록에서 제거했습니다. PixelNoise는 Noise에서 사각 픽셀 무늬를 생성합니다. 기존 저장본의 소재 ID와 고유 설정은 유지됩니다.
 
 ## Energy Wave와 Profile Curve
 
-- 생성기 첫 카드 **Energy Wave**를 선택하고 알파 보기로 전환하면 검은 바탕에 오른쪽으로 길게 뻗는 흰 파형이 보입니다. 기본 시드는 35이고 파형은 2개입니다. 피크 · 감쇠 · 번짐에서 불규칙성(0.96), 가로 번짐(0.76), 꼬리 길이와 끊김을, 디테일 · 움직임에서 미세 선과 흐름 속도를 조절합니다.
+- 생성기 카드 **Energy Wave**를 선택하고 알파 보기로 전환하면 검은 바탕에 오른쪽으로 길게 뻗는 흰 파형이 보입니다. 기본 시드는 35이고 파형은 2개입니다. 피크 · 감쇠 · 번짐에서 불규칙성(0.96), 가로 번짐(0.76), 꼬리 길이와 끊김을, 디테일 · 움직임에서 미세 선과 흐름 속도를 조절합니다.
 - 기존 Energy Wave 저장본에서는 새 설정 두 개가 0으로 열립니다. 기존 작업을 보관한 뒤 프리셋 탭에서 Energy Wave를 다시 선택하면 새 기본값을 적용합니다. 가로 번짐은 파형 방향과 함께 회전합니다.
 - Energy Wave 그룹은 모드를 바꿀 때 해당 프리셋의 설정과 커브를 불러옵니다. Energy Wave, Spectrum, Light Curtain, Energy Flame, Wave Pulse, Streak, Lightning Wave, Energy Band를 지원합니다. 편집한 설정은 모드 전환 전에 **내 소재 저장**으로 보관할 수 있습니다.
 - **Profile Curve**에서 X는 파형 단면의 위치 또는 일반 소재의 입력 밝기이며 Y는 출력 밝기입니다. 빈 곳 클릭으로 점을 추가하고 드래그 또는 X/Y 숫자로 이동합니다. 양 끝점은 X를 고정합니다. 내부 점은 − 또는 Delete로 지웁니다. ↺는 해당 소재의 기본 커브를 복원합니다.
@@ -67,14 +69,14 @@ Grain은 기본 목록에서 제거했습니다. PixelNoise는 Noise에서 사�
 
 ## 단면 커브를 지원하는 생성기
 
-생성기 카드로 들어가면 아래 각 그룹의 첫 프리셋부터 시작합니다. 오른쪽 **소재 → 모드**에서 새 모드와 기존 모드를 선택할 수 있습니다. 새 모드로 전환하면 해당 모드의 설정과 커브가 적용됩니다. 수정한 설정을 보관하려면 전환 전에 **내 소재 저장**을 사용합니다.
+오른쪽 **소재 → 모드**에서 새 모드와 기존 모드를 선택할 수 있습니다. 새 모드로 전환하면 해당 모드의 설정과 커브가 적용됩니다. 수정한 설정을 보관하려면 전환 전에 **내 소재 저장**을 사용합니다.
 
 | 생성기 | 새 모드 |
 | --- | --- |
 | Ring | Broken Energy Ring, Plasma Ring, Shockwave, Flame Ring, Electric Ring, Dissolve Ring, Aura Ring, Impact Ring |
 | Radial Burst | Impact Burst, Solar Rays, Speed Burst |
 | Electric | Fork Lightning, Arc Cluster, Pulse Arc |
-| Ripple | Broken Ripple, Water Echo, Pulse Front, Rain Rings |
+| Ring → Ripple | Broken Ripple, Water Echo, Pulse Front, Rain Rings |
 | Spiral | Energy Spiral, Vortex, Twin Helix, Frayed Spiral |
 | Beams | Spotlight, Fan Rays, Focus Beam, Wide Wash, Soft Beam, Mist Cone, Plasma Beam, Ribbon Beam, Light Shafts, Laser Core, Veil Rays |
 
@@ -103,7 +105,7 @@ Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 �
 
 ## 편집
 
-- 에너지 파형을 포함한 9개 분류에 160개 프리셋이 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
+- 에너지 파형을 포함한 9개 분류에 164개 프리셋이 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
 - 타입 선택은 분류별로 묶었으며, 소재 라이브러리에서 검색·분류 필터·즐겨찾기·최근 사용을 지원합니다. 별 버튼으로 즐겨찾기를 바꾸며 목록은 브라우저에 보관합니다.
 - 최대 8개 레이어. 표시/숨김, 복제, 삭제, 순서 변경, 이름, 불투명도, 일반/더하기/곱하기/스크린/마스크 합성.
 - 레이어마다 시드, 노이즈, 왜곡, 크기, 회전, 오프셋, 스케일, 극좌표, 흑백 반전.

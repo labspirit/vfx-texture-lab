@@ -31,6 +31,8 @@
  ];
  // A mode keeps its shader and parameter family when its library card is merged.
  const mergedInto={
+  Glow:'Gradient',Grid:'Pattern',Dots:'Pattern',Checker:'Pattern',Tiles:'Pattern',
+  Lines:'Pattern',Symmetry:'Pattern',Grunge:'Noise',Plasma:'Clouds',Ripple:'Ring',Portal:'Spiral',
   Petals:'Radial Burst',Spark:'Radial Burst',MetaBalls:'Shape',Fabric:'Grid',
   PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',FractalCamo:'Noise',MarbleNoise:'Noise',
   Lava:'Clouds',Squiggles:'Grunge',Wood:'Ripple',Aurora:'Energy Wave',
@@ -40,16 +42,20 @@
  const familyOf=id=>sourceByType.get(id)??byType.get(id).title;
  function register(title,names){
   const types=names.map(name=>M.materials.findIndex(m=>m[0]===name));
-  const target=mergedInto[title];
-  const group=target?groups.find(g=>g.title===target):{title,types:[],primary:types[0]};
-  if(!group)throw Error('누락된 생성기 '+target);
+  let target=title;
+  while(mergedInto[target])target=mergedInto[target];
+  let group=groups.find(g=>g.title===target);
+  if(!group){
+   group={title:target,types:[],primary:types[0]};
+   groups.push(group);
+  }
   group.types.push(...types);
   for(const id of types){
    if(id<0||byType.has(id))throw Error('잘못된 소재 그룹 '+title);
    sourceByType.set(id,title);
    byType.set(id,group);
   }
-  if(!target)groups.push(group);
+  return group;
  }
  register('Energy Wave',EmberWave.modes.map(m=>m[0]));
  for(const [title,names] of families){
@@ -61,8 +67,9 @@
   }
   const added=EmberAquatic.entries.filter(e=>e.group===title).map(e=>e.name);
   const existing=[...modes,...names.split(' ').filter(Boolean)];
-  register(title,title==='Water'?[...added,...existing]:[...existing,...added]);
-  for(const id of groups.find(g=>g.title===title)?.types||[]){
+  if(title==='Water')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='sheet')-Number(EmberAquatic.byName.get(a).kernel==='sheet'));
+  const group=register(title,title==='Water'?[...added,...existing]:[...existing,...added]);
+  for(const id of group.types){
    const entry=M.fluid({type:id});
    if(entry)sourceByType.set(id,EmberAquatic.waterFamilies[entry.kernel]||entry.name);
   }
@@ -72,6 +79,9 @@
   register(name,[name]);
  }
 
+ // Sort the library by construction method, keeping every saved material ID.
+ const order=['Shape','Gradient','Pattern','Noise','Voronoi','Clouds','Water','Ring','Spiral','Radial Burst','Beams','Energy Wave','Electric','Glitch'];
+ groups.sort((a,b)=>order.indexOf(a.title)-order.indexOf(b.title));
  for(const [id,[name]] of M.materials.entries())if(!byType.has(id))byType.set(id,{title:name,primary:id,types:[id]});
 
  // Numeric descriptors: caption, min, max, step, default. Mode lists use integer IDs.

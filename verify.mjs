@@ -6,17 +6,17 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./energy-effects.js');await import('./aquatic.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
 const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
-assert.equal(M.materials.length,177);assert.equal(new Set(M.materialOrder).size,160);
+assert.equal(M.materials.length,181);assert.equal(new Set(M.materialOrder).size,164);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
-assert.equal(Object.values(EmberParameters).flat().length,1487);
+assert.equal(Object.values(EmberParameters).flat().length,1547);
 for(const index of M.materialOrder){
  const scene=M.newScene();
  scene.layers[0]=M.procedural(index);
  assert.deepEqual(M.validate(scene),scene);
 }
 assert.equal(EmberWave.modes.length,8);
-assert.equal(EmberAquatic.entries.length,13);
-assert.equal(M.materials[EmberGenerators.groups.find(g=>g.title==='Water').primary][0],'Swimming Pool');
+assert.equal(EmberAquatic.entries.length,17);
+assert.equal(M.materials[EmberGenerators.groups.find(g=>g.title==='Water').primary][0],'Sunlit Pool');
 for(const entry of EmberAquatic.entries){
  const type=M.materials.findIndex(([name])=>entry.name===name);
  const layer=M.procedural(type);
@@ -38,7 +38,7 @@ assert.deepEqual(Object.values(EmberEffects.families).map(m=>m.length),[8,3,3,7,
 for(const [i,entry] of EmberEffects.entries.entries()){
  const type=M.firstEffect+i,l=M.procedural(type);
  if(entry.family==='Fire')assert.ok(!M.materialOrder.includes(type));
- else assert.equal(EmberGenerators.byType.get(type).title,entry.family);
+ else assert.equal(EmberGenerators.byType.get(type).title,entry.family==='Ripple'?'Ring':entry.family);
  assert.equal(l.values.length,entry.family==='Beams'?27:18);
  if(entry.family==='Beams'){
   const old=M.newScene();old.layers=[{...l,values:l.values.slice(0,18)}];
@@ -103,17 +103,24 @@ for(const key of Object.keys(M.tileDefaults))delete migrated[key];
 delete migrated.layers[0].tileMethod;
 assert.equal(M.validate(migrated).layers[0].tileMethod,'blend');
 assert.equal(M.validate(migrated).temporal,false);
-assert.equal(EmberGenerators.byType.size,177);
-assert.equal(EmberGenerators.groups.length,24);
-for(const [title,name] of Object.entries({Ripple:'Broken Ripple',Spiral:'Energy Spiral',Beams:'Spotlight'})){
+assert.equal(EmberGenerators.byType.size,181);
+assert.equal(EmberGenerators.groups.length,14);
+for(const [title,name] of Object.entries({Ring:'Broken Energy Ring',Spiral:'Energy Spiral',Beams:'Spotlight'})){
  const group=EmberGenerators.groups.find(g=>g.title===title);
  assert.equal(M.materials[group.primary][0],name);
 }
 assert.deepEqual(EmberGenerators.groups.flatMap(g=>g.types).sort((a,b)=>a-b),[...M.materialOrder].sort((a,b)=>a-b));
+for(const [name,title] of Object.entries({
+ Glow:'Gradient',Dots:'Pattern',Checker:'Pattern',Tiles:'Pattern',Lines:'Pattern',Symmetry:'Pattern',
+ Grunge:'Noise',Plasma:'Clouds',Ripple:'Ring',Portal:'Spiral'
+})){
+ const ids=M.materialOrder.filter(id=>EmberGenerators.familyOf(id)===name);
+ assert.ok(ids.length>0&&ids.every(id=>EmberGenerators.byType.get(id).title===title));
+}
 for(const [name,title] of Object.entries({Flower:'Radial Burst',Spark:'Radial Burst',MetaBalls:'Shape',
- Fabric:'Grid',Weave:'Grid',PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',
- FractalCamo:'Noise',MarbleNoise:'Noise',Lava:'Clouds',Squiggles:'Grunge',Wood:'Ripple',
- Aurora:'Energy Wave',Twirl:'Portal',DistortionWave:'Water'})){
+ Fabric:'Pattern',Weave:'Pattern',PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',
+ FractalCamo:'Noise',MarbleNoise:'Noise',Lava:'Clouds',Squiggles:'Noise',Wood:'Ring',
+ Aurora:'Energy Wave',Twirl:'Spiral',DistortionWave:'Water'})){
  const id=M.materials.findIndex(m=>m[0]===name);
  assert.equal(EmberGenerators.byType.get(id).title,title,name);
  assert.notEqual(EmberGenerators.familyOf(id),title);

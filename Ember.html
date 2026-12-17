@@ -197,6 +197,9 @@ progress{width:100%}
  .layerbox{max-height:200px}.prop-body{min-height:390px}
  .tc-footer{position:sticky;bottom:0;z-index:4}
 }
+
+.material-card .browse-presets{position:absolute;top:6px;left:6px;height:18px;padding:0 5px;background:#16191dd9;color:#d0d7df;border-radius:3px;font-size:11px}
+.material-card .browse-presets:hover,.material-card .browse-presets:focus-visible{background:#426a99;color:#fff}
 </style></head><body>
 <div id="tc-layout-proposals"><div id="studio" class="tc-app tc-classic">
 <header class="tc-header">
@@ -2043,10 +2046,82 @@ function waterBody(kernel){
   }
   return result;`;
 }
+// Periodic overlapping light sheets. Soft cell weights allow several folds
+// to cross without switching nearest-cell IDs at a junction.
+waterFamilies.sheet='Surface Caustics';
+const sheetSpec=[scale,unit('불규칙성',.9),unit('굴곡',.5),unit('잔물결',.3),seed,
+ ['빛줄기 폭',.005,.22,.005,.05],unit('겹침',.5),unit('빛막 폭',.5),unit('빛막 밝기',.5),
+ unit('산란광',.5),unit('반짝임',.3),unit('수면 밝기',.35),unit('청록색',0),speed,unit('형태 변화',.6)];
+function sheet(name,label,values){
+ add('Water','sheet',name,label,sheetSpec.map((row,i)=>[...row.slice(0,4),values[i]]),
+  {5:'빛줄기 · 겹침',9:'산란 · 수면 색상',13:'움직임'},'Gaussian');
+}
+sheet('Sunlit Pool','햇빛과 잔물결',[5,.94,.48,.43,32, .065,.65,.48,.33, .68,.8,.38,0, .72,.68]);
+sheet('Silk Refraction','겹친 빛막',[4,.92,.44,.09,81, .09,.97,.95,.66, .18,.05,.15,0, .52,.8]);
+sheet('Turquoise Lagoon','청록빛 수면',[4,.91,.27,.12,26, .10,.54,.58,.32, .48,.08,.42,.94, .56,.65]);
+sheet('Rippled Reef','산호초 잔파도',[7,.97,.35,.54,15, .075,.67,.52,.29, .51,.36,.53,.74, .67,.55]);
+
+const sheetBody=`
+ vec2 t=orbit(secondsLocal,P[13]);
+ float f=P[0],seed=P[4];
+ vec2 ph=mod(seed*vec2(.53,.81),TAU)+t*P[14];
+ vec2 u=x+.105*t/f;
+ float low=max(1.,floor(.55*f));
+ vec2 current=streamCurl(u,low,ph,.14);
+ vec2 w=u+.34*P[2]*current/f;
+ vec2 fine=streamCurl(w,f,ph.yx,.38);
+ w+=P[2]*.15*fine/f;
+ vec2 ripples=streamCurl(w,2.*f,ph*1.3,.2);
+ w+=P[3]*(.066*ripples+.019*streamCurl(w,5.*f,ph.yx,.1))/f;
+ float haze=latticeAt(u+.12*current/f,low,seed+12.);
+ float grain=latticeAt(w,f*3.,seed+42.);
+ float tint=P[11]*(.5+.64*haze+.22*grain+.16*latticeAt(w,7.*f,seed+4.));
+ float total=0.;
+ for(int layer=0;layer<2;layer++){
+  float z=float(layer);
+  if(layer==1&&P[6]==0.)break;
+  vec2 q=w*f+z*(.29*current+.16*fine+.14*vec2(cos(ph.x),sin(ph.y)));
+  vec2 baseCell=floor(q);
+  float weights[9];
+  float sum=0.;
+  for(int j=0;j<9;j++){
+   vec2 off=vec2(mod(float(j),3.),floor(float(j)/3.))-1.;
+   vec2 id=mod(baseCell+off,f);
+   vec2 r=vec2(rndCell(id,2.,seed),rndCell(id,6.,seed));
+   vec2 d=fract(q)-off-.5-.44*P[1]*sin(TAU*r+ph);
+   float dd=dot(d,d);
+   float g=exp(-6.5*dd)*(1.-smoothstep(.98,1.12,dd));
+   weights[j]=g;sum+=g;
+  }
+  float gate=latticeAt(w+z*.23,f,seed+7.);
+  float gap=P[7]*(.05+.37*smoothstep(.23,.81,gate));
+  float beam=0.;
+  for(int j=0;j<9;j++){
+   float v=weights[j]/max(sum,.000001);
+   if(v<.012)continue;
+   float d=v-.51;
+   float rawWidth=P[5]*(.68+1.1*grain);
+   float width=sqrt(rawWidth*rawWidth+pow(min(.21,4.8*f*sheetPixel),2.));
+   float edge=profileAt(.5+.5*d/width)*(1.-smoothstep(.86,1.,abs(d)/width));
+   float fold=abs(d+gap);
+   float reflected=profileAt(.5+.5*(d+gap)/width)*(1.-smoothstep(.86,1.,fold/width));
+   float film=smoothstep(-gap-.026,-gap+.023,d)*(1.-smoothstep(-.015,.045,d));
+   float glow=P[9]*(.27*exp(-abs(d)*9.)+.13*exp(-fold*11.));
+   beam+=smoothstep(.012,.11,v)*(.48*edge*rawWidth/width+glow+P[8]*(.40*film+.68*reflected*rawWidth/width));
+  }
+  total+=beam*(layer==0?.56+.6*gate:P[6]*(.12+.86*(1.-gate)));
+ }
+ float star=latticeAt(u+.035*current/f,f*10.,seed+57.);
+ float glints=P[10]*pow(smoothstep(.72,1.,star),3.)*smoothstep(.39,.82,grain)*1.3;
+ // Compress highlights so overlapping translucent rims remain distinct.
+ total=.84*(1.-exp(-1.18*total));
+ float y=tint+(1.-.66*tint)*total+glints;
+ vec3 sea=mix(vec3(.048,.245,.34),vec3(.40,.78,.82),smoothstep(.15,.75,tint+.18*total));
+ return mix(vec3(y),sea+vec3(1.04,.8,.77)*(total+glints),P[12]);`;
 function shader(kernel){
  const water=!!waterFamilies[kernel];
- return base+(water?'vec3':'float')+' energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+
-  (water?waterBody(kernel):bodies[kernel])+'}';
+ return (kernel==='sheet'?'uniform float sheetPixel;':'')+base+(water?'vec3':'float')+' energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+
+  (kernel==='sheet'?sheetBody:water?waterBody(kernel):bodies[kernel])+'}';
 }
 globalThis.EmberAquatic={entries,byName,waterFamilies,shader,curlMath};
 })();
@@ -2246,6 +2321,8 @@ globalThis.EmberModel={fluid,firstWave,firstEffect,isEffect,hasSection,isWave,de
  ];
  // A mode keeps its shader and parameter family when its library card is merged.
  const mergedInto={
+  Glow:'Gradient',Grid:'Pattern',Dots:'Pattern',Checker:'Pattern',Tiles:'Pattern',
+  Lines:'Pattern',Symmetry:'Pattern',Grunge:'Noise',Plasma:'Clouds',Ripple:'Ring',Portal:'Spiral',
   Petals:'Radial Burst',Spark:'Radial Burst',MetaBalls:'Shape',Fabric:'Grid',
   PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',FractalCamo:'Noise',MarbleNoise:'Noise',
   Lava:'Clouds',Squiggles:'Grunge',Wood:'Ripple',Aurora:'Energy Wave',
@@ -2255,16 +2332,20 @@ globalThis.EmberModel={fluid,firstWave,firstEffect,isEffect,hasSection,isWave,de
  const familyOf=id=>sourceByType.get(id)??byType.get(id).title;
  function register(title,names){
   const types=names.map(name=>M.materials.findIndex(m=>m[0]===name));
-  const target=mergedInto[title];
-  const group=target?groups.find(g=>g.title===target):{title,types:[],primary:types[0]};
-  if(!group)throw Error('누락된 생성기 '+target);
+  let target=title;
+  while(mergedInto[target])target=mergedInto[target];
+  let group=groups.find(g=>g.title===target);
+  if(!group){
+   group={title:target,types:[],primary:types[0]};
+   groups.push(group);
+  }
   group.types.push(...types);
   for(const id of types){
    if(id<0||byType.has(id))throw Error('잘못된 소재 그룹 '+title);
    sourceByType.set(id,title);
    byType.set(id,group);
   }
-  if(!target)groups.push(group);
+  return group;
  }
  register('Energy Wave',EmberWave.modes.map(m=>m[0]));
  for(const [title,names] of families){
@@ -2276,8 +2357,9 @@ globalThis.EmberModel={fluid,firstWave,firstEffect,isEffect,hasSection,isWave,de
   }
   const added=EmberAquatic.entries.filter(e=>e.group===title).map(e=>e.name);
   const existing=[...modes,...names.split(' ').filter(Boolean)];
-  register(title,title==='Water'?[...added,...existing]:[...existing,...added]);
-  for(const id of groups.find(g=>g.title===title)?.types||[]){
+  if(title==='Water')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='sheet')-Number(EmberAquatic.byName.get(a).kernel==='sheet'));
+  const group=register(title,title==='Water'?[...added,...existing]:[...existing,...added]);
+  for(const id of group.types){
    const entry=M.fluid({type:id});
    if(entry)sourceByType.set(id,EmberAquatic.waterFamilies[entry.kernel]||entry.name);
   }
@@ -2287,6 +2369,9 @@ globalThis.EmberModel={fluid,firstWave,firstEffect,isEffect,hasSection,isWave,de
   register(name,[name]);
  }
 
+ // Sort the library by construction method, keeping every saved material ID.
+ const order=['Shape','Gradient','Pattern','Noise','Voronoi','Clouds','Water','Ring','Spiral','Radial Burst','Beams','Energy Wave','Electric','Glitch'];
+ groups.sort((a,b)=>order.indexOf(a.title)-order.indexOf(b.title));
  for(const [id,[name]] of M.materials.entries())if(!byType.has(id))byType.set(id,{title:name,primary:id,types:[id]});
 
  // Numeric descriptors: caption, min, max, step, default. Mode lists use integer IDs.
@@ -2822,6 +2907,7 @@ class Renderer {
   gl.uniform2fv(program.loc('periodAxes'),period);
   gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
   gl.uniform1f(program.loc('rayPixel'),2/size);
+  gl.uniform1f(program.loc('sheetPixel'),1/(size*Math.min(layer.scaleX,layer.scaleY)));
   const parameters=new Float32Array(27);
   parameters.set(layer.values);
   EmberGeneratorShader.upload(gl,program,layer);
@@ -3361,7 +3447,15 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   b.onclick=click;
   return b;
  }
- for(const [id,title] of M.categories)$('category').add(new Option(title,id));
+ const generatorFilter=document.createElement('optgroup');
+ generatorFilter.label='생성기';
+ for(const group of G.groups)generatorFilter.append(new Option(group.title,'group-'+group.title));
+ $('category').append(generatorFilter);
+ const presetOrder=G.groups.flatMap(g=>g.types);
+ const categoryFilter=document.createElement('optgroup');
+ categoryFilter.label='소재 분류';
+ for(const [id,title] of M.categories)categoryFilter.append(new Option(title,id));
+ $('category').append(categoryFilter);
  $('material').onchange=e=>{
   const id=Number(e.target.value);
   const carry=G.familyOf(id)===G.familyOf(layer().type)&&!M.hasSection(layer())&&!M.hasSection({type:id});
@@ -3388,16 +3482,27 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   });
   star.className='material-favorite';
   star.setAttribute('aria-label',name+' 즐겨찾기');
-  card.append(pick,star);
+  const group=groupOf(id);
+  const browse=button(group.types.length+' ›',()=>{
+   $('category').value='group-'+group.title;
+   $('search').value='';
+   mode='all';
+   for(const el of document.querySelectorAll('[data-library-mode]'))el.setAttribute('aria-pressed',String(el.dataset.libraryMode==='all'));
+   showTab('presets');
+  });
+  browse.className='browse-presets';
+  browse.title=group.title+' 프리셋 '+group.types.length+'개 보기';
+  browse.setAttribute('aria-label',browse.title);
+  card.append(pick,star,browse);
   $('materials').append(card);
-  cards.set(id,{card,pick,star,label,canvas});
+  cards.set(id,{card,pick,star,label,canvas,browse});
  }
 
  function filter(){
   const query=$('search').value.trim().toLowerCase(),category=$('category').value;
   const matches=id=>{
    const [name,label,cat]=M.materials[id];
-   return (category==='all'||cat===category)&&
+   return (category==='all'||cat===category||category==='group-'+groupOf(id).title)&&
     (name+' '+label+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
     (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
   };
@@ -3415,15 +3520,16 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
    const ids=group.types.filter(matches);
    if(!ids.length)continue;
    const exact=(query===group.title.toLowerCase()||group.title==='Water'&&query==='caustics')&&ids.includes(group.primary)?group.primary:
-    ids.find(id=>nameOf(id).toLowerCase()===query);
+    ids.find(id=>nameOf(id).toLowerCase()===query)??ids.find(id=>G.familyOf(id).toLowerCase()===query);
    const fallback=mode==='recent'?ids.reduce((a,b)=>recent.indexOf(a)<recent.indexOf(b)?a:b):ids[0];
    visible.set(group,exact??(ids.includes(layer().type)?layer().type:fallback));
   }
-  for(const [id,{card,pick,star,label}] of cards){
+  for(const [id,{card,pick,star,label,browse}] of cards){
    const group=groupOf(id);
    const members=grouped?group.types:[id];
    card.hidden=tab==='saved'||(grouped?visible.get(group)!==id:!matches(id));
    if(card.hidden)continue;
+   browse.hidden=!grouped;
    count++;
    const title=grouped&&(!query||id===group.primary)?group.title:nameOf(id);
    label.textContent=title;
@@ -3432,13 +3538,14 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
    pick.setAttribute('aria-pressed',String(members.includes(layer().type)));
    star.setAttribute('aria-pressed',String(favorites.has(id)));
    star.textContent=favorites.has(id)?'★':'☆';
-   card.style.order=mode==='recent'?Math.min(...members.map(n=>recent.includes(n)?recent.indexOf(n):999)):grouped?G.groups.indexOf(group):M.materialOrder.indexOf(id);
+   const priority=grouped&&query&&[group.title,G.familyOf(id),nameOf(id)].some(s=>s.toLowerCase()===query);
+   card.style.order=priority?-1:mode==='recent'?Math.min(...members.map(n=>recent.includes(n)?recent.indexOf(n):999)):grouped?G.groups.indexOf(group):presetOrder.indexOf(id);
   }
   if(tab==='saved'){
    $('saved-list').replaceChildren();
    for(const record of saved){
     const id=record.layer.type;
-    if(category!=='all'&&category!==M.materials[id][2])continue;
+    if(category!=='all'&&category!==M.materials[id][2]&&category!=='group-'+groupOf(id).title)continue;
     if(!(record.name+' '+groupOf(id).title+' '+nameOf(id)).toLowerCase().includes(query))continue;
     count++;
     const row=document.createElement('div');
@@ -3462,6 +3569,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   $('empty-library').textContent=tab==='saved'&&!saved.length?'현재 레이어를 저장하면 여기에 표시됩니다.':'조건에 맞는 항목이 없습니다.';
  }
  function showTab(next){
+  if(next==='generators'&&$('category').value.startsWith('group-'))$('category').value='all';
   tab=next;
   for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(next===b.dataset.tab));
   filter();
