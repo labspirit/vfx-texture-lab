@@ -78,6 +78,13 @@ for(const [family,rows] of Object.entries(families)){
   unit('불규칙성'),unit('두께 편차'),unit('끊김'),count('끊김 빈도',64),['경계 부드러움',.01,.5,.01],
   unit(ring?'안쪽 번짐':'왼쪽 번짐'),unit(ring?'바깥 번짐':'오른쪽 번짐'),unit('잔광'),unit('미세 결'),['흐름 속도',-2,2,.01]];
   EmberParameters[name]=specs.map((s,i)=>[...s,values[i]]);
+  if(family==='Spotlight'||family==='Beams'){
+   const amount=family==='Spotlight'?[.78,.88,.48,.34][index]:0;
+   const defaults=[amount,.83,.75,.72,.78];
+   ['랜덤 강도','간격 편차','굵기 편차','밝기 편차','길이 편차'].forEach((label,i)=>{
+    EmberParameters[name].push([...unit(label),defaults[i]]);
+   });
+  }
   entries.push({family:family==='Spotlight'?'Beams':family,kernel:family,name,label,profile});
  }
 }
@@ -105,6 +112,26 @@ float sectionAt(float d,float width,float variation,float grain){
  return (v+halo)*max(.0,1.+P[16]*(grain-.5)*1.48);
 }
 `;
+// Signed cone coordinates keep left and right independent. Random values depend
+// only on the ray index and seed, so playback never reshuffles the shafts.
+const randomRays=`
+float rayPattern(float x,float depth,float density){
+ float cell=.5*(x+1.)*density;
+ float value=0.;
+ for(int j=-1;j<=1;j++){
+  float i=floor(cell)+float(j);
+  if(i<0.||i>=density)continue;
+  float center=i+.5+P[19]*.96*(rnd(i,61.)-.5);
+  float width=.36*mix(1.,.18+1.56*rnd(i,73.),P[20]);
+  float brightness=mix(1.,.16+1.83*rnd(i,84.),P[21]);
+  float reach=1.-P[22]*.88*rnd(i,109.);
+  float d=abs(cell-center)/width;
+  float shape=exp(-1.6*d*d)*(1.-smoothstep(1.55,1.94,d));
+  value+=shape*brightness*(1.-smoothstep(.28*reach,reach,depth));
+ }
+ return value;
+}
+`;
 const bodies={
  Spotlight:`
  // Project the cone from a small rounded aperture. The angular texture
@@ -124,6 +151,11 @@ const bodies={
  float cone=profileAt(.5+.48*q);
  float edge=1.-smoothstep(1.-P[12],1.+P[12],abs(q));
  float shafts=mix(1.,.21+2.12*streak*streak,P[5]*smoothstep(.0,.12,z));
+ if(P[18]>0.){
+  float pattern=rayPattern(x,t,P[4]);
+  float factor=mix(1.,.13+2.32*pattern,sqrt(P[5])*smoothstep(.0,.14,z));
+  shafts=mix(shafts,factor,P[18]);
+ }
  float falloff=pow(max(0.,1.-t),1.85)*exp(-.57*abs(p.x));
  float width=mix(1.,.54+.96*v,P[9]);
  float core=exp(-3.8*q*q/(width*width));
@@ -294,6 +326,7 @@ const bodies={
   float core=exp(-abs(x)/(.16*width)) * P[5];
   float falloff=(1.-smoothstep(.16,1.,y))*smoothstep(-.11,.075,y);
   float light=(soft+core)*mist*falloff*breaksAt(u+x*.33,3.,time);
+  if(P[18]>0.)light*=mix(1.,.36+1.52*rayPattern(.65*x/width,y,9.),P[18]);
   return light/(1.+.28*light);
  }
  float y=.5-.5*p.y,u=y-time;
@@ -302,17 +335,22 @@ const bodies={
  for(int j=0;j<48;j++){
   float i=float(j);if(i>=P[0])break;
   float pos=(i+.5+P[8]*(rnd(i,27.)-.5))/P[0]-.5;
+  pos+=P[18]*P[19]*(rnd(i,61.)-.5)*.86/P[0];
   float d=p.x-span*pos;
-  if(abs(d)>P[1]*55.+P[5]*1.6)continue;
+  float width=P[1]*mix(1.,.23+1.56*rnd(i,73.),P[18]*P[20]);
+  if(abs(d)>width*55.+P[5]*1.6)continue;
   d-=P[5]*rough(u,3.,i*7.,time);
   float v=rnd(i,14.),g=signalAt(u,113.,i,time);
   float decay=1.-smoothstep(1.-P[4],1.01,y+P[4]*rnd(i,35.)*.46);
-  total+=sectionAt(d,P[1],v,g)*decay*breaksAt(u+i*.17,i+4.,time)*mix(1.,.09+1.06*rnd(i,8.),P[8]);
+  float reach=1.-P[18]*P[22]*.87*rnd(i,109.);
+  decay*=mix(1.,.13+1.74*rnd(i,84.),P[18]*P[21]);
+  decay*=mix(1.,1.-smoothstep(.3*reach,reach,y),P[18]*P[22]);
+  total+=sectionAt(d,width,v,g)*decay*breaksAt(u+i*.17,i+4.,time)*mix(1.,.09+1.06*rnd(i,8.),P[8]);
  }
  return total/(1.+.33*total);`
 };
 function shader(family){
- return EmberWave.noise+common+`
+ return EmberWave.noise+common+(['Spotlight','Beams'].includes(family)?randomRays:'')+`
  float energyWave(vec2 p,float secondsLocal){
   float angle=radians(P[6]),time=secondsLocal*P[17];
   p=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*p;

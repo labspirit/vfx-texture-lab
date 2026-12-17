@@ -111,6 +111,9 @@ function validate(input){
  if(l.values!==undefined){
   const spec=EmberParameters[materials[type][0]];
   if(type===firstWave&&Array.isArray(l.values)&&l.values.length===16)l={...l,values:[...l.values,0,0]};
+  if(spec?.length===23&&Array.isArray(l.values)&&l.values.length===18){
+   l={...l,values:[...l.values,0,...spec.slice(19).map(row=>row[4])]};
+  }
   if(!spec||!Array.isArray(l.values)||l.values.length!==spec.length)throw Error('소재 파라미터 개수가 잘못되었습니다.');
   if(hasSection(l))for(const [i,row] of spec.entries())if(row[3]===1&&!Number.isInteger(l.values[i]))throw Error('파형 정수 설정 오류');
   v.values=spec.map(([label,min,max],index)=>num(l.values[index],min,max,label));

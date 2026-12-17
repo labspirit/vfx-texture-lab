@@ -37,3 +37,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T07:04:55.097Z — Add 16 Fire, Ripple, Spiral and soft beam presets and retire Particles and Crack
 
 - 2026-12-17T07:15:43.647Z — Add upright spotlights and horizontal and vertical profile curve flips
+
+- 2026-12-17T07:29:39.237Z — Add seeded beam variation controls and one-click ray shuffle

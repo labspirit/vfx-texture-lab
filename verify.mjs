@@ -8,7 +8,7 @@ const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
 assert.equal(M.materials.length,164);assert.equal(new Set(M.materialOrder).size,156);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
-assert.equal(Object.values(EmberParameters).flat().length,1203);
+assert.equal(Object.values(EmberParameters).flat().length,1258);
 for(const index of M.materialOrder){
  const scene=M.newScene();
  scene.layers[0]=M.procedural(index);
@@ -27,7 +27,13 @@ assert.deepEqual(Object.values(EmberEffects.families).map(m=>m.length),[8,3,3,7,
 for(const [i,entry] of EmberEffects.entries.entries()){
  const type=M.firstEffect+i,l=M.procedural(type);
  assert.equal(EmberGenerators.byType.get(type).title,entry.family);
- assert.equal(l.values.length,18);
+ assert.equal(l.values.length,entry.family==='Beams'?23:18);
+ if(entry.family==='Beams'){
+  const old=M.newScene();old.layers=[{...l,values:l.values.slice(0,18)}];
+  const restored=M.validate(old).layers[0].values;
+  assert.deepEqual(restored.slice(0,18),old.layers[0].values);
+  assert.equal(restored[18],0);
+ }
  assert.ok(EmberWave.profiles[M.defaultProfile(l)]);
  assert.equal(M.isWave(l),false);
  assert.equal(M.isEffect(l),true);

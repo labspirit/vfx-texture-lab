@@ -243,7 +243,23 @@ function syncParameters(name){
  $('source-controls').hidden=!!spec;
  spec?.forEach(([label,min,max,step],i)=>{
   let container='procedural-controls';
-  if(M.isEffect(layer())&&i>=8){
+  if(M.isEffect(layer())&&i>=18){
+   if(i===18){
+    const shuffle=document.createElement('button');
+    shuffle.id='shuffle-rays';shuffle.className='full-button';
+    shuffle.textContent='⤨  빛줄기 다시 뽑기';
+    shuffle.title='시드를 바꿔 빛줄기를 다시 배치합니다. 랜덤 강도가 0이면 켭니다.';
+    shuffle.onclick=()=>change(()=>{
+     const values=layer().values;
+     values[7]=(values[7]+1+Math.floor(Math.random()*9999))%10000;
+     if(values[18]===0)values[18]=spec[18][4]||.78;
+    });
+    const section=document.createElement('details');
+    section.innerHTML='<summary>빛줄기 랜덤 설정</summary><div class="fields" id="ray-variation"></div>';
+    $('wave-groups').prepend(section);
+    $('procedural-controls').append(shuffle);
+   }else container='ray-variation';
+  }else if(M.isEffect(layer())&&i>=8){
    const [id,title]=i<10?['variation','불규칙성']:i<13?['breakup','끊김']:i<17?['spread','번짐 · 디테일']:['flow','움직임'];
    container='fx-'+id;
    if(!$(container)){
