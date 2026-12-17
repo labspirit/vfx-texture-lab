@@ -4,13 +4,13 @@ const materials=[['Ring','링','shape'],['FbmNoise','노이즈','natural'],['Cir
 const categories=EmberCatalog.groups.map(([id,label])=>[id,label]);
 const originalOrder=[];for(const [category,,names]of EmberCatalog.groups)for(const name of names.split(' ')){let index=materials.findIndex(m=>m[0]===name);if(index<0){index=materials.length;materials.push([name,name,category]);}else materials[index][2]=category;originalOrder.push(index);}for(const name of ['Stripe','Slash'])originalOrder.push(materials.findIndex(m=>m[0]===name));
 // Old IDs remain readable in layer and project files.
-const retired=new Set(['MetaBalls','Plasma','PlasmaV2','WaterTurbulence','Caustics','BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam','Grain','Fire','Flame']);
+const retired=new Set(['Electric','Lightning','Energy','MetaBalls','Plasma','PlasmaV2','WaterTurbulence','Caustics','BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam','Grain','Fire','Flame']);
 const firstWave=materials.length;
 categories.push(['waves','에너지 파형']);
 const waveIds=EmberWave.modes.map(([name,label])=>materials.push([name,label,'waves'])-1);
 const firstEffect=materials.length;
 const effectIds=EmberEffects.entries.map(({name,label,family})=>materials.push([name,label,family==='Electric'?'other':family==='Fire'?'natural':'radial'])-1);
-for(const entry of EmberEffects.entries)if(entry.family==='Fire')retired.add(entry.name);
+for(const entry of EmberEffects.entries)if(['Fire','Electric'].includes(entry.family))retired.add(entry.name);
 const firstFluid=materials.length;
 const fluidIds=EmberAquatic.entries.map(({name,label,group})=>materials.push([name,label,group==="Noise"?"noise":"natural"])-1);
 const fluid=l=>EmberAquatic.entries[l.type-firstFluid];
@@ -129,6 +129,11 @@ function validate(input){
  if(l.values!==undefined){
   const spec=EmberParameters[materials[type][0]];
   if(type===firstWave&&Array.isArray(l.values)&&l.values.length===16)l={...l,values:[...l.values,0,0]};
+  // Before path editing, trail and bolt layers had 20 and 21 values.
+  const kernel=fluid({type})?.kernel;
+  if(Array.isArray(l.values)&&((kernel==='bolt'&&l.values.length===21)||(kernel==='trail'&&l.values.length===20))){
+   l={...l,values:[...l.values,...spec.slice(-4).map(r=>r[4])]};
+  }
   if(spec?.length===27){
    if(l.rayProfile!==undefined)v.rayProfile=EmberWave.validate(l.rayProfile);
    if(Array.isArray(l.values)&&[18,23].includes(l.values.length)){

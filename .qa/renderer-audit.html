@@ -179,6 +179,41 @@
   const ratio=edge*(n-1)/Math.max(1,inside);
   row('경계 기울기 · '+name,ratio>.1&&ratio<3,'ratio '+ratio.toFixed(3));
  }
+ // Check endpoint positions in output pixels, independent of the DOM overlay.
+ for(const name of ['Lightning Bolt','Silk Ribbon','Torn Blade']){
+  const scene=M.newScene(),l=M.procedural(M.materials.findIndex(m=>m[0]===name));
+  scene.layers=[l];scene.resolution=320;scene.dimensions=[320,128];
+  function frame(time){
+   renderer.render(canvas,scene,{size:320,time});
+   return canvas.getContext('2d').getImageData(0,0,320,128);
+  }
+  const initial=frame(.11);
+  if(name==='Lightning Bolt'){
+   for(const points of [[.12,.25,.86,.71],[.51,.12,.51,.8],[.87,.25,.14,.71]]){
+    l.values.splice(21,4,...points);
+    for(const time of [.11,.61]){
+     const im=frame(time);
+     function peak(u,v){
+      const cx=Math.round(u*320),cy=Math.round((1-v)*128);
+      let highest=0;
+      for(let x=cx-3;x<=cx+3;x++)for(let y=cy-3;y<=cy+3;y++)highest=Math.max(highest,im.data[(y*320+x)*4+3]);
+      return highest;
+     }
+     const strength=Math.min(peak(points[0],points[1]),peak(points[2],points[3]));
+     row('Anchors '+points.join(',')+' '+time,strength>80&&difference(initial,im).changed>100,'alpha '+strength);
+    }
+   }
+  }else if(name==='Silk Ribbon'){
+   l.values[23]=0;
+   row('Transparent sheet',frame(.11).data.every((n,i)=>i%4!==3||n===0),'zero opacity');
+  }else{
+   for(const [slot,value] of [[20,.4],[21,3],[22,-.24]]){
+    const saved=l.values[slot];l.values[slot]=value;
+    row('Sword control '+slot,difference(initial,frame(.11)).changed>150,'silhouette');
+    l.values[slot]=saved;
+   }
+  }
+ }
  for(const name of ['Silk Ribbon','Lightning Bolt','Spotlight','Energy Wave']){
   const rect=M.newScene(),l=M.procedural(M.materials.findIndex(m=>m[0]===name));
   rect.layers=[l];rect.resolution=256;

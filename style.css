@@ -199,3 +199,12 @@ progress{width:100%}
 
 .material-card .browse-presets{position:absolute;top:6px;left:6px;height:18px;padding:0 5px;background:#16191dd9;color:#d0d7df;border-radius:3px;font-size:11px}
 .material-card .browse-presets:hover,.material-card .browse-presets:focus-visible{background:#426a99;color:#fff}
+
+#bolt-tools{position:absolute;bottom:10px;right:10px;display:flex;gap:3px;z-index:3;background:#242424da;padding:3px;border-radius:5px}
+#bolt-tools button{font-size:11px;height:23px}
+#bolt-tools button[aria-pressed=true]{background:#386599}
+#bolt-endpoints{position:absolute;inset:0;pointer-events:none;z-index:3}
+#bolt-endpoints button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;touch-action:none;user-select:none;padding:0;width:21px;height:21px;border-radius:50%;font:bold 11px sans-serif;color:#fff;border:2px solid #6de9ff;background:#174768de;box-shadow:0 0 0 1px #101010,0 1px 5px #000}
+#bolt-endpoints button+button{border-color:#ffbb6e;background:#713c19de}
+#bolt-endpoints button:active{cursor:grabbing}
+#bolt-endpoints button:hover{outline:2px solid #fff}

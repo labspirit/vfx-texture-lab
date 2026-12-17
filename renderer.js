@@ -93,11 +93,20 @@ function fieldProgram(names,sectionShader,fluid,beam=false){
   if(lockedGrid>.5){c=floor(c+.5);s=floor(s+.5);}
   vec2 pivot=vec2(gen_pivotX,gen_pivotY);
   vec2 p=2.*(mat2(c,-s,s,c)*(local-pivot)/placement.zw+pivot);
+  ${fluid?.kernel==='bolt'?'vec2 unwarped=p;':''}
   if(lockedGrid>.5){
    p-=2.*floor(.5*p+.5)*periodAxes;
    p=tileWarp(p,seconds);
    p-=2.*floor(.5*p+.5)*periodAxes;
   }else p=modifyPoint(p,seconds);
+  ${fluid?.kernel==='bolt'?`
+  if(P[0]<4.||P[0]==7.){
+   vec2 base=.5*(unwarped+1.);
+   vec2 skew=.5*p+.5-base;
+   if(lockedGrid>.5){base=mix(base,fract(base),periodAxes);skew-=floor(skew+.5)*periodAxes;}
+   float nearest=min(distance(base,vec2(P[21],P[22])),distance(base,vec2(P[23],P[24])));
+   p=2.*(base+skew*smoothstep(0.,.13,nearest)) - 1.;
+  }`:''}
   ${fluid?.group==='Water'?`
   vec3 bands=energyWave(p,seconds);
   bands=clamp(vec3(adjustOutput(bands.r),adjustOutput(bands.g),adjustOutput(bands.b)),0.,1.);

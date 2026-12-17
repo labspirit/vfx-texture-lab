@@ -26,7 +26,7 @@
   ['Water',''],
   ['Glitch','AnalogGlitch CyberBlock GlitchBlock'],
   ['Grunge','Grunge GrungeV2'],
-  ['Electric','Electric Lightning Energy'],
+  ['Electric',''],
   ['Symmetry','Kaleido SymmetricNoise']
  ];
  // A mode keeps its shader and parameter family when its library card is merged.
@@ -59,7 +59,7 @@
  }
  register('Energy Wave',EmberWave.modes.map(m=>m[0]));
  for(const [title,names] of families){
-  const modes=(EmberEffects.families[title]||[]).map(m=>m[0]);
+  const modes=title==='Electric'?[]:(EmberEffects.families[title]||[]).map(m=>m[0]);
   // The spotlight shader has its own batch, but shares the Beams menu.
   if(title==='Beams'){
    modes.push(...modes.splice(0,3));

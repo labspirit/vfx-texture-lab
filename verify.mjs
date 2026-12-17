@@ -6,9 +6,9 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./energy-effects.js');await import('./flow.js');await import('./paths.js');await import('./aquatic.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
 const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
-assert.equal(M.materials.length,213);assert.equal(new Set(M.materialOrder).size,191);
+assert.equal(M.materials.length,213);assert.equal(new Set(M.materialOrder).size,185);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
-assert.equal(Object.values(EmberParameters).flat().length,2171);
+assert.equal(Object.values(EmberParameters).flat().length,2267);
 for(const index of M.materialOrder){
  const scene=M.newScene();
  scene.layers[0]=M.procedural(index);
@@ -31,6 +31,25 @@ for(const [kernel,count,modes] of [['trail',16,6],['bolt',8,8]]){
  }
 }
 assert.throws(()=>M.validate({...M.newScene(),dimensions:[123,0]}));
+const electric=EmberGenerators.groups.find(g=>g.title==='Electric');
+assert.equal(electric.types.length,8);
+assert.ok(electric.types.every(type=>M.fluid({type})?.kernel==='bolt'));
+for(const name of ['Electric','Lightning','Energy','Fork Lightning','Arc Cluster','Pulse Arc']){
+ const type=M.materials.findIndex(m=>m[0]===name);
+ assert.ok(type>=0&&!M.materialOrder.includes(type));
+ const old=M.newScene();old.layers=[M.procedural(type)];
+ assert.deepEqual(M.validate(old),old);
+}
+for(const name of ['Silk Ribbon','Clean Blade','Lightning Bolt']){
+ const type=M.materials.findIndex(m=>m[0]===name);
+ const scene=M.newScene();scene.layers=[M.procedural(type)];
+ const old=M.clone(scene);old.layers[0].values.length-=4;
+ assert.deepEqual(M.validate(old),scene);
+}
+const boltScene=M.newScene();boltScene.layers=[M.procedural(electric.primary)];
+boltScene.layers[0].values.splice(21,4,.15,.25,.81,.48);
+assert.deepEqual(M.validate(JSON.parse(JSON.stringify(boltScene))),boltScene);
+boltScene.layers[0].values[23]=2;assert.throws(()=>M.validate(boltScene));
 const flowGroup=EmberGenerators.groups.find(g=>g.title==='Flow');
 assert.equal(M.materials[flowGroup.primary][0],'Silk Smoke');
 assert.deepEqual(EmberFlow.modes,['Filament','Silk','Marble','Wisps','Flow Web','Contour']);
@@ -75,7 +94,7 @@ for(const pts of [...Object.values(EmberWave.profiles),[[0,0],[.001,.45],[.33,.7
 assert.deepEqual(Object.values(EmberEffects.families).map(m=>m.length),[8,3,3,7,4,4,4,4]);
 for(const [i,entry] of EmberEffects.entries.entries()){
  const type=M.firstEffect+i,l=M.procedural(type);
- if(entry.family==='Fire')assert.ok(!M.materialOrder.includes(type));
+ if(['Fire','Electric'].includes(entry.family))assert.ok(!M.materialOrder.includes(type));
  else assert.equal(EmberGenerators.byType.get(type).title,entry.family==='Ripple'?'Ring':entry.family);
  assert.equal(l.values.length,entry.family==='Beams'?27:18);
  if(entry.family==='Beams'){

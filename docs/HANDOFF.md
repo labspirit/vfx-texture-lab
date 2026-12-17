@@ -1,5 +1,13 @@
 # Ember 작업 기록
 
+## 2026-12-17 Ghost Trail, Sword Trail, Lightning 편집
+
+- Ghost Trail 3종은 막이 접히는 방향에 따라 폭과 밝기가 변하고 부드러운 가장자리가 겹치도록 바꿨다. 막 불투명도를 추가했다. Sword Trail은 기본 패널에 실루엣 관련 설정을 모으고 꼬리 길이, 폭 감쇠, 휘어짐을 추가했다.
+- Electric에서 구형 6종을 제외하고 새 8개 모드를 유지했다. 생성기 16개, 프리셋 185종이다. 구형 ID는 그대로 읽고 이전 Trail과 새 번개의 저장 배열에 기본값 4개씩을 보충한다.
+- Lightning, Fork Lightning, Arc, Arc Cluster, Stylized는 레이어 좌표 A·B를 미리보기에서 드래그하거나 수치로 조정한다. Web, Ring, Radial 및 극좌표에서는 위젯을 숨긴다. 후처리로 왜곡된 결과에서는 위젯과 보이는 끝이 다를 수 있다.
+- node verify.mjs와 localhost Chrome WebGL 1015/1015 통과. 두 시점에 대각선·수직·역방향 끝점의 알파, 막 불투명도 0과 검날 실루엣 변화도 검사했다. 단일 HTML에서 양끝 드래그, 실행 취소·다시 실행, Esc, 초기화와 모드별 표시를 확인했다. preview-ghost-trail.png, preview-sword-controls.png, preview-lightning-widget.png 참고.
+- 다음 작업 후보는 후처리 왜곡에 따른 위젯 위치 보정과 저해상도 Electric Web의 가는 선 품질 점검이다.
+
 ## 2026-12-17 직사각형, 길이 커브, Trail과 Electric
 
 - 렌더 타깃, 레이어 캐시, 타일링, 후처리, 카메라, 이동 위젯과 내보내기에 가로·세로를 반영했다. resolution은 긴 변이고 dimensions가 없는 이전 프로젝트는 정사각형이다. 각 변 16~2048px, 긴 변 64px 이상이다. UV에 맞춰 늘어나므로 원형은 1:1이 적합하다.

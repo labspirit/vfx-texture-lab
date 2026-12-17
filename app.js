@@ -228,7 +228,12 @@ function syncModifiers(){
  EmberParameters[name]?.forEach(([label],i)=>{
   const input=$('control-slot-'+i);
   if(!input)return;
+  if(M.fluid(layer())?.kernel==='trail'){
+   input.parentElement.hidden=(i>=20&&i<=22&&layer().values[0]!==5)||(i===23&&layer().values[0]!==2);
+   return;
+  }
   if(M.fluid(layer())?.kernel==='bolt'){
+   if(i===21)$('fluid-21').parentElement.hidden=!EmberPaths.hasEndpoints(layer());
    const mode=layer().values[0];
    input.parentElement.hidden=(i===10&&![2,3,5].includes(mode))||(i>=11&&i<=15&&(mode===4||mode===6&&i!==11));
    if(i===11){
@@ -244,7 +249,7 @@ function syncModifiers(){
 let modeList;
 $('flow-mode').onchange=e=>change(()=>layer().values[0]=Number(e.target.value));
 $('reset-flow-mode').onclick=()=>change(()=>layer().values[0]=displayedSpec[0][4]);
-let displayedSpec;
+let displayedSpec,displayedTrailMode;
 function syncParameters(name){
  const spec=layer().values?EmberParameters[name]:null;
  upgrade.hidden=!!spec||!EmberParameters[name];
@@ -258,17 +263,22 @@ function syncParameters(name){
  $('material-label').textContent=isFlow||G.byType.get(layer().type).title==='Flow'?'프리셋':'모드';
  $('flow-row').hidden=!isFlow;
  if(isFlow)$('flow-mode').value=layer().values[0];
- if(displayedSpec===spec)return;
+ const trailMode=kernel==='trail'?layer().values[0]:null;
+ if(displayedSpec===spec&&displayedTrailMode===trailMode)return;
+ displayedTrailMode=trailMode;
  displayedSpec=spec;
  for(const key of ranges.keys())if(key.startsWith('slot-'))ranges.delete(key);
  $('procedural-controls').replaceChildren();$('wave-groups').replaceChildren();$('fine-ray-controls').replaceChildren();
  $('source-controls').hidden=!!spec;
- spec?.forEach(([label,min,max,step],i)=>{
-  if(isFlow&&i===0)return;
+ const primary=trailMode===5?[1,2,20,21,22,3,4,7,9,10,11,12]:trailMode===2?[1,23,9,7,8,10,5]:[];
+ const order=spec?.map((_,i)=>i).filter(i=>!primary.includes(i))??[];
+ [...primary,...order].forEach(i=>{
+  const [label,min,max,step]=spec[i];
+  if(isFlow&&i===0||i>=20&&kernel==='trail'&&!primary.includes(i))return;
   let container='procedural-controls';
   const fluid=M.fluid(layer());
   if(fluid){
-   const start=Object.keys(fluid.sections).filter(n=>Number(n)<=i).pop();
+   const start=primary.includes(i)?undefined:primary.length&&i<7?7:Object.keys(fluid.sections).filter(n=>Number(n)<=i).pop();
    if(start!==undefined){
     container='fluid-'+start;
     if(!$(container)){
@@ -542,6 +552,7 @@ try{renderer=new EmberRenderer();new EmberLayout($('studio'));viewer=new EmberVi
  finish(){if(pending)history(pending);syncLayers();},
  refresh(){
   for(const key of ['offsetX','offsetY','scaleX','scaleY','rotation'])syncRange(key);
+  if(EmberPaths.hasEndpoints(layer()))for(let i=21;i<=24;i++)syncRange('slot-'+i);
   requestDraw();
  }
 });

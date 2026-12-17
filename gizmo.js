@@ -37,7 +37,86 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
   let mode = '';
   let drag = null;
 
+  const endpoints=document.createElement('div');
+  endpoints.id='bolt-endpoints';
+  endpoints.innerHTML='<button type="button" aria-label="번개 시작점" title="시작점 · 드래그 또는 방향키">A</button><button type="button" aria-label="번개 끝점" title="끝점 · 드래그 또는 방향키">B</button>';
+  const bar=document.createElement('div');
+  bar.id='bolt-tools';
+  bar.innerHTML='<button type="button" aria-pressed="true">A · B 표시</button><button type="button" title="시작점과 끝점 초기화">↺ 위치</button>';
+  stage.append(endpoints,bar);
+  const [toggle,reset]=bar.children;
+  let pointsVisible=true,pointDrag=null;
+  // Inverse of the layer-local UV transform in the field shader.
+  function pointFrame(){
+    const l=effective(),a=l.rotation*Math.PI/180,[nx,ny]=repetitions();
+    return {c:Math.cos(a),s:Math.sin(a),px:l.mods?.pivotX??0,py:l.mods?.pivotY??0,
+      w:viewer.resolution*viewer.view.zoom/nx,h:viewer.imageHeight*viewer.view.zoom/ny,l};
+  }
+  function placePoints(){
+    const l=layer();
+    bar.hidden=!EmberPaths.hasEndpoints(l)||!l.visible||l.polar;
+    endpoints.hidden=bar.hidden||!pointsVisible;
+    if(endpoints.hidden)return;
+    const {c,s,px,py,w,h,l:tr}=pointFrame();
+    Array.from(endpoints.children).forEach((button,i)=>{
+      const x=(l.values[21+2*i]-.5-px)*tr.scaleX,y=(l.values[22+2*i]-.5-py)*tr.scaleY;
+      button.style.left=viewer.width/2+viewer.view.x+w*(c*x-s*y+px+tr.offsetX)+'px';
+      button.style.top=viewer.height/2+viewer.view.y-h*(s*x+c*y+py+tr.offsetY)+'px';
+    });
+  }
+  toggle.onclick=()=>{
+    pointsVisible=!pointsVisible;
+    toggle.setAttribute('aria-pressed',String(pointsVisible));placePoints();
+  };
+  reset.onclick=()=>{
+    begin();layer().values.splice(21,4,0,.5,1,.5);placePoints();refresh();finish();
+  };
+  function movePoint(d,dx,dy){
+    const {w,h,s,c,l}=d.frame;
+    const unit=x=>Math.round(Math.min(1,Math.max(0,x))*1000)/1000;
+    const u=unit(d.u+(c*dx/w-s*dy/h)/l.scaleX);
+    const v=unit(d.v+(-s*dx/w-c*dy/h)/l.scaleY);
+    const other=d.slot===21?23:21;
+    if(u===d.values[other]&&v===d.values[other+1])return;
+    d.values[d.slot]=u;d.values[d.slot+1]=v;
+    placePoints();refresh();
+  }
+  function releasePoint(cancel){
+    const d=pointDrag;if(!d)return;
+    pointDrag=null;
+    if(cancel){d.values[d.slot]=d.u;d.values[d.slot+1]=d.v;}
+    if(d.el.hasPointerCapture(d.id))d.el.releasePointerCapture(d.id);
+    placePoints();refresh();finish();
+  }
+  Array.from(endpoints.children).forEach((el,i)=>{
+    const slot=21+2*i;
+    function start(){
+      const values=layer().values;
+      begin();
+      return {el,slot,values,u:values[slot],v:values[slot+1],frame:pointFrame()};
+    }
+    el.onpointerdown=e=>{
+      if(e.button||drag||pointDrag)return;
+      e.preventDefault();e.stopPropagation();
+      pointDrag={...start(),id:e.pointerId,x:e.clientX,y:e.clientY};
+      el.setPointerCapture(e.pointerId);
+    };
+    el.onpointermove=e=>{
+      if(e.pointerId===pointDrag?.id)movePoint(pointDrag,e.clientX-pointDrag.x,e.clientY-pointDrag.y);
+    };
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,e=>{
+      if(e.pointerId===pointDrag?.id)releasePoint(type==='pointercancel');
+    });
+    el.onkeydown=e=>{
+      const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if(!delta||drag||pointDrag)return;
+      e.preventDefault();e.stopPropagation();
+      const step=e.shiftKey?10:1;
+      movePoint(start(),delta[0]*step,delta[1]*step);finish();
+    };
+  });
   function update() {
+    placePoints();
     if (!mode) return;
     const current = effective();
     const side = viewer.resolution * viewer.view.zoom;
@@ -99,6 +178,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
         document.querySelector('dialog[open]') || event.target.isContentEditable ||
         event.target.matches('textarea, select, input:not([type=range]):not([type=checkbox])')) return;
+    if(pointDrag){if(event.key==='Escape')releasePoint(true);return;}
     if (event.key === 'Escape') {
       if (drag) endDrag(true);
       else choose('');
@@ -171,5 +251,6 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     });
   }
   choose('');
+  placePoints();
   return update;
 };

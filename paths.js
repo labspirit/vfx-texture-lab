@@ -15,7 +15,8 @@ globalThis.EmberPaths=(()=>{
  const trail=[
   count('모드',5),['두께',.005,1,.005],unit('날 위치'),unit('안쪽 번짐'),unit('바깥 번짐'),unit('선명도'),seed,
   unit('굴곡'),count('주파수',24,1),count('겹 수',12,1),unit('갈라짐'),unit('부식'),unit('꼬리 집중'),count('결 밀도',160,1),unit('결 길이'),
-  unit('머리 감쇠'),unit('발광'),count('좌우 반전',1),count('상하 반전',1),speed
+  unit('머리 감쇠'),unit('발광'),count('좌우 반전',1),count('상하 반전',1),speed,
+  ['꼬리 길이',.05,1,.01],['폭 감쇠',.15,4,.01],['휘어짐',-.5,.5,.01],unit('막 불투명도')
  ];
  // mode, cross section, seed, displacement, streaks, edge, direction, speed
  const trails=[
@@ -24,9 +25,9 @@ globalThis.EmberPaths=(()=>{
   ['Focused Light','집중광','Sharp','Lens','Capsule',[0,.57,.5,.3,.3,.75,1, .01,3,1,0,.05,.4,4,.7, .05,.44,0,0,.4]],
   ['Thin Energy','얇은 에너지','Sharp','Capsule','Lens',[1,.33,.5,.3,.3,.72,7, .07,5,2,.16,.37,.12,19,.69, .05,.6,0,0,.65]],
   ['Magic Streak','마법 궤적','Gaussian','Lens','Lens',[1,.21,.5,.46,.46,.6,28, .19,7,4,.42,.68,.15,24,.76, .06,.65,0,0,.57]],
-  ['Silk Ribbon','비단 리본','Gaussian','Capsule','Capsule',[2,.25,.5,.44,.68,.36,23, .61,2,5,.57,.12,.25,62,.94, .08,.15,0,0,.58]],
-  ['Ghost Ribbon','유령 궤적','Plateau','Lens','Tail',[2,.29,.53,.68,.38,.5,64, .68,2,3,.64,.21,.48,45,.93, .14,.09,0,0,.48]],
-  ['Spirit Tail','영혼 잔상','Gaussian','Taper','Tail',[2,.44,.54,.63,.4,.5,38, .46,3,6,.57,.18,.54,49,.88, .04,.23,0,0,.57]],
+  ['Silk Ribbon','비단 리본','Gaussian','Capsule','Capsule',[2,.41,.5,.56,.52,.32,23, .59,2,5,.51,.09,.25,62,.94, .08,.15,0,0,.58]],
+  ['Ghost Ribbon','유령 궤적','Gaussian','Lens','Capsule',[2,.48,.51,.56,.49,.29,64, .64,2,3,.48,.14,.48,45,.93, .14,.09,0,0,.48]],
+  ['Spirit Tail','영혼 잔상','Gaussian','Taper','Tail',[2,.59,.51,.58,.48,.4,38, .46,3,6,.57,.18,.54,49,.88, .04,.23,0,0,.57]],
   ['Sharp Slash','날카로운 검기','Plateau','Diamond','Capsule',[3,.54,.51,.75,.12,.8,19, .07,3,3,.29,.45,.46,31,.86, .04,.17,0,0,.54]],
   ['Double Slash','이중 검기','Double','Lens','Lens',[3,.67,.5,.59,.44,.55,29, .09,2,2,.26,.27,.34,26,.93, .01,.14,0,0,.44]],
   ['Energy Slash','에너지 검기','Gaussian','Diamond','Lens',[3,.87,.5,.55,.55,.42,76, .11,3,4,.34,.52,.24,44,.94, .13,.46,0,0,.72]],
@@ -40,7 +41,8 @@ globalThis.EmberPaths=(()=>{
   count('모드',7),['굴곡 폭',0,.5,.001],count('굴곡 빈도',16,1),count('지그재그 디테일',8,1),['거칠기',.3,.8,.01],seed,
   ['두께',.001,.1,.0005],unit('글로우'),['발광 감쇠',5,200,.1],unit('양끝 감쇠'),unit('곡률 · 반경'),
   count('가지 수',16),unit('가지 길이'),unit('벌어짐'),unit('길이 편차'),count('분기 깊이',3,1),
-  speed,count('재점화 횟수',12),unit('깜빡임'),unit('성장'),unit('맥동')
+  speed,count('재점화 횟수',12),unit('깜빡임'),unit('성장'),unit('맥동'),
+  ...['시작 X','시작 Y','끝 X','끝 Y'].map(label=>[label,0,1,.001])
  ];
  const bolts=[
   ['Lightning Bolt','번개',[0,.15,3,6,.55,42, .012,.5,40,0,.2, 2,.31,.15,.6,1, .68,0,.12,0,0]],
@@ -56,7 +58,8 @@ globalThis.EmberPaths=(()=>{
   function insert(kernel,name,label,profile,width,fade,values){
    const isTrail=kernel==='trail';
    const spec=isTrail?trail:bolt;
-   const sections=isTrail?{7:'경로 · 겹침',11:'부식 · 결',15:'감쇠 · 방향 · 속도'}:{6:'빛줄기',11:'분기',16:'움직임'};
+   const sections=isTrail?{7:'경로 · 겹침',11:'부식 · 결',15:'감쇠 · 방향 · 속도'}:{6:'빛줄기',11:'분기',16:'움직임',21:'시작점 · 끝점'};
+   values=values.concat(isTrail?[1,1,0,.39]:[0,.5,1,.5]);
    add(isTrail?'Trail':'Electric',kernel,name,label,spec.map((row,i)=>[...row,values[i]]),sections,profile);
    Object.assign(byName.get(name),{width,fade,title:isTrail?name:modes.bolt[values[0]]});
   }
@@ -87,8 +90,9 @@ globalThis.EmberPaths=(()=>{
  float mode=P[0],seed=P[6];
  vec2 t=orbit(secondsLocal,P[19]);
  float u=mix(x.x,1.-x.x,P[17]),v=mix(x.y,1.-x.y,P[18]);
+ if(mode==5.){u/=P[20];if(u>1.)return 0.;}
  vec2 wf=lengthAt(u);
- float w=P[1]*wf.x;
+ float w=P[1]*(mode==5.?pow(wf.x,P[21]):wf.x);
  float light=0.;
  float head=P[15]>0.?smoothstep(0.,P[15]*.45,u):1.;
  float grain=latticeAt(vec2(u*(1.03-P[14])+.08*t.x,v),P[13],seed+9.);
@@ -106,9 +110,24 @@ globalThis.EmberPaths=(()=>{
   float d=v-center;
   if(mode==1.)width*=.33+.95*broad;
   if(mode==2.){
-   d-=.1*sin(TAU*u+id+t.x)*P[10];
-   width*=.66+.44*sin(TAU*u*2.+id+t.y);
+   // Project a twisting sheet. The fold gets narrower and brighter as it turns.
+   float phase=TAU*pathRand(k,seed);
+   float a=TAU*u*P[8]*.5+phase+t.x+.39*sin(TAU*u-phase+t.y);
+   float fold=sin(a+phase*.68+.42*sin(2.*a+phase));
+   float facing=length(vec2(fold,.18));
+   float middle=P[2]+P[7]*(.30*sin(a)+.077*sin(1.9*a+t.y))+offset*w*P[10];
+   float y=v-middle;
+   float radius=w*(.03+.54*facing)*(.52+(y<0.?P[3]:P[4]));
+   float z=y/max(radius,1.5/pathSize.y);
+   float rim=exp(-length(vec2(abs(z)-.76,.023))*mix(4.,14.,P[5]));
+   float body=transverse(y,radius*1.32);
+   float shading=.65+.35*cos(2.7*z+phase+t.x);
+   float coverage=(body*shading*.58+rim*.64+P[16]*exp(-z*z))*(1.46-.62*facing);
+   float alpha=clamp(coverage*P[23]*mix(1.,.55+.7*grain,P[11]),0.,1.);
+   light+=(1.-light)*alpha;
+   continue;
   }
+  if(mode==5.)d-=4.*P[22]*u*(1.-u);
   if(mode==3.)d+=.18*w*(grain-.5)*P[11];
   if(mode==4.){
    float rad=.5*P[1]*pathSize.y/pathSize.x;
@@ -126,6 +145,7 @@ globalThis.EmberPaths=(()=>{
   float streak=mix(1.,.38+1.06*grain,mode==2.?.23:P[11]);
   light+=(line+P[16]*wing)*streak/(1.+.38*k);
  }
+ if(mode==2.)return light*head*wf.y*border(v,periodAxes.y)*border(u,periodAxes.x)*smoothstep(0.,.003,w);
  float cut=head;
  if(mode==5.)cut*=smoothstep(-.004,.014,u-P[11]*.18*(1.-broad)*(1.-v));
  return light*erosion*wf.y*cut*border(v,periodAxes.y)*border(u,periodAxes.x)*smoothstep(0.,.003,w);`;
@@ -148,6 +168,23 @@ globalThis.EmberPaths=(()=>{
  }`;
  const boltBody=`
  float mode=P[0],u=x.x,v=x.y-.5;
+ bool segment=mode<4.||mode==7.;
+ float pin=1.,endCap=1.,spanScale=1.;
+ if(segment){
+  // Project onto the segment in pixel space, including rectangular outputs.
+  vec2 start=vec2(P[21],P[22]),end=vec2(P[23],P[24]);
+  vec2 delta=(end-start)*pathSize;
+  float len=length(delta);
+  if(len<.001)return 0.;
+  vec2 axis=delta/len;
+  vec2 pos=(x-start)*pathSize;
+  float along=dot(pos,axis);
+  u=clamp(along/len,0.,1.);
+  v=dot(pos,vec2(-axis.y,axis.x))/pathSize.y;
+  pin=smoothstep(0.,.105,min(u,1.-u));
+  spanScale=min(1.,len/pathSize.y);
+  endCap=1.-smoothstep(0.,1.,max(-along,along-len));
+ }
  float clockValue=loopGrid.y>0.?pathPhase:secondsLocal;
  vec2 t=orbit(secondsLocal,P[16]);
  float strike=floor(clockValue*P[17]);
@@ -159,8 +196,8 @@ globalThis.EmberPaths=(()=>{
  vec2 wf=lengthAt(u);
  float taper=mix(1.,max(0.,sin(PI*clamp(u,0.,1.))),P[9]);
  float w=P[6]*wf.x*taper;
- float b=boltPath(u,seed,t);
- if(mode==2.)b+=P[10]*(1.6*u*(1.-u)-.2);
+ float b=boltPath(u,seed,t)*pin*spanScale;
+ if(mode==2.)b+=spanScale*P[10]*1.6*u*(1.-u);
  float d=v-b;
  float result=zap(d,w,P[7]*taper);
  if(mode==4.){
@@ -183,7 +220,7 @@ globalThis.EmberPaths=(()=>{
    for(int j=1;j<=4;j++){
     float k=float(j);
     float shift=boltPath(u,seed+k*7.,t)+P[10]*(k-2.5)*.22;
-    result=max(result,.79*zap(v-shift,w*.76,P[7]*taper));
+    result=max(result,.79*zap(v-shift*pin*spanScale,w*.76,P[7]*taper));
    }
   }
   // Each child starts at its parent's local offset. Use a periodic distance
@@ -198,7 +235,7 @@ globalThis.EmberPaths=(()=>{
    float q=d,scale=1.;
    for(int level=0;level<3;level++){
     if(float(level)>=P[15])break;
-    q-=s*scale*(dir*P[13]+.67*boltPath(u,id+71.,t));
+    q-=pin*spanScale*s*scale*(dir*P[13]+.67*boltPath(u,id+71.,t));
     float fade=1.-smoothstep(.52,1.,s);
     result=max(result,fade*zap(q,w*scale*(.72-.55*s),P[7]*taper*.62*scale));
     s=(s-.38)/.62;if(s<0.)break;
@@ -210,8 +247,12 @@ globalThis.EmberPaths=(()=>{
  float flicker=1.-P[18]*abs(sin(t.x*19.+seed)*cos(t.y*27.));
  float grow=fract(clockValue);
  float reach=mix(1.,(1.-smoothstep(grow,grow+.035,u))*(1.-smoothstep(.86,1.,grow)),P[19]);
- float edge=mode==4.?1.:smoothstep(0.,.035,min(x.y,1.-x.y));
- if(mode==6.||mode==5.)edge*=smoothstep(0.,.03,min(x.x,1.-x.x));
+ float edge=mode==4.?1.:border(x.y,periodAxes.y);
+ if(segment){
+  edge*=endCap;
+  if(P[21]!=0.||P[23]!=1.||P[22]!=P[24])edge*=border(x.x,periodAxes.x);
+ }
+ if(mode==6.||mode==5.)edge*=smoothstep(0.,.03,min(min(x.x,1.-x.x),min(x.y,1.-x.y)));
  if(periodAxes.x>.5&&mode!=5.&&mode!=6.){
   // Edited envelopes and growing tips may have unequal endpoint values.
   vec2 mismatch=abs(lengthAt(0.)-lengthAt(1.));
@@ -221,5 +262,8 @@ globalThis.EmberPaths=(()=>{
  function shader(kernel){
   return helpers+(kernel==='bolt'?boltHelpers:'')+'float energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+(kernel==='bolt'?boltBody:trailBody)+'}';
  }
- return {register,shader,modes,curves};
+ function hasEndpoints(layer){
+  return EmberModel.fluid(layer)?.kernel==='bolt'&&[0,1,2,3,7].includes(layer.values?.[0]);
+ }
+ return {register,shader,modes,curves,hasEndpoints};
 })();

@@ -27,7 +27,11 @@
 | Sword Trail | Clean Blade, Torn Blade, Phantom Blade |
 
 - **Electric**의 새 기본값은 Lightning입니다. Fork Lightning, Arc, Arc Cluster, Electric Web, Electric Ring, Radial Lightning, Stylized를 포함해 8가지 모드입니다. 주기적인 경로 노이즈, 발광과 감쇠, 최대 16개 가지와 3단계 분기, 재점화, 깜빡임, 성장, 맥동을 조절합니다. 모드별로 쓰는 항목은 다릅니다. 가로 반복은 양끝 감쇠와 성장을 0으로 두고 Width와 Fade의 양끝을 같게 맞춥니다. 링과 방사형은 1:1을 권합니다.
-- 이전 Lightning, Fork Lightning, Arc Cluster는 Legacy로 표시됩니다. 기존 파일과 이전 소재의 수식은 유지됩니다.
+- **Ghost Trail**은 막 불투명도와 겹 수를 조절하면 얇은 막의 겹침이 달라집니다. **Sword Trail**은 기본 패널에서 꼬리 길이, 폭 감쇠, 휘어짐과 안쪽·바깥쪽 윤곽을 조절합니다.
+- Lightning, Fork Lightning, Arc, Arc Cluster, Stylized에서는 미리보기의 파란 A와 주황 B를 드래그해 시작점과 끝점을 지정합니다. 방향키로 미세 조절하고 Esc로 드래그를 취소합니다. A·B는 레이어 내부의 좌표이며 내보내기에는 표시되지 않습니다. 극좌표에서는 위젯을 숨깁니다.
+- 구형 Electric 프리셋 6개는 라이브러리에서 제거했습니다. 기존 파일의 소재 ID와 수식은 유지합니다.
+
+[Ghost Trail 비교](preview-ghost-trail.png) · [Sword Trail 기본 설정](preview-sword-controls.png) · [번개 편집 화면](preview-lightning-widget.png)
 
 ## 빠른 테스트
 
@@ -44,7 +48,7 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 ## 생성기와 프리셋
 
 - **생성기**에서 16개 그룹 중 하나를 고릅니다. 카드 왼쪽 위의 숫자를 클릭하면 해당 생성기의 프리셋만 열립니다. 생성기 탭으로 돌아오면 필터가 해제됩니다. 오른쪽 소재 탭의 **모드**에서 같은 계열의 기존 수식끼리 전환하면 이름이 같은 파라미터가 새 범위 안에서 유지됩니다. 라이브러리의 **프리셋** 탭은 해당 소재의 기본값을 적용합니다.
-- **프리셋**에서 191종을 이름으로 검색합니다. **＋ 내 소재 저장**은 선택한 레이어를 이름과 함께 **내 소재**에 보관합니다. 이 목록은 현재 브라우저에 저장됩니다. 다른 컴퓨터에서는 상단 **파일 → 프리셋 저장**으로 전체 작업 JSON을 옮기세요.
+- **프리셋**에서 185종을 이름으로 검색합니다. **＋ 내 소재 저장**은 선택한 레이어를 이름과 함께 **내 소재**에 보관합니다. 이 목록은 현재 브라우저에 저장됩니다. 다른 컴퓨터에서는 상단 **파일 → 프리셋 저장**으로 전체 작업 JSON을 옮기세요.
 - 기존 Ring 모드에서 Wave, Multi Ring, Glow를 함께 펼쳐 파형, 반복, 발광을 조합합니다. Shape에서 Fill, Outline, Both를 선택합니다. Noise는 알고리즘과 프랙탈을, Voronoi는 출력과 거리 공식을 각각 선택합니다. 기존 Radial Burst 모드에서 추가 광선을 올리면 길이, 폭, 각도 편차가 반영됩니다.
 - 피벗은 변형 탭, 선택 레이어 움직임은 애니메이션 탭, Domain Warp와 Output은 소재 탭에 있습니다. 각 그룹 제목 옆 ↺는 해당 그룹만 초기화합니다. 초기화는 실행 취소할 수 있습니다.
 
@@ -116,7 +120,6 @@ Grain은 기본 목록에서 제거했습니다. PixelNoise는 Noise에서 사�
 | --- | --- |
 | Ring | Broken Energy Ring, Plasma Ring, Shockwave, Flame Ring, Electric Ring, Dissolve Ring, Aura Ring, Impact Ring |
 | Radial Burst | Impact Burst, Solar Rays, Speed Burst |
-| Electric 이전 프리셋 | Fork Lightning (Legacy), Arc Cluster (Legacy), Pulse Arc |
 | Ring → Ripple | Broken Ripple, Water Echo, Pulse Front, Rain Rings |
 | Spiral | Energy Spiral, Vortex, Twin Helix, Frayed Spiral |
 | Beams | Spotlight, Fan Rays, Focus Beam, Wide Wash, Soft Beam, Mist Cone, Plasma Beam, Ribbon Beam, Light Shafts, Laser Core, Veil Rays |
@@ -146,7 +149,7 @@ Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 �
 
 ## 편집
 
-- 에너지 파형을 포함한 9개 분류에 191개 프리셋이 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
+- 에너지 파형을 포함한 9개 분류에 185개 프리셋이 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
 - 타입 선택은 분류별로 묶었으며, 소재 라이브러리에서 검색·분류 필터·즐겨찾기·최근 사용을 지원합니다. 별 버튼으로 즐겨찾기를 바꾸며 목록은 브라우저에 보관합니다.
 - 최대 8개 레이어. 표시/숨김, 복제, 삭제, 순서 변경, 이름, 불투명도, 일반/더하기/곱하기/스크린/마스크 합성.
 - 레이어마다 시드, 노이즈, 왜곡, 크기, 회전, 오프셋, 스케일, 극좌표, 흑백 반전.

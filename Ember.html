@@ -200,6 +200,15 @@ progress{width:100%}
 
 .material-card .browse-presets{position:absolute;top:6px;left:6px;height:18px;padding:0 5px;background:#16191dd9;color:#d0d7df;border-radius:3px;font-size:11px}
 .material-card .browse-presets:hover,.material-card .browse-presets:focus-visible{background:#426a99;color:#fff}
+
+#bolt-tools{position:absolute;bottom:10px;right:10px;display:flex;gap:3px;z-index:3;background:#242424da;padding:3px;border-radius:5px}
+#bolt-tools button{font-size:11px;height:23px}
+#bolt-tools button[aria-pressed=true]{background:#386599}
+#bolt-endpoints{position:absolute;inset:0;pointer-events:none;z-index:3}
+#bolt-endpoints button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;touch-action:none;user-select:none;padding:0;width:21px;height:21px;border-radius:50%;font:bold 11px sans-serif;color:#fff;border:2px solid #6de9ff;background:#174768de;box-shadow:0 0 0 1px #101010,0 1px 5px #000}
+#bolt-endpoints button+button{border-color:#ffbb6e;background:#713c19de}
+#bolt-endpoints button:active{cursor:grabbing}
+#bolt-endpoints button:hover{outline:2px solid #fff}
 </style></head><body>
 <div id="tc-layout-proposals"><div id="studio" class="tc-app tc-classic">
 <header class="tc-header">
@@ -1949,7 +1958,8 @@ globalThis.EmberPaths=(()=>{
  const trail=[
   count('모드',5),['두께',.005,1,.005],unit('날 위치'),unit('안쪽 번짐'),unit('바깥 번짐'),unit('선명도'),seed,
   unit('굴곡'),count('주파수',24,1),count('겹 수',12,1),unit('갈라짐'),unit('부식'),unit('꼬리 집중'),count('결 밀도',160,1),unit('결 길이'),
-  unit('머리 감쇠'),unit('발광'),count('좌우 반전',1),count('상하 반전',1),speed
+  unit('머리 감쇠'),unit('발광'),count('좌우 반전',1),count('상하 반전',1),speed,
+  ['꼬리 길이',.05,1,.01],['폭 감쇠',.15,4,.01],['휘어짐',-.5,.5,.01],unit('막 불투명도')
  ];
  // mode, cross section, seed, displacement, streaks, edge, direction, speed
  const trails=[
@@ -1958,9 +1968,9 @@ globalThis.EmberPaths=(()=>{
   ['Focused Light','집중광','Sharp','Lens','Capsule',[0,.57,.5,.3,.3,.75,1, .01,3,1,0,.05,.4,4,.7, .05,.44,0,0,.4]],
   ['Thin Energy','얇은 에너지','Sharp','Capsule','Lens',[1,.33,.5,.3,.3,.72,7, .07,5,2,.16,.37,.12,19,.69, .05,.6,0,0,.65]],
   ['Magic Streak','마법 궤적','Gaussian','Lens','Lens',[1,.21,.5,.46,.46,.6,28, .19,7,4,.42,.68,.15,24,.76, .06,.65,0,0,.57]],
-  ['Silk Ribbon','비단 리본','Gaussian','Capsule','Capsule',[2,.25,.5,.44,.68,.36,23, .61,2,5,.57,.12,.25,62,.94, .08,.15,0,0,.58]],
-  ['Ghost Ribbon','유령 궤적','Plateau','Lens','Tail',[2,.29,.53,.68,.38,.5,64, .68,2,3,.64,.21,.48,45,.93, .14,.09,0,0,.48]],
-  ['Spirit Tail','영혼 잔상','Gaussian','Taper','Tail',[2,.44,.54,.63,.4,.5,38, .46,3,6,.57,.18,.54,49,.88, .04,.23,0,0,.57]],
+  ['Silk Ribbon','비단 리본','Gaussian','Capsule','Capsule',[2,.41,.5,.56,.52,.32,23, .59,2,5,.51,.09,.25,62,.94, .08,.15,0,0,.58]],
+  ['Ghost Ribbon','유령 궤적','Gaussian','Lens','Capsule',[2,.48,.51,.56,.49,.29,64, .64,2,3,.48,.14,.48,45,.93, .14,.09,0,0,.48]],
+  ['Spirit Tail','영혼 잔상','Gaussian','Taper','Tail',[2,.59,.51,.58,.48,.4,38, .46,3,6,.57,.18,.54,49,.88, .04,.23,0,0,.57]],
   ['Sharp Slash','날카로운 검기','Plateau','Diamond','Capsule',[3,.54,.51,.75,.12,.8,19, .07,3,3,.29,.45,.46,31,.86, .04,.17,0,0,.54]],
   ['Double Slash','이중 검기','Double','Lens','Lens',[3,.67,.5,.59,.44,.55,29, .09,2,2,.26,.27,.34,26,.93, .01,.14,0,0,.44]],
   ['Energy Slash','에너지 검기','Gaussian','Diamond','Lens',[3,.87,.5,.55,.55,.42,76, .11,3,4,.34,.52,.24,44,.94, .13,.46,0,0,.72]],
@@ -1974,7 +1984,8 @@ globalThis.EmberPaths=(()=>{
   count('모드',7),['굴곡 폭',0,.5,.001],count('굴곡 빈도',16,1),count('지그재그 디테일',8,1),['거칠기',.3,.8,.01],seed,
   ['두께',.001,.1,.0005],unit('글로우'),['발광 감쇠',5,200,.1],unit('양끝 감쇠'),unit('곡률 · 반경'),
   count('가지 수',16),unit('가지 길이'),unit('벌어짐'),unit('길이 편차'),count('분기 깊이',3,1),
-  speed,count('재점화 횟수',12),unit('깜빡임'),unit('성장'),unit('맥동')
+  speed,count('재점화 횟수',12),unit('깜빡임'),unit('성장'),unit('맥동'),
+  ...['시작 X','시작 Y','끝 X','끝 Y'].map(label=>[label,0,1,.001])
  ];
  const bolts=[
   ['Lightning Bolt','번개',[0,.15,3,6,.55,42, .012,.5,40,0,.2, 2,.31,.15,.6,1, .68,0,.12,0,0]],
@@ -1990,7 +2001,8 @@ globalThis.EmberPaths=(()=>{
   function insert(kernel,name,label,profile,width,fade,values){
    const isTrail=kernel==='trail';
    const spec=isTrail?trail:bolt;
-   const sections=isTrail?{7:'경로 · 겹침',11:'부식 · 결',15:'감쇠 · 방향 · 속도'}:{6:'빛줄기',11:'분기',16:'움직임'};
+   const sections=isTrail?{7:'경로 · 겹침',11:'부식 · 결',15:'감쇠 · 방향 · 속도'}:{6:'빛줄기',11:'분기',16:'움직임',21:'시작점 · 끝점'};
+   values=values.concat(isTrail?[1,1,0,.39]:[0,.5,1,.5]);
    add(isTrail?'Trail':'Electric',kernel,name,label,spec.map((row,i)=>[...row,values[i]]),sections,profile);
    Object.assign(byName.get(name),{width,fade,title:isTrail?name:modes.bolt[values[0]]});
   }
@@ -2021,8 +2033,9 @@ globalThis.EmberPaths=(()=>{
  float mode=P[0],seed=P[6];
  vec2 t=orbit(secondsLocal,P[19]);
  float u=mix(x.x,1.-x.x,P[17]),v=mix(x.y,1.-x.y,P[18]);
+ if(mode==5.){u/=P[20];if(u>1.)return 0.;}
  vec2 wf=lengthAt(u);
- float w=P[1]*wf.x;
+ float w=P[1]*(mode==5.?pow(wf.x,P[21]):wf.x);
  float light=0.;
  float head=P[15]>0.?smoothstep(0.,P[15]*.45,u):1.;
  float grain=latticeAt(vec2(u*(1.03-P[14])+.08*t.x,v),P[13],seed+9.);
@@ -2040,9 +2053,24 @@ globalThis.EmberPaths=(()=>{
   float d=v-center;
   if(mode==1.)width*=.33+.95*broad;
   if(mode==2.){
-   d-=.1*sin(TAU*u+id+t.x)*P[10];
-   width*=.66+.44*sin(TAU*u*2.+id+t.y);
+   // Project a twisting sheet. The fold gets narrower and brighter as it turns.
+   float phase=TAU*pathRand(k,seed);
+   float a=TAU*u*P[8]*.5+phase+t.x+.39*sin(TAU*u-phase+t.y);
+   float fold=sin(a+phase*.68+.42*sin(2.*a+phase));
+   float facing=length(vec2(fold,.18));
+   float middle=P[2]+P[7]*(.30*sin(a)+.077*sin(1.9*a+t.y))+offset*w*P[10];
+   float y=v-middle;
+   float radius=w*(.03+.54*facing)*(.52+(y<0.?P[3]:P[4]));
+   float z=y/max(radius,1.5/pathSize.y);
+   float rim=exp(-length(vec2(abs(z)-.76,.023))*mix(4.,14.,P[5]));
+   float body=transverse(y,radius*1.32);
+   float shading=.65+.35*cos(2.7*z+phase+t.x);
+   float coverage=(body*shading*.58+rim*.64+P[16]*exp(-z*z))*(1.46-.62*facing);
+   float alpha=clamp(coverage*P[23]*mix(1.,.55+.7*grain,P[11]),0.,1.);
+   light+=(1.-light)*alpha;
+   continue;
   }
+  if(mode==5.)d-=4.*P[22]*u*(1.-u);
   if(mode==3.)d+=.18*w*(grain-.5)*P[11];
   if(mode==4.){
    float rad=.5*P[1]*pathSize.y/pathSize.x;
@@ -2060,6 +2088,7 @@ globalThis.EmberPaths=(()=>{
   float streak=mix(1.,.38+1.06*grain,mode==2.?.23:P[11]);
   light+=(line+P[16]*wing)*streak/(1.+.38*k);
  }
+ if(mode==2.)return light*head*wf.y*border(v,periodAxes.y)*border(u,periodAxes.x)*smoothstep(0.,.003,w);
  float cut=head;
  if(mode==5.)cut*=smoothstep(-.004,.014,u-P[11]*.18*(1.-broad)*(1.-v));
  return light*erosion*wf.y*cut*border(v,periodAxes.y)*border(u,periodAxes.x)*smoothstep(0.,.003,w);`;
@@ -2082,6 +2111,23 @@ globalThis.EmberPaths=(()=>{
  }`;
  const boltBody=`
  float mode=P[0],u=x.x,v=x.y-.5;
+ bool segment=mode<4.||mode==7.;
+ float pin=1.,endCap=1.,spanScale=1.;
+ if(segment){
+  // Project onto the segment in pixel space, including rectangular outputs.
+  vec2 start=vec2(P[21],P[22]),end=vec2(P[23],P[24]);
+  vec2 delta=(end-start)*pathSize;
+  float len=length(delta);
+  if(len<.001)return 0.;
+  vec2 axis=delta/len;
+  vec2 pos=(x-start)*pathSize;
+  float along=dot(pos,axis);
+  u=clamp(along/len,0.,1.);
+  v=dot(pos,vec2(-axis.y,axis.x))/pathSize.y;
+  pin=smoothstep(0.,.105,min(u,1.-u));
+  spanScale=min(1.,len/pathSize.y);
+  endCap=1.-smoothstep(0.,1.,max(-along,along-len));
+ }
  float clockValue=loopGrid.y>0.?pathPhase:secondsLocal;
  vec2 t=orbit(secondsLocal,P[16]);
  float strike=floor(clockValue*P[17]);
@@ -2093,8 +2139,8 @@ globalThis.EmberPaths=(()=>{
  vec2 wf=lengthAt(u);
  float taper=mix(1.,max(0.,sin(PI*clamp(u,0.,1.))),P[9]);
  float w=P[6]*wf.x*taper;
- float b=boltPath(u,seed,t);
- if(mode==2.)b+=P[10]*(1.6*u*(1.-u)-.2);
+ float b=boltPath(u,seed,t)*pin*spanScale;
+ if(mode==2.)b+=spanScale*P[10]*1.6*u*(1.-u);
  float d=v-b;
  float result=zap(d,w,P[7]*taper);
  if(mode==4.){
@@ -2117,7 +2163,7 @@ globalThis.EmberPaths=(()=>{
    for(int j=1;j<=4;j++){
     float k=float(j);
     float shift=boltPath(u,seed+k*7.,t)+P[10]*(k-2.5)*.22;
-    result=max(result,.79*zap(v-shift,w*.76,P[7]*taper));
+    result=max(result,.79*zap(v-shift*pin*spanScale,w*.76,P[7]*taper));
    }
   }
   // Each child starts at its parent's local offset. Use a periodic distance
@@ -2132,7 +2178,7 @@ globalThis.EmberPaths=(()=>{
    float q=d,scale=1.;
    for(int level=0;level<3;level++){
     if(float(level)>=P[15])break;
-    q-=s*scale*(dir*P[13]+.67*boltPath(u,id+71.,t));
+    q-=pin*spanScale*s*scale*(dir*P[13]+.67*boltPath(u,id+71.,t));
     float fade=1.-smoothstep(.52,1.,s);
     result=max(result,fade*zap(q,w*scale*(.72-.55*s),P[7]*taper*.62*scale));
     s=(s-.38)/.62;if(s<0.)break;
@@ -2144,8 +2190,12 @@ globalThis.EmberPaths=(()=>{
  float flicker=1.-P[18]*abs(sin(t.x*19.+seed)*cos(t.y*27.));
  float grow=fract(clockValue);
  float reach=mix(1.,(1.-smoothstep(grow,grow+.035,u))*(1.-smoothstep(.86,1.,grow)),P[19]);
- float edge=mode==4.?1.:smoothstep(0.,.035,min(x.y,1.-x.y));
- if(mode==6.||mode==5.)edge*=smoothstep(0.,.03,min(x.x,1.-x.x));
+ float edge=mode==4.?1.:border(x.y,periodAxes.y);
+ if(segment){
+  edge*=endCap;
+  if(P[21]!=0.||P[23]!=1.||P[22]!=P[24])edge*=border(x.x,periodAxes.x);
+ }
+ if(mode==6.||mode==5.)edge*=smoothstep(0.,.03,min(min(x.x,1.-x.x),min(x.y,1.-x.y)));
  if(periodAxes.x>.5&&mode!=5.&&mode!=6.){
   // Edited envelopes and growing tips may have unequal endpoint values.
   vec2 mismatch=abs(lengthAt(0.)-lengthAt(1.));
@@ -2155,7 +2205,10 @@ globalThis.EmberPaths=(()=>{
  function shader(kernel){
   return helpers+(kernel==='bolt'?boltHelpers:'')+'float energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+(kernel==='bolt'?boltBody:trailBody)+'}';
  }
- return {register,shader,modes,curves};
+ function hasEndpoints(layer){
+  return EmberModel.fluid(layer)?.kernel==='bolt'&&[0,1,2,3,7].includes(layer.values?.[0]);
+ }
+ return {register,shader,modes,curves,hasEndpoints};
 })();
 </script><script>// Preset order is persistent. Each kernel uses its own compact uniform layout.
 (()=>{
@@ -2472,13 +2525,13 @@ const materials=[['Ring','링','shape'],['FbmNoise','노이즈','natural'],['Cir
 const categories=EmberCatalog.groups.map(([id,label])=>[id,label]);
 const originalOrder=[];for(const [category,,names]of EmberCatalog.groups)for(const name of names.split(' ')){let index=materials.findIndex(m=>m[0]===name);if(index<0){index=materials.length;materials.push([name,name,category]);}else materials[index][2]=category;originalOrder.push(index);}for(const name of ['Stripe','Slash'])originalOrder.push(materials.findIndex(m=>m[0]===name));
 // Old IDs remain readable in layer and project files.
-const retired=new Set(['MetaBalls','Plasma','PlasmaV2','WaterTurbulence','Caustics','BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam','Grain','Fire','Flame']);
+const retired=new Set(['Electric','Lightning','Energy','MetaBalls','Plasma','PlasmaV2','WaterTurbulence','Caustics','BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam','Grain','Fire','Flame']);
 const firstWave=materials.length;
 categories.push(['waves','에너지 파형']);
 const waveIds=EmberWave.modes.map(([name,label])=>materials.push([name,label,'waves'])-1);
 const firstEffect=materials.length;
 const effectIds=EmberEffects.entries.map(({name,label,family})=>materials.push([name,label,family==='Electric'?'other':family==='Fire'?'natural':'radial'])-1);
-for(const entry of EmberEffects.entries)if(entry.family==='Fire')retired.add(entry.name);
+for(const entry of EmberEffects.entries)if(['Fire','Electric'].includes(entry.family))retired.add(entry.name);
 const firstFluid=materials.length;
 const fluidIds=EmberAquatic.entries.map(({name,label,group})=>materials.push([name,label,group==="Noise"?"noise":"natural"])-1);
 const fluid=l=>EmberAquatic.entries[l.type-firstFluid];
@@ -2597,6 +2650,11 @@ function validate(input){
  if(l.values!==undefined){
   const spec=EmberParameters[materials[type][0]];
   if(type===firstWave&&Array.isArray(l.values)&&l.values.length===16)l={...l,values:[...l.values,0,0]};
+  // Before path editing, trail and bolt layers had 20 and 21 values.
+  const kernel=fluid({type})?.kernel;
+  if(Array.isArray(l.values)&&((kernel==='bolt'&&l.values.length===21)||(kernel==='trail'&&l.values.length===20))){
+   l={...l,values:[...l.values,...spec.slice(-4).map(r=>r[4])]};
+  }
   if(spec?.length===27){
    if(l.rayProfile!==undefined)v.rayProfile=EmberWave.validate(l.rayProfile);
    if(Array.isArray(l.values)&&[18,23].includes(l.values.length)){
@@ -2670,7 +2728,7 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
   ['Water',''],
   ['Glitch','AnalogGlitch CyberBlock GlitchBlock'],
   ['Grunge','Grunge GrungeV2'],
-  ['Electric','Electric Lightning Energy'],
+  ['Electric',''],
   ['Symmetry','Kaleido SymmetricNoise']
  ];
  // A mode keeps its shader and parameter family when its library card is merged.
@@ -2703,7 +2761,7 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
  }
  register('Energy Wave',EmberWave.modes.map(m=>m[0]));
  for(const [title,names] of families){
-  const modes=(EmberEffects.families[title]||[]).map(m=>m[0]);
+  const modes=title==='Electric'?[]:(EmberEffects.families[title]||[]).map(m=>m[0]);
   // The spotlight shader has its own batch, but shares the Beams menu.
   if(title==='Beams'){
    modes.push(...modes.splice(0,3));
@@ -3165,11 +3223,20 @@ function fieldProgram(names,sectionShader,fluid,beam=false){
   if(lockedGrid>.5){c=floor(c+.5);s=floor(s+.5);}
   vec2 pivot=vec2(gen_pivotX,gen_pivotY);
   vec2 p=2.*(mat2(c,-s,s,c)*(local-pivot)/placement.zw+pivot);
+  ${fluid?.kernel==='bolt'?'vec2 unwarped=p;':''}
   if(lockedGrid>.5){
    p-=2.*floor(.5*p+.5)*periodAxes;
    p=tileWarp(p,seconds);
    p-=2.*floor(.5*p+.5)*periodAxes;
   }else p=modifyPoint(p,seconds);
+  ${fluid?.kernel==='bolt'?`
+  if(P[0]<4.||P[0]==7.){
+   vec2 base=.5*(unwarped+1.);
+   vec2 skew=.5*p+.5-base;
+   if(lockedGrid>.5){base=mix(base,fract(base),periodAxes);skew-=floor(skew+.5)*periodAxes;}
+   float nearest=min(distance(base,vec2(P[21],P[22])),distance(base,vec2(P[23],P[24])));
+   p=2.*(base+skew*smoothstep(0.,.13,nearest)) - 1.;
+  }`:''}
   ${fluid?.group==='Water'?`
   vec3 bands=energyWave(p,seconds);
   bands=clamp(vec3(adjustOutput(bands.r),adjustOutput(bands.g),adjustOutput(bands.b)),0.,1.);
@@ -3650,7 +3717,86 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
   let mode = '';
   let drag = null;
 
+  const endpoints=document.createElement('div');
+  endpoints.id='bolt-endpoints';
+  endpoints.innerHTML='<button type="button" aria-label="번개 시작점" title="시작점 · 드래그 또는 방향키">A</button><button type="button" aria-label="번개 끝점" title="끝점 · 드래그 또는 방향키">B</button>';
+  const bar=document.createElement('div');
+  bar.id='bolt-tools';
+  bar.innerHTML='<button type="button" aria-pressed="true">A · B 표시</button><button type="button" title="시작점과 끝점 초기화">↺ 위치</button>';
+  stage.append(endpoints,bar);
+  const [toggle,reset]=bar.children;
+  let pointsVisible=true,pointDrag=null;
+  // Inverse of the layer-local UV transform in the field shader.
+  function pointFrame(){
+    const l=effective(),a=l.rotation*Math.PI/180,[nx,ny]=repetitions();
+    return {c:Math.cos(a),s:Math.sin(a),px:l.mods?.pivotX??0,py:l.mods?.pivotY??0,
+      w:viewer.resolution*viewer.view.zoom/nx,h:viewer.imageHeight*viewer.view.zoom/ny,l};
+  }
+  function placePoints(){
+    const l=layer();
+    bar.hidden=!EmberPaths.hasEndpoints(l)||!l.visible||l.polar;
+    endpoints.hidden=bar.hidden||!pointsVisible;
+    if(endpoints.hidden)return;
+    const {c,s,px,py,w,h,l:tr}=pointFrame();
+    Array.from(endpoints.children).forEach((button,i)=>{
+      const x=(l.values[21+2*i]-.5-px)*tr.scaleX,y=(l.values[22+2*i]-.5-py)*tr.scaleY;
+      button.style.left=viewer.width/2+viewer.view.x+w*(c*x-s*y+px+tr.offsetX)+'px';
+      button.style.top=viewer.height/2+viewer.view.y-h*(s*x+c*y+py+tr.offsetY)+'px';
+    });
+  }
+  toggle.onclick=()=>{
+    pointsVisible=!pointsVisible;
+    toggle.setAttribute('aria-pressed',String(pointsVisible));placePoints();
+  };
+  reset.onclick=()=>{
+    begin();layer().values.splice(21,4,0,.5,1,.5);placePoints();refresh();finish();
+  };
+  function movePoint(d,dx,dy){
+    const {w,h,s,c,l}=d.frame;
+    const unit=x=>Math.round(Math.min(1,Math.max(0,x))*1000)/1000;
+    const u=unit(d.u+(c*dx/w-s*dy/h)/l.scaleX);
+    const v=unit(d.v+(-s*dx/w-c*dy/h)/l.scaleY);
+    const other=d.slot===21?23:21;
+    if(u===d.values[other]&&v===d.values[other+1])return;
+    d.values[d.slot]=u;d.values[d.slot+1]=v;
+    placePoints();refresh();
+  }
+  function releasePoint(cancel){
+    const d=pointDrag;if(!d)return;
+    pointDrag=null;
+    if(cancel){d.values[d.slot]=d.u;d.values[d.slot+1]=d.v;}
+    if(d.el.hasPointerCapture(d.id))d.el.releasePointerCapture(d.id);
+    placePoints();refresh();finish();
+  }
+  Array.from(endpoints.children).forEach((el,i)=>{
+    const slot=21+2*i;
+    function start(){
+      const values=layer().values;
+      begin();
+      return {el,slot,values,u:values[slot],v:values[slot+1],frame:pointFrame()};
+    }
+    el.onpointerdown=e=>{
+      if(e.button||drag||pointDrag)return;
+      e.preventDefault();e.stopPropagation();
+      pointDrag={...start(),id:e.pointerId,x:e.clientX,y:e.clientY};
+      el.setPointerCapture(e.pointerId);
+    };
+    el.onpointermove=e=>{
+      if(e.pointerId===pointDrag?.id)movePoint(pointDrag,e.clientX-pointDrag.x,e.clientY-pointDrag.y);
+    };
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,e=>{
+      if(e.pointerId===pointDrag?.id)releasePoint(type==='pointercancel');
+    });
+    el.onkeydown=e=>{
+      const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if(!delta||drag||pointDrag)return;
+      e.preventDefault();e.stopPropagation();
+      const step=e.shiftKey?10:1;
+      movePoint(start(),delta[0]*step,delta[1]*step);finish();
+    };
+  });
   function update() {
+    placePoints();
     if (!mode) return;
     const current = effective();
     const side = viewer.resolution * viewer.view.zoom;
@@ -3712,6 +3858,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
         document.querySelector('dialog[open]') || event.target.isContentEditable ||
         event.target.matches('textarea, select, input:not([type=range]):not([type=checkbox])')) return;
+    if(pointDrag){if(event.key==='Escape')releasePoint(true);return;}
     if (event.key === 'Escape') {
       if (drag) endDrag(true);
       else choose('');
@@ -3784,6 +3931,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     });
   }
   choose('');
+  placePoints();
   return update;
 };
 </script><dialog id="layer-preset-dialog">
@@ -4415,7 +4563,12 @@ function syncModifiers(){
  EmberParameters[name]?.forEach(([label],i)=>{
   const input=$('control-slot-'+i);
   if(!input)return;
+  if(M.fluid(layer())?.kernel==='trail'){
+   input.parentElement.hidden=(i>=20&&i<=22&&layer().values[0]!==5)||(i===23&&layer().values[0]!==2);
+   return;
+  }
   if(M.fluid(layer())?.kernel==='bolt'){
+   if(i===21)$('fluid-21').parentElement.hidden=!EmberPaths.hasEndpoints(layer());
    const mode=layer().values[0];
    input.parentElement.hidden=(i===10&&![2,3,5].includes(mode))||(i>=11&&i<=15&&(mode===4||mode===6&&i!==11));
    if(i===11){
@@ -4431,7 +4584,7 @@ function syncModifiers(){
 let modeList;
 $('flow-mode').onchange=e=>change(()=>layer().values[0]=Number(e.target.value));
 $('reset-flow-mode').onclick=()=>change(()=>layer().values[0]=displayedSpec[0][4]);
-let displayedSpec;
+let displayedSpec,displayedTrailMode;
 function syncParameters(name){
  const spec=layer().values?EmberParameters[name]:null;
  upgrade.hidden=!!spec||!EmberParameters[name];
@@ -4445,17 +4598,22 @@ function syncParameters(name){
  $('material-label').textContent=isFlow||G.byType.get(layer().type).title==='Flow'?'프리셋':'모드';
  $('flow-row').hidden=!isFlow;
  if(isFlow)$('flow-mode').value=layer().values[0];
- if(displayedSpec===spec)return;
+ const trailMode=kernel==='trail'?layer().values[0]:null;
+ if(displayedSpec===spec&&displayedTrailMode===trailMode)return;
+ displayedTrailMode=trailMode;
  displayedSpec=spec;
  for(const key of ranges.keys())if(key.startsWith('slot-'))ranges.delete(key);
  $('procedural-controls').replaceChildren();$('wave-groups').replaceChildren();$('fine-ray-controls').replaceChildren();
  $('source-controls').hidden=!!spec;
- spec?.forEach(([label,min,max,step],i)=>{
-  if(isFlow&&i===0)return;
+ const primary=trailMode===5?[1,2,20,21,22,3,4,7,9,10,11,12]:trailMode===2?[1,23,9,7,8,10,5]:[];
+ const order=spec?.map((_,i)=>i).filter(i=>!primary.includes(i))??[];
+ [...primary,...order].forEach(i=>{
+  const [label,min,max,step]=spec[i];
+  if(isFlow&&i===0||i>=20&&kernel==='trail'&&!primary.includes(i))return;
   let container='procedural-controls';
   const fluid=M.fluid(layer());
   if(fluid){
-   const start=Object.keys(fluid.sections).filter(n=>Number(n)<=i).pop();
+   const start=primary.includes(i)?undefined:primary.length&&i<7?7:Object.keys(fluid.sections).filter(n=>Number(n)<=i).pop();
    if(start!==undefined){
     container='fluid-'+start;
     if(!$(container)){
@@ -4729,6 +4887,7 @@ try{renderer=new EmberRenderer();new EmberLayout($('studio'));viewer=new EmberVi
  finish(){if(pending)history(pending);syncLayers();},
  refresh(){
   for(const key of ['offsetX','offsetY','scaleX','scaleY','rotation'])syncRange(key);
+  if(EmberPaths.hasEndpoints(layer()))for(let i=21;i<=24;i++)syncRange('slot-'+i);
   requestDraw();
  }
 });
