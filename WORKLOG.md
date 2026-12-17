@@ -63,3 +63,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T11:20:14.073Z — Deform trail geometry by row instead of compositing a separate glow
 
 - 2026-12-17T11:42:49.505Z — Align Slash Trail light fibers with tapered diagonal blades and seeded splinters
+
+- 2026-12-17T11:46:07.354Z — Keep Slash Trail blades solid with asymmetric edge facets and a long forked tip

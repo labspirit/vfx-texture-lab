@@ -31,7 +31,7 @@ globalThis.EmberPaths=(()=>{
   ['Silk Ribbon','비단 리본','Gaussian','Capsule','Capsule',[2,.41,.5,.56,.52,.32,23, .59,2,5,.51,.09,.25,62,.94, .08,.15,0,0,.58]],
   ['Ghost Ribbon','유령 궤적','Gaussian','Lens','Capsule',[2,.48,.51,.56,.49,.29,64, .64,2,3,.48,.14,.48,45,.93, .14,.09,0,0,.48]],
   ['Spirit Tail','영혼 잔상','Gaussian','Taper','Tail',[2,.59,.51,.58,.48,.4,38, .46,3,6,.57,.18,.54,49,.88, .04,.23,0,0,.57]],
-  ['Sharp Slash','날카로운 검기','Plateau','Diamond','Capsule',[3,.54,.5,.19,.93,.92,19, 0,3,1,.19,.28,.14,89,.73, .02,.1,0,0,.54]],
+  ['Sharp Slash','날카로운 검기','Plateau','Diamond','Capsule',[3,.54,.5,.19,.93,.92,19, 0,3,1,.19,.28,.07,67,.62, .02,.04,0,0,.54]],
   ['Double Slash','이중 검기','Double','Lens','Lens',[3,.39,.5,.13,.65,.95,29, 0,2,2,.24,.22,.18,112,.42, .02,.08,0,0,.44]],
   ['Energy Slash','에너지 검기','Gaussian','Diamond','Lens',[3,.62,.5,.31,.94,.73,76, .015,3,1,.28,.39,.21,69,.84, .04,.22,0,0,.72]],
   ['Bullet Trail','탄환 잔상','Plateau','Taper','Tail',[4,.69,.5,.67,.67,.56,42, 0,3,1,0,.26,.83,23,.97, 0,.18,0,0,.5]],
@@ -47,7 +47,7 @@ globalThis.EmberPaths=(()=>{
   'Silk Ribbon':[1,.74,.34],
   'Ghost Ribbon':[1,.94,.48],
   'Spirit Tail':[1,.82,.44],
-  'Sharp Slash':[6,.75,0,.72,.016,.9,1,.1],
+  'Sharp Slash':[7,.48,0,.72,.016,.9,1,0],
   'Double Slash':[4,.84,0,.72,.016,.9,1,.14],
   'Energy Slash':[5,.72,.02,.72,.016,.9,1,.08],
   'Comet Tail':[2,.46,.15],
@@ -74,7 +74,7 @@ globalThis.EmberPaths=(()=>{
  ];
  // Only Slash has slots 62..65. Old projects select the original ribbon formula.
  const slashDefaults={
-  'Sharp Slash':[.97,1.19,.74],
+  'Sharp Slash':[1,1.19,.51],
   'Double Slash':[.86,1.2,.46],
   'Energy Slash':[.79,1.1,.98]
  };
@@ -159,38 +159,59 @@ globalThis.EmberPaths=(()=>{
    float bend=P[7]*.24*pathNoise(u,P[8],id,t,0.);
    float curl=P[26]*.09*pathNoise(u,P[8]+3.,id+33.,t,0.);
    float d=x.y-P[2]+(x.x-.5)*P[62]-lane*P[10]-(bend+curl)*tent;
-   float scale=.082*P[1];
+   // Offset the two edges independently. The shoulder is forward of the
+   // midpoint, while the thin trailing point stays on the blade axis.
+   float scale=.093*P[1]*span/.92;
    float width=scale*wf.x;
+   float lower=width*mix(1.44,.42,smoothstep(.27,.51,u));
+   float upper=width*mix(.8,.42,smoothstep(.45,.72,u));
    float aa=px+width*(1.-P[5])*.4;
-   float core=slashStrip(d,width,aa);
-   float edge=transverse(d,max(width,px));
-   float steel=core*mix(.60+.44*edge,1.,P[60]);
-   // Stagger the pointed facets on opposite sides. A narrowing dark gap
-   // separates each tip from the body, closing at the root.
+   float center=.5*(upper-lower);
+   float halfWidth=.5*(upper+lower);
+   float core=slashStrip(d-center,halfWidth,aa);
+   float edge=transverse(d-center,max(halfWidth,px));
+   float steel=core*mix(.85+.22*edge,1.,P[60]);
+   // Each facet has three stations along the blade, with a free tip and
+   // an off-axis shoulder. They extend the silhouette without cutting the spine.
    for(int j=1;j<12;j++){
     float n=float(j);
     if(n>=P[24])break;
-    float side=mod(n,2.)*2.-1.;
-    float f=(floor((n-1.)*.5)+.5)/ceil((P[24]-1.)*.5);
+    vec3 stops,offsets;
+    float radius;
+    if(j==1){
+     stops=vec3(.34,.55,.855); offsets=vec3(.48,.96,1.49); radius=.57;
+    }else if(j==2){
+     stops=vec3(.145,.269,.36); offsets=vec3(-1.34,-1.12,-.68); radius=.29;
+    }else if(j==3){
+     stops=vec3(.28,.375,.51); offsets=vec3(-.7,-1.04,-.91); radius=.29;
+    }else if(j==4){
+     stops=vec3(.47,.61,.755); offsets=vec3(.59,.97,.75); radius=.29;
+    }else if(j==5){
+     stops=vec3(.55,.68,.79); offsets=vec3(-.3,-.57,-.42); radius=.099;
+    }else if(j==6){
+     stops=vec3(.065,.16,.24); offsets=vec3(.28,.58,.62); radius=.062;
+    }else{
+     float start=.05+.66*pathRand(n,id+33.);
+     stops=start+vec3(0.,.1,.23);
+     offsets=(mod(n,2.)*2.-1.)*vec3(.87,1.08,1.19);
+     radius=.078;
+    }
     float a=(pathRand(n,id+51.)-.5)*P[25];
     float b=(pathRand(n,id+82.)-.5)*P[25];
-    float root=P[31]+(1.-P[31])*(.16+.66*f+.26*a);
-    float dir=f+.38*a<.5?-1.:1.;
-    float reach=min(dir>0.?1.-root:root,(.24+.27*b)*(1.-P[31]));
-    float r=(u-root)*dir/max(.001,reach);
-    if(r<-.4||r>1.||u<P[31])continue;
-    float tip=1.-max(-2.5*r,r);
-    float off=width*(.90+.27*a)+scale*r*(.52+.34*b);
-    float facet=d-side*off;
-    float gap=width*(.215+.37*P[11])*tip;
-    float cut=slashStrip(facet+side*gap,gap,px);
-    steel*=1.-cut;
-    float shard=slashStrip(facet,width*tip*(.34+.24*b),aa);
-    steel=max(steel,shard*(.97+.12*a));
+    stops=clamp(stops+vec3(.1*a,.08*b,.16*a),0.,1.);
+    stops=P[31]+(1.-P[31])*stops;
+    if(u<=stops.x||u>=stops.z)continue;
+    bool left=u<stops.y;
+    float r=left?(stops.y-u)/(stops.y-stops.x):(u-stops.y)/(stops.z-stops.y);
+    float off=mix(offsets.y,left?offsets.x:offsets.z,r);
+    off*=.9+.36*P[11]+.32*b;
+    float unit=scale*min(1.,wf.x/max(.001,tent));
+    float shard=slashStrip(d-unit*off,unit*radius*(1.-r)*(1.+.45*a),aa);
+    steel=max(steel,shard*(.99+.08*a));
    }
    float fade=wf.y*(1.-P[12]*u);
    if(P[15]>0.)fade*=smoothstep(0.,P[15]*.45,u);
-   float glow=P[16]*exp(-abs(d)/max(px,width*1.25));
+   float glow=P[16]*min(1.,width/px)*exp(-abs(d)/max(px,width*1.25));
    // d is constant along the blade. Vary the source and falloff across d,
    // then stretch the light along u so the fibers follow the same slope.
    float plume=0.;
@@ -207,7 +228,7 @@ globalThis.EmberPaths=(()=>{
     float reach=.008+falloff*P[14]*(.15+.74*n*n);
     float ray=exp(-abs(z)/reach);
     float base=exp(-abs(z)/(.035+.24*reach));
-    float spread=scale*(1.05+1.6*P[14])*(.26+.74*sqrt(tent));
+    float spread=scale*(.68+1.22*P[14])*(.26+.74*sqrt(tent));
     float halo=exp(-abs(d)/max(px,spread));
     plume=P[64]*sqrt(wf.x)*halo*(.55*base+(.28+1.31*n)*ray);
     // Keep the cuts visible through the softer light.

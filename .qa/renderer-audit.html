@@ -213,6 +213,24 @@
   l.values[47]=l.values[48]=l.values[51]=l.values[27]=0;
   row(name+' no overlay',frame().data.every((v,i)=>i%4!==3||v===0),'empty surface stays empty');
  }
+ // With the light fibers off, the bright spine must stay continuous through
+ // the shoulder. At the far end the outer facet should separate from it.
+ {
+  const scene=M.newScene(),l=makeLayer('Sharp Slash');
+  scene.layers=[l];scene.resolution=256;
+  l.values[16]=l.values[64]=0;
+  const image=render(scene,256);
+  const alpha=(x,y)=>image.data[4*(y*256+x)+3];
+  let spine=255,forks=0;
+  for(let x=70;x<184;x++)spine=Math.min(spine,alpha(x,x));
+  for(let x=158;x<200;x++){
+   let runs=0;
+   for(let y=x-32;y<x+16;y++)if(alpha(x,y)>128&&alpha(x,y-1)<=128)runs++;
+   if(runs>=2)forks++;
+  }
+  row('Sharp Slash spine',spine>188,'minimum alpha '+spine);
+  row('Sharp Slash fork',forks>10,forks+' split columns');
+ }
  // Isolate the fibers and measure alpha change along and across the blade.
  for(const slope of [1,-1,0]){
   const scene=M.newScene(),l=makeLayer('Sharp Slash');
