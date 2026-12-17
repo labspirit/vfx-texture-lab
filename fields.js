@@ -2,7 +2,7 @@
 globalThis.EmberFieldMath = `
 uniform float P[16], kind, seconds;
 uniform vec4 placement;
-uniform vec2 drift,periodAxes;
+uniform vec2 periodAxes;
 vec2 gridPeriod=vec2(1.);
 vec2 periodicId(vec2 id){
  return mix(id,mod(id,gridPeriod),periodAxes);

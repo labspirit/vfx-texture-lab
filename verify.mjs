@@ -38,6 +38,9 @@ custom.layers[0].mods={stroke:.05,fill:2,warp:.3};
 assert.deepEqual(M.validate(custom),custom);
 custom.layers[0].mods.fill=100;
 assert.throws(()=>M.validate(custom));
+for(const type of M.materialOrder){
+ for(const layer of [M.layer(type),M.procedural(type)])assert.deepEqual([layer.scrollX,layer.scrollY],[0,0]);
+}
 const fresh=M.newScene();
 assert.deepEqual(M.validate(fresh),fresh);
 assert.equal(fresh.layers[0].type,2);

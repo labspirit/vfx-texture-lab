@@ -30,7 +30,6 @@ function resetValue(key,scope){
  if(scope==='state')return controlDefaults[key];
  if(scope==='layer'){
   const defaults={...M.layer(layer().type),softness:.2,power:1};
-  if(layer().values)defaults.scrollY=0;
   if(layer().softness!==undefined)defaults.radius=.5;
   return defaults[key];
  }

@@ -18,9 +18,9 @@ float cells(vec2 q){vec2 g=floor(q),f=fract(q);float d1=10.,d2=10.;for(int y=-1;
 ${EmberGeneratorShader.common}
 float field(float type,float radius,vec2 p,float scale,float warp,float seed,vec4 m){
  float t=time*2.*PI,r=length(p),a=atan(p.y,p.x);vec2 orbit=loop>.5?vec2(cos(t),sin(t)):vec2(time*.8,time*1.3);
- vec2 shift=m.xy*(loop>.5?sin(t):time)*3.;vec2 np=p*scale;
- float n=fbm(np+orbit*.55+shift,seed),fine=fbm(np*3.1-orbit*.8+shift,seed+13.);
- float rr=r+(n-.45)*warp*.3,v=0.;vec2 q=p*scale*2.+shift+orbit*.2,g=floor(q),f=fract(q);
+ vec2 np=p*scale;
+ float n=fbm(np+orbit*.55,seed),fine=fbm(np*3.1-orbit*.8,seed+13.);
+ float rr=r+(n-.45)*warp*.3,v=0.;vec2 q=p*scale*2.+orbit*.2,g=floor(q),f=fract(q);
  if(type<.5){float d=abs(rr-radius);v=exp(-d*d/.0007)*(.4+fine*.9)+exp(-d*d/.006)*.14;}
  else if(type<1.5)v=n*.5+fine*.6;
  else if(type<2.5){
@@ -76,7 +76,7 @@ function fieldProgram(names){
   local-=floor(local+.5)*wrapAxes;
   float c=cos(angle),s=sin(angle);
   vec2 pivot=vec2(gen_pivotX,gen_pivotY);
-  vec2 p=2.*(mat2(c,-s,s,c)*(local-pivot)/placement.zw+pivot+seconds*drift);
+  vec2 p=2.*(mat2(c,-s,s,c)*(local-pivot)/placement.zw+pivot);
   p=modifyPoint(p,seconds);
   float value=0.;
   ${dispatch.join('\n')}
@@ -126,7 +126,6 @@ class Renderer {
   gl.uniform1f(program.loc('angle'),layer.rotation*Math.PI/180);
   gl.uniform1f(program.loc('negative'),Number(layer.invert));
   gl.uniform4f(program.loc('placement'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
-  gl.uniform2f(program.loc('drift'),layer.scrollX,layer.scrollY);
   gl.drawArrays(gl.TRIANGLES,0,6);
  }
  renderLayer(layer,index,state,time,size,output){
@@ -191,7 +190,7 @@ class Renderer {
   gl.viewport(0,0,size,size);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);this.use(this.source);
   const layers=options.material===undefined?state.layers:[EmberModel.procedural(options.material)];
   const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
-  p.push(...(l?[l.radius,disk?-l.power:l.noise,disk?l.softness:l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[l.scrollX,l.scrollY,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
+  p.push(...(l?[l.radius,disk?-l.power:l.noise,disk?l.softness:l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[0,0,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
   for(const [key,value]of [['layers',a],['params',p],['transforms',tr],['motion',m]])gl.uniform4fv(this.source.loc(key+'[0]'),new Float32Array(value));gl.uniform1fv(this.source.loc('seeds[0]'),new Float32Array(seeds));gl.uniform1f(this.source.loc('time'),time);gl.uniform1f(this.source.loc('loop'),state.loop?1:0);
   for(let i=0;i<layers.length;i++){if(!layers[i].visible)continue;if(!this.layerTextures[i])this.layerTextures[i]=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.layerTextures[i]);if(this.layerSizes[i]!==size){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);this.layerSizes[i]=size;}
    this.renderLayer(layers[i],i,state,time,size,this.layerTextures[i]);
