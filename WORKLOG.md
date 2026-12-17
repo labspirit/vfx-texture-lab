@@ -45,3 +45,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T08:10:05.467Z — Consolidate library into 25 generators, preserve preset kernels and retire Grain
 
 - 2026-12-17T08:23:40.052Z — Retire Fire generator and sample while preserving existing layers
+
+- 2026-12-17T08:35:08.760Z — Add five procedural noise presets, shared curl flow and eight water caustics

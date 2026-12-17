@@ -89,7 +89,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   if(grouped)for(const group of G.groups){
    const ids=group.types.filter(matches);
    if(!ids.length)continue;
-   const exact=query===group.title.toLowerCase()&&ids.includes(group.primary)?group.primary:
+   const exact=(query===group.title.toLowerCase()||group.title==='Water'&&query==='caustics')&&ids.includes(group.primary)?group.primary:
     ids.find(id=>nameOf(id).toLowerCase()===query);
    const fallback=mode==='recent'?ids.reduce((a,b)=>recent.indexOf(a)<recent.indexOf(b)?a:b):ids[0];
    visible.set(group,exact??(ids.includes(layer().type)?layer().type:fallback));
@@ -189,7 +189,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
     if(ids.length===1&&families.size>1){extras.push(...ids);continue;}
     const parent=families.size===1?$('material'):document.createElement('optgroup');
     if(parent!==$('material')){parent.label=family;$('material').append(parent);}
-    for(const id of ids)parent.append(new Option(nameOf(id),id));
+    for(const id of ids)parent.append(new Option(nameOf(id)==='Caustics'?'Caustics (Legacy)':nameOf(id),id));
    }
    if(extras.length){
     const more=document.createElement('optgroup');more.label='추가 프리셋';

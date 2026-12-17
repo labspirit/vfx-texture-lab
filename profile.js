@@ -1,5 +1,6 @@
 // Layer-local profile editor. Dragging a knot commits one history entry.
 globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
+ const isSection=()=>M.hasSection(layer())&&(!M.fluid(layer())||M.fluid(layer()).group==='Water');
  const M=EmberModel,W=EmberWave,root=document.createElement('details');
  root.id='profile';
  root.innerHTML=`<summary>Profile Curve</summary>
@@ -44,7 +45,7 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
   if(tabs.hidden)key='profile';
   fine.hidden=key!=='rayProfile';
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.target===key));
-  root.querySelector('small').textContent=(key==='rayProfile'?'강도 0이면 꺼짐 · 한 줄의 단면':M.hasSection(layer())?'X 단면 · Y 밝기':'X 입력 밝기 · Y 출력 밝기')+'  /  클릭으로 점 추가';
+  root.querySelector('small').textContent=(key==='rayProfile'?'강도 0이면 꺼짐 · 한 줄의 단면':isSection()?'X 단면 · Y 밝기':'X 입력 밝기 · Y 출력 밝기')+'  /  클릭으로 점 추가';
   const pts=points(),samples=W.curve(pts);
   const preset=Object.keys(W.profiles).find(k=>JSON.stringify(pts)===JSON.stringify(W.profiles[k]));
   sel.value=preset||'custom';
@@ -110,7 +111,7 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
   else paint();
  };
  return ()=>{
-  const wave=M.hasSection(layer());
+  const wave=isSection();
   if(lastWave!==wave){if(wave){wasOpen=blend.open;blend.open=false;}else if(lastWave)blend.open=wasOpen;
    root.open=wave;selected=0;lastWave=wave;}
 

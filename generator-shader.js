@@ -9,13 +9,20 @@
    if(location!==null)gl.uniform1f(location,layer.mods?.[key]??G.initial[key]);
   }
  }
- const common=uniforms+`
+ const common=uniforms+EmberAquatic.curlMath+`
  float shapeMask(float distanceToEdge,float softness,float exponent){
   float feather=max(.0001,softness);
   float d=distanceToEdge;
   if(gen_fill==2.)d=abs(d)-gen_stroke*.5;
   if(gen_fill==3.)d-=gen_stroke*.5;
   return pow(1.-smoothstep(-feather,feather,d),max(.001,exponent));
+ }
+ vec2 curlPoint(vec2 point,float clockTime){
+  if(gen_flowAmount>0.){
+   vec2 drift=vec2(1.,-.73)*clockTime*gen_flowSpeed+mod(gen_randomSeed,6.2831853);
+   point+=.45*gen_flowAmount/gen_flowCells*streamCurl(.5*point,gen_flowCells,drift,gen_flowRough);
+  }
+  return point;
  }
  vec2 modifyPoint(vec2 point,float clockTime){
   if(gen_twist!=0.){
@@ -30,7 +37,7 @@
     point+=gen_warp*(displacement-.5)*2./(1.+float(j));
    }
   }
-  return point;
+  return curlPoint(point,clockTime);
  }
  float adjustOutput(float value){
   if(gen_brightness==1.&&gen_contrast==1.&&gen_gamma==1.)return value;

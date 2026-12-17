@@ -6,10 +6,10 @@ uniform sampler2D currentFrame, previousFrame;
 uniform vec2 axes, beamFade;
 uniform float method, transition, width, pixels;
 
-float frame(vec2 p){
- float current=texture2D(currentFrame,p).r;
+vec3 frame(vec2 p){
+ vec3 current=texture2D(currentFrame,p).rgb;
  if(transition<=0.)return current;
- return mix(current,texture2D(previousFrame,p).r,transition);
+ return mix(current,texture2D(previousFrame,p).rgb,transition);
 }
 float random4(vec4 cell){
  vec4 k=fract(cell*vec4(.1031,.11369,.13787,.1099));
@@ -51,17 +51,17 @@ float cellular(vec2 p){
  }
  return nearest;
 }
-float crossfade(vec2 pos,float span){
+vec3 crossfade(vec2 pos,float span){
  vec2 dist=min(pos,1.-pos);
  vec2 weight=axes*.5*(1.-smoothstep(vec2(0.),vec2(span),dist));
  vec2 other=1.-pos;
- float first=mix(frame(pos),frame(vec2(other.x,pos.y)),weight.x);
+ vec3 first=mix(frame(pos),frame(vec2(other.x,pos.y)),weight.x);
  if(weight.y==0.)return first;
  return mix(first,mix(frame(vec2(pos.x,other.y)),frame(other),weight.x),weight.y);
 }
 void main(){
  vec2 p=mix(uv,(uv*pixels-.5)/(pixels-1.),axes);
- float intensity;
+ vec3 intensity;
  if(method==0.)intensity=frame(uv);
  else if(method==1.)intensity=frame(mix(p,abs(p*2.-1.),axes));
  else if(method==2.||method==3.)intensity=frame(p);

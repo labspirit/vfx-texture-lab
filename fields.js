@@ -27,7 +27,7 @@ vec2 tileWarp(vec2 p,float clockTime){
    p+=gen_warp*(disp-.5)*2./(1.+float(j));
   }
  }
- return p;
+ return curlPoint(p,clockTime);
 }
 vec3 fade5(vec3 f){return f*f*f*(10.+f*(6.*f-15.));}
 vec2 gridPeriod=vec2(1.);

@@ -52,9 +52,9 @@ const post = globalThis.EmberPostShader;
 const composite = `precision highp float;varying vec2 uv;
 uniform sampler2D image0,image1,image2,image3,image4,image5,image6,image7;
 uniform vec4 layers[8];uniform float polar[8],resolution;
-float sampleImage(sampler2D image,float polarEnabled){vec2 p=uv;float mask=1.;if(polarEnabled>.5){vec2 q=(uv-.5)*2.;float r=length(q);if(r>=1.)return 0.;p=vec2(fract(atan(q.y,q.x)/6.28318530718+.5),r);mask=1.-smoothstep(1.-2./resolution,1.,r);}return texture2D(image,p).r*mask;}
-float blend(float total,float value,vec4 l){float o=l.y;if(l.w<.5)return mix(total,value,o);if(l.w<1.5)return total+value*o;if(l.w<2.5)return total*mix(1.,value,o);if(l.w<3.5)return 1.-(1.-total)*(1.-value*o);return total*mix(1.,value,o);}
-void main(){float v=0.;
+vec3 sampleImage(sampler2D image,float polarEnabled){vec2 p=uv;float mask=1.;if(polarEnabled>.5){vec2 q=(uv-.5)*2.;float r=length(q);if(r>=1.)return vec3(0.);p=vec2(fract(atan(q.y,q.x)/6.28318530718+.5),r);mask=1.-smoothstep(1.-2./resolution,1.,r);}return texture2D(image,p).rgb*mask;}
+vec3 blend(vec3 total,vec3 value,vec4 l){float o=l.y;if(l.w<.5)return mix(total,value,o);if(l.w<1.5)return total+value*o;if(l.w<2.5)return total*mix(vec3(1.),value,o);if(l.w<3.5)return 1.-(1.-total)*(1.-value*o);return total*mix(vec3(1.),value,o);}
+void main(){vec3 v=vec3(0.);
 if(layers[7].z>.5)v=blend(v,sampleImage(image7,polar[7]),layers[7]);
 if(layers[6].z>.5)v=blend(v,sampleImage(image6,polar[6]),layers[6]);
 if(layers[5].z>.5)v=blend(v,sampleImage(image5,polar[5]),layers[5]);
@@ -63,7 +63,7 @@ if(layers[3].z>.5)v=blend(v,sampleImage(image3,polar[3]),layers[3]);
 if(layers[2].z>.5)v=blend(v,sampleImage(image2,polar[2]),layers[2]);
 if(layers[1].z>.5)v=blend(v,sampleImage(image1,polar[1]),layers[1]);
 if(layers[0].z>.5)v=blend(v,sampleImage(image0,polar[0]),layers[0]);
-gl_FragColor=vec4(vec3(clamp(v,0.,1.)),1.);}`;
+gl_FragColor=vec4(clamp(v,0.,1.),1.);}`;
 // Keep the original shader for saved layers that predate material-specific controls.
 const kernels={...EmberShapes,...EmberPatterns,...EmberFields};
 // Time-independent fields keep their GPU texture across playback frames.
@@ -72,11 +72,11 @@ function animated(layer){
  const mods=layer.mods||{};
  if(mods.rate===0)return false;
  const name=EmberModel.materials[layer.type][0];
- return /\bt\b/.test(kernels[name])||!!(mods.warp&&mods.evolution)||
+ return /\bt\b/.test(kernels[name])||!!(mods.flowAmount&&mods.flowSpeed!==0)||!!(mods.warp&&mods.evolution)||
   !!(mods.wave&&mods.waveSpeed!==0)||!!(mods.rayMix&&mods.spin)||
   !!(mods.output||mods.algorithm||mods.fractal);
 }
-function fieldProgram(names,sectionShader){
+function fieldProgram(names,sectionShader,fluid){
  const helpers=source.slice(0,source.indexOf('float field('));
  const functions=sectionShader?[]:names.map(name=>{
   if(!kernels[name])throw Error('Missing field: '+name);
@@ -97,12 +97,17 @@ function fieldProgram(names,sectionShader){
    p=tileWarp(p,seconds);
    p-=2.*floor(.5*p+.5)*periodAxes;
   }else p=modifyPoint(p,seconds);
+  ${fluid?.group==='Water'?`
+  vec3 bands=energyWave(p,seconds);
+  bands=clamp(vec3(adjustOutput(bands.r),adjustOutput(bands.g),adjustOutput(bands.b)),0.,1.);
+  if(negative>.5)bands=1.-bands;
+  gl_FragColor=vec4(bands,1.);`: `
   float value=0.;
   ${dispatch.join('\n')}
   value=clamp(adjustOutput(value),0.,1.);
-  ${sectionShader?'':'value=profileAt(value);'}
+  ${sectionShader&&!fluid?'':'value=profileAt(value);'}
   if(negative>.5)value=1.-value;
-  gl_FragColor=vec4(vec3(value),1.);
+  gl_FragColor=vec4(vec3(value),1.);`}
  }`;
 }
 const blends={normal:0,add:1,multiply:2,screen:3,mask:4};
@@ -116,6 +121,12 @@ class Renderer {
   this.programs=new Map();
   this.getField=name=>{
    if(!this.programs.has(name)){
+    const fluid=EmberAquatic.byName.get(name);
+    if(fluid){
+     const program=make(fieldProgram([],EmberAquatic.shader(fluid.kernel),fluid));
+     for(const entry of EmberAquatic.entries)if(entry.kernel===fluid.kernel)this.programs.set(entry.name,{program,index:0});
+     return this.programs.get(name);
+    }
     const family=EmberEffects.entries.find(e=>e.name===name)?.kernel;
     const modes=family?EmberEffects.families[family]:EmberWave.index(name)>=0?EmberWave.modes:null;
     const names=modes?modes.map(m=>m[0]):Object.keys(kernels);
@@ -186,7 +197,7 @@ class Renderer {
   gl.uniform1f(program.loc('kind'),index);
   gl.uniform1f(program.loc('smoothNoise'),layer.smoothNoise?1:0);
   gl.uniform2fv(program.loc('loopGrid'),loopGrid||[0,0]);
-  gl.uniform1f(program.loc('seconds'),loopGrid?0:seconds*(layer.mods?.rate??1)+(layer.mods?.phase??0));
+  gl.uniform1f(program.loc('seconds'),loopGrid?(EmberModel.fluid(layer)?(layer.mods?.phase??0):0):seconds*(layer.mods?.rate??1)+(layer.mods?.phase??0));
   gl.uniform1f(program.loc('angle'),layer.rotation*Math.PI/180);
   gl.uniform1f(program.loc('negative'),Number(layer.invert));
   gl.uniform4f(program.loc('placement'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
@@ -205,10 +216,14 @@ class Renderer {
   const phase=state.temporal?time-Math.floor(time):time;
   const mods=layer.mods||{};
   const moving=animated(layer);
-  const periodicTime=state.temporal&&layer.smoothNoise&&layer.values&&
+  const fluidLoop=state.temporal&&EmberModel.fluid(layer)&&!(mods.flowAmount&&mods.flowSpeed!==0)&&!(mods.warp&&mods.evolution);
+  const periodicTime=fluidLoop||state.temporal&&layer.smoothNoise&&layer.values&&!(mods.flowAmount&&mods.flowSpeed!==0)&&
    !(mods.warp&&mods.evolution)&&!(mods.algorithm>1);
   let loopGrid=null;
-  if(periodicTime){
+  if(fluidLoop){
+   const travel=state.duration*(mods.rate??1);
+   loopGrid=[phase*Math.sign(travel),Math.max(1e-8,Math.abs(travel)/(2*Math.PI))];
+  }else if(periodicTime){
    // Integer lattice periods close exactly. Small rates traverse a smooth arc.
    const travel=state.duration*(mods.rate??1);
    const span=Math.max(2,Math.round(Math.abs(travel)));

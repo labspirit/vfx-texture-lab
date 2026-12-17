@@ -11,11 +11,15 @@ const waveIds=EmberWave.modes.map(([name,label])=>materials.push([name,label,'wa
 const firstEffect=materials.length;
 const effectIds=EmberEffects.entries.map(({name,label,family})=>materials.push([name,label,family==='Electric'?'other':family==='Fire'?'natural':'radial'])-1);
 for(const entry of EmberEffects.entries)if(entry.family==='Fire')retired.add(entry.name);
-const materialOrder=[...waveIds,...effectIds,...originalOrder].filter(i=>!retired.has(materials[i][0]));
+const firstFluid=materials.length;
+const fluidIds=EmberAquatic.entries.map(({name,label,group})=>materials.push([name,label,group==="Noise"?"noise":"natural"])-1);
+const fluid=l=>EmberAquatic.entries[l.type-firstFluid];
+const materialOrder=[...fluidIds,...waveIds,...effectIds,...originalOrder].filter(i=>!retired.has(materials[i][0]));
 const isWave=l=>l.type>=firstWave&&l.type<firstEffect;
-const isEffect=l=>l.type>=firstEffect;
+const isEffect=l=>l.type>=firstEffect&&l.type<firstFluid;
 const hasSection=l=>l.type>=firstWave;
 function defaultProfile(l){
+ if(fluid(l))return fluid(l).profile;
  if(isEffect(l))return EmberEffects.entries[l.type-firstEffect].profile;
  return isWave(l)?['Asymmetric','Sharp','Gaussian','Plateau','Gaussian','Sharp','Sharp','Plateau'][l.type-firstWave]:'Linear';
 }
@@ -30,6 +34,7 @@ const tileMethods={
 function tileMethod(layer){
  if(layer.tileMethod && layer.tileMethod!=='auto')return layer.tileMethod;
  const [name,,category]=materials[layer.type];
+ if(fluid(layer))return 'periodic';
  if(isWave(layer))return 'uv';
  if(isEffect(layer))return ['Electric','Beams'].includes(EmberEffects.entries[layer.type-firstEffect].family)?'beam':'blend';
  if(['Lightning','LaserBeam'].includes(name))return 'beam';
@@ -49,6 +54,7 @@ const periodicFields=new Set((
 function nativeTile(l,state){
  if(!locked(state)||!l.values||l.polar)return false;
  const name=materials[l.type][0];
+ if(fluid(l))return ["auto","periodic","uv"].includes(l.tileMethod);
  if(isWave(l))return ['auto','uv'].includes(l.tileMethod);
  return periodicFields.has(name)&&(['auto','uv'].includes(l.tileMethod)||['periodic','cellular'].includes(l.tileMethod)&&l.tileMethod===tileMethod({...l,tileMethod:'auto'}));
 }
@@ -152,5 +158,5 @@ function parse(data){
 }
 function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size,axis)=>(tileable===true||tileable?.[axis])?(tileable?.tileLock===false?((n%(size-1)+(size-1))%(size-1)):(n+size)%size):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h,'tileY')*w+coord(x,w,'tileX'))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
 function pack(image,normal,channels){const result=new Uint8ClampedArray(image.data.length),source={r:0,g:1,b:2,a:3};for(let i=0;i<result.length;i+=4)for(let c=0;c<4;c++){const key=channels[c];result[i+c]=key==='one'?255:key==='zero'?0:key==='nx'?normal.data[i]:key==='ny'?normal.data[i+1]:key==='nz'?normal.data[i+2]:image.data[i+source[key]];}return{data:result,width:image.width,height:image.height};}
-globalThis.EmberModel={firstWave,firstEffect,isEffect,hasSection,isWave,defaultProfile,nativeTile,locked,tileLayer,supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
+globalThis.EmberModel={fluid,firstWave,firstEffect,isEffect,hasSection,isWave,defaultProfile,nativeTile,locked,tileLayer,supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
 })();

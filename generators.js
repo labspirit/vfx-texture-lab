@@ -59,7 +59,13 @@
    modes.push(...modes.splice(0,3));
    modes.unshift(...EmberEffects.families.Spotlight.map(m=>m[0]));
   }
-  register(title,[...modes,...names.split(' ').filter(Boolean)]);
+  const added=EmberAquatic.entries.filter(e=>e.group===title).map(e=>e.name);
+  const existing=[...modes,...names.split(' ').filter(Boolean)];
+  register(title,title==='Water'?[...added,...existing]:[...existing,...added]);
+  for(const id of groups.find(g=>g.title===title)?.types||[]){
+   const entry=M.fluid({type:id});
+   if(entry)sourceByType.set(id,EmberAquatic.waterFamilies[entry.kernel]||entry.name);
+  }
  }
  for(const id of M.materialOrder)if(!byType.has(id)){
   const name=M.materials[id][0];
@@ -70,6 +76,7 @@
 
  // Numeric descriptors: caption, min, max, step, default. Mode lists use integer IDs.
  const controls={
+  flowAmount:['흐름 강도',0,2,.01,0],flowCells:['흐름 반복',1,16,1,3],flowSpeed:['흐름 속도',-4,4,.01,.65],flowRough:['난류',0,1,.01,.35],
   pivotX:['피벗 X',-.5,.5,.01,0],pivotY:['피벗 Y',-.5,.5,.01,0],
   warp:['왜곡 강도',0,1,.01,0],frequency:['주파수',.1,30,.1,4],iterations:['반복 단계',1,5,1,1],
   twist:['비틀기',-10,10,.01,0],randomSeed:['시드',0,9999,1,0],
@@ -101,7 +108,7 @@
   'Radial Burst':[['Rays','rayMix rays rayWidth length center spin'],['Random','lengthVar widthVar angleVar']],
   Grid:[['Dash','dash duty']],Dots:[['Scatter','density sizeVar']],Checker:[['Gradient','blend']]
  };
- const common=[['Pivot','pivotX pivotY'],['Domain Warp','warp frequency iterations twist randomSeed'],['Animation','rate phase evolution'],['Output','brightness contrast gamma']];
+ const common=[['Pivot','pivotX pivotY'],['Domain Warp','warp frequency iterations twist randomSeed'],['Flow / Curl','flowAmount flowCells flowSpeed flowRough'],['Animation','rate phase evolution'],['Output','brightness contrast gamma']];
  const initial=Object.fromEntries(Object.entries(controls).map(([key,row])=>[key,row[4]??0]));
  function sections(layer){
   return [...(layer.values&&!M.isEffect(layer)?special[familyOf(layer.type)]||[]:[]),...common];

@@ -243,7 +243,18 @@ function syncParameters(name){
  $('source-controls').hidden=!!spec;
  spec?.forEach(([label,min,max,step],i)=>{
   let container='procedural-controls';
-  if(M.isEffect(layer())&&i>=23){
+  const fluid=M.fluid(layer());
+  if(fluid){
+   const start=Object.keys(fluid.sections).filter(n=>Number(n)<=i).pop();
+   if(start!==undefined){
+    container='fluid-'+start;
+    if(!$(container)){
+     const d=document.createElement('details');
+     d.innerHTML='<summary>'+fluid.sections[start]+'</summary><div class="fields" id="'+container+'"></div>';
+     $('wave-groups').append(d);
+    }
+   }
+  }else if(M.isEffect(layer())&&i>=23){
    container='fine-ray-controls';
   }else if(M.isEffect(layer())&&i>=18){
    if(i===18){

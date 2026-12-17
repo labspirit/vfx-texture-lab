@@ -1,5 +1,12 @@
 # Ember 작업 기록
 
+## 2026-12-17 절차적 노이즈와 Caustics 확장
+
+- aquatic.js에 신규 ID 164~176을 추가했다. Noise 3종, Clouds 2종, Water 8종이며 총 24개 생성기와 160개 프리셋이다. Water 기본은 Swimming Pool이며 기존 Caustics ID와 수식은 보존했다.
+- 공통 Flow / Curl과 주기형 공간·시간 좌표를 추가했다. 새 Water는 프로파일을 빛줄기 단면에 적용한다. 굴절은 파고의 헤시안으로 집광을 근사한다. 분산을 위해 RGB를 레이어 합성과 타일 패스에서 유지한다.
+- node build.mjs, node verify.mjs와 Chrome localhost .qa/renderer-audit.html 798/798 통과. 신규 모드별 반 타일 이동, 루프, 단면, 색 분산과 공통 흐름을 검사했다. 단일 HTML에서 13개 선택과 값 변경·초기화, Caustics 검색 및 프로파일 반전을 확인했다. preview-water-noise.png와 preview-water-editor.png를 참고한다.
+- Curl Noise 소재는 흑백으로 투영한다. 다음 확장 후보는 별도 RG 흐름 맵 출력과 고해상도 미세 집광선의 앤티앨리어싱이다.
+
 ## 2026-12-17 Fire 생성기 제거
 
 - Fire 그룹의 Fire, Flame, Wild Flame, Torch, Flame Wall, Ghost Fire와 상단 불꽃 샘플을 기본 목록에서 제외했다. 24개 생성기와 147개 프리셋이 남았다. 다른 그룹의 Flame Ring, Energy Flame 및 Fire 색상 팔레트는 유지한다.
