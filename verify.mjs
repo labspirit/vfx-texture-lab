@@ -8,7 +8,7 @@ const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
 assert.equal(M.materials.length,213);assert.equal(new Set(M.materialOrder).size,185);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
-assert.equal(Object.values(EmberParameters).flat().length,2267);
+assert.equal(Object.values(EmberParameters).flat().length,2395);
 for(const index of M.materialOrder){
  const scene=M.newScene();
  scene.layers[0]=M.procedural(index);
@@ -31,8 +31,34 @@ for(const [kernel,count,modes] of [['trail',16,6],['bolt',8,8]]){
  }
 }
 assert.throws(()=>M.validate({...M.newScene(),dimensions:[123,0]}));
+// Every visible preset has one mode, and keeping common controls must never
+// carry the old mode index over the new selection or invalidate saved layers.
+for(const group of EmberGenerators.groups){
+ assert.deepEqual(group.modes.flatMap(m=>m.types).sort((a,b)=>a-b),[...group.types].sort((a,b)=>a-b));
+ for(const mode of group.modes){
+  for(const type of mode.types){
+   const base=M.procedural(type);
+   assert.equal(EmberGenerators.modeName(base),mode.name);
+   for(const target of group.modes){
+    const scene=M.newScene(),next=M.procedural(target.types[0]);
+    EmberGenerators.carrySettings(base,next);
+    assert.equal(EmberGenerators.modeName(next),target.name);
+    scene.layers=[next];
+    assert.deepEqual(M.validate(scene),scene);
+   }
+  }
+ }
+}
+const trailGroup=EmberGenerators.groups.find(g=>g.title==='Trail');
+assert.deepEqual(trailGroup.modes.map(m=>m.types.length),[3,2,3,3,2,3]);
+const bladeScene=M.newScene(),blade=M.procedural(trailGroup.modes[5].types[1]);
+bladeScene.layers=[blade];blade.values.splice(24,8,8,.63,.27,0,.023,.3,1,.15);
+assert.deepEqual(M.validate(M.clone(bladeScene)),bladeScene);
+blade.values[24]=3.1;assert.throws(()=>M.validate(bladeScene));
 const electric=EmberGenerators.groups.find(g=>g.title==='Electric');
 assert.equal(electric.types.length,8);
+assert.deepEqual(electric.modes.map(m=>m.name),EmberPaths.modes.bolt);
+assert.ok(electric.modes.every(m=>m.types.length===1));
 assert.ok(electric.types.every(type=>M.fluid({type})?.kernel==='bolt'));
 for(const name of ['Electric','Lightning','Energy','Fork Lightning','Arc Cluster','Pulse Arc']){
  const type=M.materials.findIndex(m=>m[0]===name);
@@ -43,8 +69,12 @@ for(const name of ['Electric','Lightning','Energy','Fork Lightning','Arc Cluster
 for(const name of ['Silk Ribbon','Clean Blade','Lightning Bolt']){
  const type=M.materials.findIndex(m=>m[0]===name);
  const scene=M.newScene();scene.layers=[M.procedural(type)];
- const old=M.clone(scene);old.layers[0].values.length-=4;
- assert.deepEqual(M.validate(old),scene);
+ for(const size of name==='Lightning Bolt'?[21]:[20,24]){
+  const old=M.clone(scene);old.layers[0].values.length=size;
+  const expected=M.clone(scene);
+  if(size!==21)expected.layers[0].values.splice(24,3,1,0,0);
+  assert.deepEqual(M.validate(old),expected);
+ }
 }
 const boltScene=M.newScene();boltScene.layers=[M.procedural(electric.primary)];
 boltScene.layers[0].values.splice(21,4,.15,.25,.81,.48);
@@ -80,7 +110,7 @@ for(const entry of EmberAquatic.entries){
  assert.equal(EmberGenerators.byType.get(type).title,entry.group);
  assert.equal(M.fluid(layer),entry);
  assert.ok(M.nativeTile(layer,{tiling:true,tileLock:true}));
- assert.ok(layer.values.length<=27);
+ assert.ok(layer.values.length<=32);
  assert.ok(EmberWave.profiles[M.defaultProfile(layer)]);
 }
 for(const pts of [...Object.values(EmberWave.profiles),[[0,0],[.001,.45],[.33,.72],[1,1]]]){

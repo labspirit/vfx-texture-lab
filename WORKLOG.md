@@ -55,3 +55,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T10:11:52.946Z — Add rectangular rendering, shared width and fade curves, Trail presets and branching Electric modes
 
 - 2026-12-17T10:30:21.296Z — Soften Ghost Trail sheets, expose blade shape and add lightning endpoint handles
+
+- 2026-12-17T10:50:58.185Z — Unify mode and preset selection, add branching trails, independent blade and Delete shortcut

@@ -39,7 +39,10 @@ function range(container,key,label,min,max,step,scope='layer'){
  const slot=scope==='parameter'?Number(key.slice(5)):null;
  function assign(value){
   if(scope==='mod')setModifier(key.slice(4),value);
-  else if(scope==='parameter')layer().values[slot]=value;
+  else if(scope==='parameter'){
+   layer().values[slot]=value;
+   if(slot===24)syncSplit();
+  }
   else if(scope==='layer')layer()[key]=value;
   else if(scope==='state'){
    state[key]=value;
@@ -116,16 +119,13 @@ function selectType(index,carry=false,reset=false){
  if(!carry)document.querySelector('[data-prop="0"]').click();
  change(()=>{
   if(!reset&&current.type===index&&current.values)return;
-  const oldSpec=EmberParameters[M.materials[current.type][0]];
   const next=M.procedural(index);
-  if(carry&&current.values&&next.values){
-   const nextSpec=EmberParameters[M.materials[index][0]];
-   nextSpec.forEach(([label,min,max],i)=>{
-    const previous=oldSpec.findIndex(row=>row[0]===label);
-    if(previous>=0)next.values[i]=Math.max(min,Math.min(max,current.values[previous]));
-   });
+  if(carry)G.carrySettings(current,next);
+  if(!carry)delete current.mods;
+  for(const key of ['profile','rayProfile','widthCurve','fadeCurve']){
+   if(next[key])current[key]=next[key];
+   else delete current[key];
   }
-  if(!carry){delete current.mods;delete current.profile;delete current.rayProfile;delete current.widthCurve;delete current.fadeCurve;}
   if(!next.smoothNoise)delete current.smoothNoise;
   else if(!carry||current.smoothNoise===undefined)current.smoothNoise=true;
   current.type=index;
@@ -228,10 +228,7 @@ function syncModifiers(){
  EmberParameters[name]?.forEach(([label],i)=>{
   const input=$('control-slot-'+i);
   if(!input)return;
-  if(M.fluid(layer())?.kernel==='trail'){
-   input.parentElement.hidden=(i>=20&&i<=22&&layer().values[0]!==5)||(i===23&&layer().values[0]!==2);
-   return;
-  }
+  if(M.fluid(layer())?.kernel==='trail')return;
   if(M.fluid(layer())?.kernel==='bolt'){
    if(i===21)$('fluid-21').parentElement.hidden=!EmberPaths.hasEndpoints(layer());
    const mode=layer().values[0];
@@ -246,23 +243,15 @@ function syncModifiers(){
    !!modifierValue('fill')&&['Outline Width','Ring Width','Glow Power'].includes(label);
  });
 }
-let modeList;
-$('flow-mode').onchange=e=>change(()=>layer().values[0]=Number(e.target.value));
-$('reset-flow-mode').onclick=()=>change(()=>layer().values[0]=displayedSpec[0][4]);
+function syncSplit(){
+ if(M.fluid(layer())?.kernel==='trail')$('control-slot-31').parentElement.hidden=layer().values[24]<2;
+}
 let displayedSpec,displayedTrailMode;
 function syncParameters(name){
  const spec=layer().values?EmberParameters[name]:null;
  upgrade.hidden=!!spec||!EmberParameters[name];
  const kernel=M.fluid(layer())?.kernel;
- const choices=kernel==='filaments'?EmberFlow.modes:EmberPaths.modes[kernel];
- const isFlow=!!choices;
- if(choices&&choices!==modeList){
-  modeList=choices;
-  $('flow-mode').replaceChildren(...choices.map((mode,i)=>new Option(mode,i)));
- }
- $('material-label').textContent=isFlow||G.byType.get(layer().type).title==='Flow'?'프리셋':'모드';
- $('flow-row').hidden=!isFlow;
- if(isFlow)$('flow-mode').value=layer().values[0];
+ const isFlow=!!G.indexedModes(kernel);
  const trailMode=kernel==='trail'?layer().values[0]:null;
  if(displayedSpec===spec&&displayedTrailMode===trailMode)return;
  displayedTrailMode=trailMode;
@@ -270,14 +259,20 @@ function syncParameters(name){
  for(const key of ranges.keys())if(key.startsWith('slot-'))ranges.delete(key);
  $('procedural-controls').replaceChildren();$('wave-groups').replaceChildren();$('fine-ray-controls').replaceChildren();
  $('source-controls').hidden=!!spec;
- const primary=trailMode===5?[1,2,20,21,22,3,4,7,9,10,11,12]:trailMode===2?[1,23,9,7,8,10,5]:[];
- const order=spec?.map((_,i)=>i).filter(i=>!primary.includes(i))??[];
- [...primary,...order].forEach(i=>{
+ $('blade-fields').replaceChildren();
+ $('blade-controls').hidden=trailMode!==5;
+ const primary=trailMode===5?[1,2,20,21,22,24,25,26,31,3,4,11,6]:
+  trailMode===2?[1,23,9,24,25,26,31,7,8,10,5,6]:
+  trailMode!==null?[1,2,24,25,26,31,3,4,5,6]:[];
+ const blade=trailMode===5?[27,28,29,30]:[];
+ const order=spec?.map((_,i)=>i).filter(i=>!primary.includes(i)&&!blade.includes(i))??[];
+ [...primary,...blade,...order].forEach(i=>{
   const [label,min,max,step]=spec[i];
-  if(isFlow&&i===0||i>=20&&kernel==='trail'&&!primary.includes(i))return;
+  if(isFlow&&i===0||i>=20&&kernel==='trail'&&!primary.includes(i)&&!blade.includes(i))return;
   let container='procedural-controls';
   const fluid=M.fluid(layer());
-  if(fluid){
+  if(blade.includes(i))container='blade-fields';
+  else if(fluid){
    const start=primary.includes(i)?undefined:primary.length&&i<7?7:Object.keys(fluid.sections).filter(n=>Number(n)<=i).pop();
    if(start!==undefined){
     container='fluid-'+start;
@@ -321,7 +316,23 @@ function syncParameters(name){
     $('wave-groups').append(d);
    }
   }
-  range(container,'slot-'+i,label,min,max,step,'parameter');
+  const title=trailMode!==null&&i===2&&trailMode!==5?'중심 위치':label;
+  range(container,'slot-'+i,title,min,max,step,'parameter');
+  if(trailMode!==null&&i===24){
+   const row=$('control-slot-24').parentElement;
+   row.title='1은 한 줄로 이어지고, 2부터 분기 시작 지점에서 여러 갈래로 나뉩니다.';
+  }
+  if(trailMode!==null&&i===6){
+   const shuffle=document.createElement('button');
+   shuffle.className='full-button';shuffle.id='shuffle-trail';
+   shuffle.textContent='⤨  형태 다시 뽑기';
+   shuffle.onclick=()=>change(()=>{
+    const p=layer().values;
+    p[6]=(p[6]+1+Math.floor(Math.random()*9999))%10000;
+    if(!p[25])p[25]=.6;
+   });
+   $('procedural-controls').append(shuffle);
+  }
  });
 }
 for(const [id,label] of Object.entries(M.tileMethods))$('tile-method').add(new Option(label,id));
@@ -366,6 +377,7 @@ function sync(){
 
  const [name,label,category]=M.materials[layer().type];
  syncParameters(name);
+ syncSplit();
  syncProfile();
  const disk=layer().type===2&&layer().softness!==undefined;
  $('circle-controls').hidden=!disk;
@@ -373,7 +385,7 @@ function sync(){
  document.querySelector('.seed-row').hidden=disk||!!layer().values;
  $('param-title').textContent=G.byType.get(layer().type).title+' · Basic';
  syncModifiers();
- for(const key of ranges.keys())syncRange(key);$('layer-name').value=layer().name;$('material').value=layer().type;$('blend').value=layer().blend;$('polar').checked=layer().polar;$('invert').checked=layer().invert;$('seed').value=layer().seed;$('loop').checked=state.loop;$('tileable').checked=state.tiling;syncDimensions();$('fps').value=state.fps;$('duration').value=state.duration;$('gradient-enabled').checked=state.gradient;for(const [key]of M.effects){$('fx-'+key).checked=state.effects[key].enabled;document.querySelector(`[data-effect="${key}"]`).classList.toggle('active',state.effects[key].enabled);}browser.sync();$('selected-label').textContent=layer().name;syncLayers();syncGradient();}
+ for(const key of ranges.keys())syncRange(key);$('layer-name').value=layer().name;$('blend').value=layer().blend;$('polar').checked=layer().polar;$('invert').checked=layer().invert;$('seed').value=layer().seed;$('loop').checked=state.loop;$('tileable').checked=state.tiling;syncDimensions();$('fps').value=state.fps;$('duration').value=state.duration;$('gradient-enabled').checked=state.gradient;for(const [key]of M.effects){$('fx-'+key).checked=state.effects[key].enabled;document.querySelector(`[data-effect="${key}"]`).classList.toggle('active',state.effects[key].enabled);}browser.sync();$('selected-label').textContent=layer().name;syncLayers();syncGradient();}
 const previewLimit=$('preview-limit');
 try{
  const saved=localStorage.getItem('ember-preview-limit');
@@ -491,7 +503,15 @@ $('checker-bg').onchange=e=>{viewer.checker=e.target.checked;viewer.paint();};$(
 $('show-boundary').onchange=e=>{viewer.boundary=e.target.checked;$('resolution-label').hidden=!viewer.boundary;viewer.paint();try{localStorage.setItem('ember-view-boundary',String(viewer.boundary));}catch{}};
 $('samples').onchange=e=>{if(!e.target.value)return;stop(false);change(()=>{state=M.sample(e.target.value);selectedStop=1;});draw();e.target.value='';status('샘플을 불러왔습니다. 이전 작업은 실행 취소로 복원할 수 있습니다.');};
 $('undo').onclick=()=>{if(!undo.length)return;stop(false);redo.push(clone(state));state=undo.pop();pending=null;sync();draw();persist();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;};$('redo').onclick=()=>{if(!redo.length)return;stop(false);undo.push(clone(state));state=redo.pop();pending=null;sync();draw();persist();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;};
-document.addEventListener('keydown',e=>{if(busy||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;if(e.code==='Space'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&!document.activeElement.matches('button,summary')){e.preventDefault();$('play').click();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();}});
+document.addEventListener('keydown',e=>{
+ if(busy||e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]')||
+    e.target.isContentEditable||e.target.closest('input, textarea, select'))return;
+ if(e.key==='Delete'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!pending&&
+    !e.target.closest('#profile,#gradient-stops,#bolt-endpoints')&&!$('remove-layer').disabled){
+  e.preventDefault();
+  $('remove-layer').click();
+ }
+ if(e.code==='Space'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&!document.activeElement.matches('button,summary')){e.preventDefault();$('play').click();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();}});
 const results=document.createElement('div');results.id='export-results';results.hidden=true;$('export-progress').after(results);
 function clearResults(){for(const url of resultUrls)URL.revokeObjectURL(url);resultUrls=[];results.replaceChildren();results.hidden=true;}
 function showResults(files){clearResults();results.hidden=false;for(const {blob,name}of files){const url=URL.createObjectURL(blob);resultUrls.push(url);const a=document.createElement('a');a.href=url;a.download=name;a.textContent=name+' 다운로드';a.onclick=()=>status(name+' 다운로드를 요청했습니다.');results.append(a);}}

@@ -85,6 +85,59 @@
  groups.sort((a,b)=>order.indexOf(a.title)-order.indexOf(b.title));
  for(const [id,[name]] of M.materials.entries())if(!byType.has(id))byType.set(id,{title:name,primary:id,types:[id]});
 
+ // Group only variants of the same mode. Indexed kernels can also occur in
+ // older projects with an edited mode that doesn't match the preset's ID.
+ function indexedModes(kernel){
+  return kernel==='filaments'?EmberFlow.modes:EmberPaths.modes[kernel];
+ }
+ function modeName(layer){
+  const {type}=layer,entry=M.fluid(layer),name=M.materials[type][0];
+  const labels=indexedModes(entry?.kernel);
+  if(labels)return labels[layer.values?.[0]??EmberParameters[name][0][4]];
+  if(entry?.group==='Water')return EmberAquatic.waterFamilies[entry.kernel];
+  if(M.isEffect(layer)){
+   const {kernel}=EmberEffects.entries[type-M.firstEffect];
+   if(kernel==='Beams')return EmberEffects.families.Beams.slice(0,3).some(([n])=>n===name)?'Light Shafts':'Volume Beam';
+   if(kernel==='Spotlight')return 'Spotlight';
+   if(kernel==='Ripple')return 'Wave Front';
+   if(kernel==='Spiral')return 'Energy Spiral';
+  }
+  return name;
+ }
+ for(const group of new Set(byType.values())){
+  const modes=new Map();
+  for(const type of group.types){
+   const name=modeName({type});
+   if(!modes.has(name))modes.set(name,{name,types:[]});
+   modes.get(name).types.push(type);
+  }
+  group.modes=[...modes.values()];
+  const labels=indexedModes(M.fluid({type:group.primary})?.kernel);
+  if(labels){
+   const rank=m=>labels.includes(m.name)?labels.indexOf(m.name):labels.length;
+   group.modes.sort((a,b)=>rank(a)-rank(b));
+  }
+ }
+ function carrySettings(current,next){
+  if(!current.values||!next.values)return;
+  const from=EmberParameters[M.materials[current.type][0]];
+  const to=EmberParameters[M.materials[next.type][0]];
+  for(const [i,[label,min,max,step]] of to.entries()){
+   if(i===0&&indexedModes(M.fluid(next)?.kernel))continue;
+   const j=from.findIndex(row=>row[0]===label);
+   if(j<0)continue;
+   const value=current.values[j];
+   next.values[i]=Math.max(min,Math.min(max,step===1?Math.round(value):value));
+  }
+  if(M.hasSection(current)&&M.hasSection(next)){
+   next.profile=M.clone(current.profile??EmberWave.profiles[M.defaultProfile(current)]);
+  }
+  if(M.lengthCurves(current)&&M.lengthCurves(next)){
+   for(const key of ['widthCurve','fadeCurve'])next[key]=M.clone(M.lengthPoints(current,key));
+   if(current.rayProfile&&to.length===27)next.rayProfile=M.clone(current.rayProfile);
+  }
+ }
+
  // Numeric descriptors: caption, min, max, step, default. Mode lists use integer IDs.
  const controls={
   flowAmount:['흐름 강도',0,2,.01,0],flowCells:['흐름 반복',1,16,1,3],flowSpeed:['흐름 속도',-4,4,.01,.65],flowRough:['난류',0,1,.01,.35],
@@ -137,5 +190,5 @@
   }
   return result;
  }
- globalThis.EmberGenerators={groups,byType,familyOf,controls,initial,sections,validate};
+ globalThis.EmberGenerators={groups,byType,familyOf,modeName,indexedModes,carrySettings,controls,initial,sections,validate};
 })();

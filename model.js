@@ -129,10 +129,12 @@ function validate(input){
  if(l.values!==undefined){
   const spec=EmberParameters[materials[type][0]];
   if(type===firstWave&&Array.isArray(l.values)&&l.values.length===16)l={...l,values:[...l.values,0,0]};
-  // Before path editing, trail and bolt layers had 20 and 21 values.
+  // Earlier Trail saves predate the shape controls (20) or strands (24).
   const kernel=fluid({type})?.kernel;
-  if(Array.isArray(l.values)&&((kernel==='bolt'&&l.values.length===21)||(kernel==='trail'&&l.values.length===20))){
-   l={...l,values:[...l.values,...spec.slice(-4).map(r=>r[4])]};
+  if(Array.isArray(l.values)&&((kernel==='bolt'&&l.values.length===21)||(kernel==='trail'&&[20,24].includes(l.values.length)))){
+   const values=[...l.values,...spec.slice(l.values.length).map(r=>r[4])];
+   if(kernel==='trail')values.splice(24,3,1,0,0);
+   l={...l,values};
   }
   if(spec?.length===27){
    if(l.rayProfile!==undefined)v.rayProfile=EmberWave.validate(l.rayProfile);

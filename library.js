@@ -3,7 +3,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  const M=EmberModel,G=EmberGenerators,$=id=>document.getElementById(id);
  const shelf='ember-layer-presets-v1',prefs='ember-library-v1';
  const favorites=new Set(),recent=[];
- let mode='all',tab='generators',saved=[],lastGroup;
+ let mode='all',tab='generators',saved=[],lastGroup,lastMode;
  const nameOf=id=>{
   const name=M.materials[id][0];
   return M.fluid({type:id})?.title??(['Lightning','Fork Lightning','Arc Cluster'].includes(name)?name+' (Legacy)':name);
@@ -48,11 +48,16 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  categoryFilter.label='소재 분류';
  for(const [id,title] of M.categories)categoryFilter.append(new Option(title,id));
  $('category').append(categoryFilter);
- $('material').onchange=e=>{
-  const id=Number(e.target.value);
-  const carry=G.familyOf(id)===G.familyOf(layer().type)&&!M.hasSection(layer())&&!M.hasSection({type:id});
-  selectType(id,carry,true);
+ const activeMode=()=>groupOf(layer().type).modes.find(m=>m.name===G.modeName(layer()));
+ $('flow-mode').onchange=e=>{
+  const mode=groupOf(layer().type).modes[Number(e.target.value)];
+  selectType(mode.types[0],$('keep-settings').checked,true);
  };
+ $('reset-flow-mode').onclick=e=>{
+  e.preventDefault();
+  selectType(activeMode().types[0],false,true);
+ };
+ $('material').onchange=e=>selectType(Number(e.target.value),false,true);
  const cards=new Map();
  for(const id of M.materialOrder){
   const name=nameOf(id);
@@ -94,8 +99,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   const query=$('search').value.trim().toLowerCase(),category=$('category').value;
   const matches=id=>{
    const [name,label,cat]=M.materials[id];
-   const kernel=M.fluid({type:id})?.kernel;
-   const flowMode=(kernel==='filaments'?EmberFlow.modes:EmberPaths.modes[kernel])?.[EmberParameters[name]?.[0][4]]??'';
+   const flowMode=G.modeName({type:id});
    return (category==='all'||cat===category||category==='group-'+groupOf(id).title)&&
     (name+' '+nameOf(id)+' '+label+' '+flowMode+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
     (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
@@ -202,30 +206,27 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  };
  function sync(){
   const group=groupOf(layer().type);
+  const mode=activeMode();
   if(lastGroup!==group){
    lastGroup=group;
-   $('material').replaceChildren();
-   const families=new Map();
-   for(const id of group.types){
-    const family=G.familyOf(id);
-    if(!families.has(family))families.set(family,[]);
-    families.get(family).push(id);
-   }
-   const extras=[];
-   for(const [family,ids] of families){
-    if(ids.length===1&&families.size>1){extras.push(...ids);continue;}
-    const parent=families.size===1?$('material'):document.createElement('optgroup');
-    if(parent!==$('material')){parent.label=family;$('material').append(parent);}
-    for(const id of ids)parent.append(new Option(nameOf(id)==='Caustics'?'Caustics (Legacy)':nameOf(id),id));
-   }
-   if(extras.length){
-    const more=document.createElement('optgroup');more.label='추가 프리셋';
-    for(const id of extras)more.append(new Option(nameOf(id),id));
-    $('material').append(more);
-   }
-   $('material').parentElement.hidden=group.types.length===1;
+   $('flow-mode').replaceChildren(...group.modes.map((item,i)=>new Option(item.name,i)));
+   $('flow-row').hidden=$('keep-row').hidden=group.modes.length<2;
   }
-  $('material').value=layer().type;
+  $('flow-mode').value=group.modes.indexOf(mode);
+  if(lastMode!==mode){
+   lastMode=mode;
+   $('material').replaceChildren(...mode.types.map(id=>new Option(nameOf(id),id)));
+   $('preset-row').hidden=mode.types.length<2;
+  }
+  // A file created with the old independent selectors may have no matching preset.
+  const custom=!mode.types.includes(layer().type);
+  const placeholder=$('material').querySelector('option[disabled]');
+  if(custom&&!placeholder){
+   const opt=new Option('사용자 설정','');
+   opt.disabled=true;
+   $('material').prepend(opt);
+  }else if(!custom)placeholder?.remove();
+  $('material').value=custom?'':layer().type;
   filter();
  }
  function thumbnails(){

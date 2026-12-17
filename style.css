@@ -147,6 +147,8 @@ small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 .tc-field:has(button){grid-template-columns:minmax(0,39%) minmax(0,1fr) 19px}
 .tc-field,.tc-control label span{text-align:right;overflow-wrap:anywhere}
 .tc-field select,.tc-field input,.seed-row input{width:100%;font-size:1em}
+#keep-row{justify-content:flex-start;flex-direction:row-reverse;padding-right:23px}
+#shuffle-trail{width:100%;margin-top:5px}
 .tc-check{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:24px}
 .tc-control{position:relative;margin:3px 0}
 .tc-control label{display:contents}
