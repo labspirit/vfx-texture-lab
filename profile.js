@@ -1,6 +1,6 @@
 // Layer-local profile editor. Dragging a knot commits one history entry.
 globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
- const isSection=()=>M.hasSection(layer())&&(!M.fluid(layer())||M.fluid(layer()).group==='Water');
+ const isSection=()=>M.hasSection(layer())&&(!M.fluid(layer())||M.fluid(layer()).group==='Water'||M.fluid(layer()).kernel==='filaments');
  const M=EmberModel,W=EmberWave,root=document.createElement('details');
  root.id='profile';
  root.innerHTML=`<summary>Profile Curve</summary>

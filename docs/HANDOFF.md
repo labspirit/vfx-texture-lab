@@ -1,5 +1,12 @@
 # Ember 작업 기록
 
+## 2026-12-17 Flow 생성기
+
+- flow.js에 Filament, Silk, Marble, Wisps, Flow Web, Contour와 ID 181~188의 프리셋 8개를 추가했다. 기본 Silk Smoke는 주기적 흐름을 역추적해 겹친 실선과 막을 만든다. 프리셋과 모드 선택을 분리했다. 미리보기는 4/7/12단계, 출력은 12단계다.
+- Curl Noise, Flow Turbulence, MarbleNoise를 Flow로 옮겼다. MetaBalls, Plasma, PlasmaV2, WaterTurbulence, 구형 Caustics는 기본 목록에서만 제외했다. 새 Caustics와 다른 계열의 Plasma Ring, Plasma Beam은 유지한다. 총 15개 생성기와 167개 프리셋이다.
+- node verify.mjs와 Chrome localhost GPU 검사 864/864 통과. 독립 HTML에서 11개 Flow 항목, 모드 6개 전환과 초기화, 제외 항목과 남은 수면 모드를 확인했다. preview-flow-editor.png, preview-flow.png, preview-silk-smoke.png 참조.
+- 작은 미리보기와 출력에서 미세 실선에 차이가 생길 수 있다. 다음 검토 대상은 고밀도 실선의 재생 중 깜빡임과 장치별 성능이다.
+
 ## 2026-12-17 생성기 라이브러리와 수면 집광
 
 - 24개 카드를 14개 생성기로 통합했다. 기존 ID 0~176을 유지했다. 좌측 카드의 숫자로 해당 생성기의 프리셋만 열 수 있다. 기존 계열은 파라미터와 셰이더 선택에 계속 사용한다.

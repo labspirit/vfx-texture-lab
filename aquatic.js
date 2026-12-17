@@ -18,9 +18,9 @@ add('Noise','gabor','Gabor Directional','방향성 결 노이즈',
 add('Noise','hybrid','Hybrid Multifractal','복합 프랙탈 노이즈',
  [scale,['옥타브',1,8,1,6],['게인',.05,.95,.01,.62],unit('디테일 연동',.82),
  ['오프셋',-.5,.5,.01,.08],unit('능선',.28),seed,speed]);
-add('Noise','curl','Curl Noise','소용돌이 벡터 흐름',
+add('Flow','curl','Curl Noise','소용돌이 벡터 흐름',
  [scale,angle('투영 방향 (°)'),unit('벡터 크기 혼합',.25),unit('난류',.52),seed,speed]);
-add('Clouds','advect','Flow Turbulence','유체 이류 Advection',
+add('Flow','advect','Flow Turbulence','유체 이류 Advection',
  [scale,...flow,unit('디테일',.55),['농도',.2,2,.01,1.1],seed,speed],{1:'흐름 · 이류',5:'밀도 · 움직임'});
 add('Clouds','pyro','Pyroclastic Billow','폭발 구름',
  [scale,unit('팽창',.65),unit('접힘',.66),unit('디테일',.55),unit('왜곡',.36),['농도',.2,2,.01,1.02],seed,speed]);
@@ -295,7 +295,9 @@ const sheetBody=`
  float y=tint+(1.-.66*tint)*total+glints;
  vec3 sea=mix(vec3(.048,.245,.34),vec3(.40,.78,.82),smoothstep(.15,.75,tint+.18*total));
  return mix(vec3(y),sea+vec3(1.04,.8,.77)*(total+glints),P[12]);`;
+EmberFlow.register(add);
 function shader(kernel){
+ if(kernel==='filaments')return base+EmberFlow.helpers+'float energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+EmberFlow.body+'}';
  const water=!!waterFamilies[kernel];
  return (kernel==='sheet'?'uniform float sheetPixel;':'')+base+(water?'vec3':'float')+' energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+
   (kernel==='sheet'?sheetBody:water?waterBody(kernel):bodies[kernel])+'}';

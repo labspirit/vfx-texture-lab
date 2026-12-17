@@ -232,16 +232,24 @@ function syncModifiers(){
    !!modifierValue('fill')&&['Outline Width','Ring Width','Glow Power'].includes(label);
  });
 }
+EmberFlow.modes.forEach((mode,i)=>$('flow-mode').add(new Option(mode,i)));
+$('flow-mode').onchange=e=>change(()=>layer().values[0]=Number(e.target.value));
+$('reset-flow-mode').onclick=()=>change(()=>layer().values[0]=displayedSpec[0][4]);
 let displayedSpec;
 function syncParameters(name){
  const spec=layer().values?EmberParameters[name]:null;
  upgrade.hidden=!!spec||!EmberParameters[name];
+ const isFlow=M.fluid(layer())?.kernel==='filaments';
+ $('material-label').textContent=G.byType.get(layer().type).title==='Flow'?'프리셋':'모드';
+ $('flow-row').hidden=!isFlow;
+ if(isFlow)$('flow-mode').value=layer().values[0];
  if(displayedSpec===spec)return;
  displayedSpec=spec;
  for(const key of ranges.keys())if(key.startsWith('slot-'))ranges.delete(key);
  $('procedural-controls').replaceChildren();$('wave-groups').replaceChildren();$('fine-ray-controls').replaceChildren();
  $('source-controls').hidden=!!spec;
  spec?.forEach(([label,min,max,step],i)=>{
+  if(isFlow&&i===0)return;
   let container='procedural-controls';
   const fluid=M.fluid(layer());
   if(fluid){
@@ -436,7 +444,7 @@ $('start-export').onclick=async()=>{
   if(e.format==='gif')gif=new EmberGifEncoder(e.size,e.size,e.transparent&&e.channel==='rgba',scene.loop);
   for(let i=0;i<e.frames;i++){
    if(abortExport)throw Error('EXPORT_CANCELLED');$('progress-label').textContent=`생성 중 ${i+1} / ${e.frames}`;$('progress').value=i/e.frames;await pause();
-   const t=e.frames>1?i/e.frames:scene.time;const raw=['normal','pack'].includes(e.format);renderer.render(cell,scene,{size:e.size,time:t,channel:raw?'rgba':e.channel,bypass,opaque:!raw&&e.format!=='gif'&&(!e.transparent||e.channel==='rgb')});
+   const t=e.frames>1?i/e.frames:scene.time;const raw=['normal','pack'].includes(e.format);renderer.render(cell,scene,{finalQuality:true,size:e.size,time:t,channel:raw?'rgba':e.channel,bypass,opaque:!raw&&e.format!=='gif'&&(!e.transparent||e.channel==='rgb')});
    if(e.format==='sheet'){out.getContext('2d').drawImage(cell,(i%e.columns)*e.size,Math.floor(i/e.columns)*e.size);metadata.frames.push({index:i,x:(i%e.columns)*e.size,y:Math.floor(i/e.columns)*e.size,time:i/e.frames*duration()});}
    else if(e.format==='gif'){const bytes=cell.getContext('2d').getImageData(0,0,e.size,e.size).data;const delay=Math.max(1,Math.round((i+1)*duration()*100/e.frames)-Math.round(i*duration()*100/e.frames));gif.addFrame(bytes,delay);}
    else if(raw){const image=cell.getContext('2d').getImageData(0,0,e.size,e.size),strength=Number($('normal-strength').value);if(!Number.isFinite(strength)||strength<.1||strength>20)throw Error('노멀 강도는 0.1~20 사이여야 합니다.');const normal=M.normalMap(image,strength,$('normal-flip').checked,scene.tiling?scene:false);put(out,e.format==='normal'?normal:M.pack(image,normal,['R','G','B','A'].map(c=>$('pack-'+c).value)));}

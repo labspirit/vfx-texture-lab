@@ -21,9 +21,9 @@
   ['Lines','Zigzag Crosshatch Scanline FlowLines Stripe'],
   ['Fabric','Fabric Weave'],
   ['Clouds','Cloud Smoke ToxicCloud'],
-  ['Plasma','Plasma PlasmaV2'],
+  ['Flow',''],
   ['Portal','CosmicPortal Wormhole'],
-  ['Water','WaterTurbulence Caustics'],
+  ['Water',''],
   ['Glitch','AnalogGlitch CyberBlock GlitchBlock'],
   ['Grunge','Grunge GrungeV2'],
   ['Electric','Electric Lightning Energy'],
@@ -32,9 +32,9 @@
  // A mode keeps its shader and parameter family when its library card is merged.
  const mergedInto={
   Glow:'Gradient',Grid:'Pattern',Dots:'Pattern',Checker:'Pattern',Tiles:'Pattern',
-  Lines:'Pattern',Symmetry:'Pattern',Grunge:'Noise',Plasma:'Clouds',Ripple:'Ring',Portal:'Spiral',
-  Petals:'Radial Burst',Spark:'Radial Burst',MetaBalls:'Shape',Fabric:'Grid',
-  PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',FractalCamo:'Noise',MarbleNoise:'Noise',
+  Lines:'Pattern',Symmetry:'Pattern',Grunge:'Noise',Ripple:'Ring',Portal:'Spiral',
+  Petals:'Radial Burst',Spark:'Radial Burst',Fabric:'Grid',
+  PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',FractalCamo:'Noise',MarbleNoise:'Flow',
   Lava:'Clouds',Squiggles:'Grunge',Wood:'Ripple',Aurora:'Energy Wave',
   Twirl:'Portal',DistortionWave:'Water'
  };
@@ -67,11 +67,12 @@
   }
   const added=EmberAquatic.entries.filter(e=>e.group===title).map(e=>e.name);
   const existing=[...modes,...names.split(' ').filter(Boolean)];
+  if(title==='Flow')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='filaments')-Number(EmberAquatic.byName.get(a).kernel==='filaments'));
   if(title==='Water')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='sheet')-Number(EmberAquatic.byName.get(a).kernel==='sheet'));
   const group=register(title,title==='Water'?[...added,...existing]:[...existing,...added]);
   for(const id of group.types){
    const entry=M.fluid({type:id});
-   if(entry)sourceByType.set(id,EmberAquatic.waterFamilies[entry.kernel]||entry.name);
+   if(entry)sourceByType.set(id,entry.kernel==="filaments"?"Flow":EmberAquatic.waterFamilies[entry.kernel]||entry.name);
   }
  }
  for(const id of M.materialOrder)if(!byType.has(id)){
@@ -80,7 +81,7 @@
  }
 
  // Sort the library by construction method, keeping every saved material ID.
- const order=['Shape','Gradient','Pattern','Noise','Voronoi','Clouds','Water','Ring','Spiral','Radial Burst','Beams','Energy Wave','Electric','Glitch'];
+ const order=['Shape','Gradient','Pattern','Noise','Voronoi','Clouds','Flow','Water','Ring','Spiral','Radial Burst','Beams','Energy Wave','Electric','Glitch'];
  groups.sort((a,b)=>order.indexOf(a.title)-order.indexOf(b.title));
  for(const [id,[name]] of M.materials.entries())if(!byType.has(id))byType.set(id,{title:name,primary:id,types:[id]});
 

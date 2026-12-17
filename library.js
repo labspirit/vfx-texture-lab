@@ -91,8 +91,9 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   const query=$('search').value.trim().toLowerCase(),category=$('category').value;
   const matches=id=>{
    const [name,label,cat]=M.materials[id];
+   const flowMode=M.fluid({type:id})?.kernel==='filaments'?EmberFlow.modes[EmberParameters[name][0][4]]:'';
    return (category==='all'||cat===category||category==='group-'+groupOf(id).title)&&
-    (name+' '+label+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
+    (name+' '+label+' '+flowMode+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
     (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
   };
 

@@ -257,7 +257,8 @@ progress{width:100%}
  <section data-page="0">
  <details open><summary>레이어 합성</summary><div class="fields"><label class="tc-field">레이어 이름<input id="layer-name" maxlength="32" type="text"></label><label class="tc-field">합성 모드<select id="blend"><option value="normal">일반 (Normal)</option><option value="add">더하기 (Add)</option><option value="multiply">곱하기 (Multiply)</option><option value="screen">스크린 (Screen)</option><option value="mask">마스크 (Mask)</option></select></label><div id="opacity-control"></div></div></details>
  <details open><summary id="param-title">소재</summary><div class="fields">
- <label class="tc-field">모드<select id="material"></select></label>
+ <label class="tc-field"><span id="material-label">모드</span><select id="material"></select></label>
+ <label class="tc-field mode-field" id="flow-row" hidden>모드<select id="flow-mode"></select><button id="reset-flow-mode" type="button" title="모드 초기화" aria-label="모드 초기화">↺</button></label>
  <div id="procedural-controls"></div><div id="source-controls"></div><div id="circle-controls"></div><div class="seed-row"><label for="seed">시드</label><input id="seed" type="number" min="0" max="99999" step="1"><button id="random-seed" aria-label="랜덤 시드">⤨</button></div><button id="reset-layer" class="full-button">↺ 기본값</button>
  </div></details>
  <div id="wave-groups"></div><div class="mod-section" id="modifier-groups"></div>
@@ -1821,6 +1822,109 @@ function shader(family){
 }
 globalThis.EmberEffects={families,entries,shader};
 })();
+</script><script>// Flow presets share a parameter layout. The mode is a saved layer value,
+// independent of the preset used to initialize the remaining controls.
+globalThis.EmberFlow=(()=>{
+ const modes=['Filament','Silk','Marble','Wisps','Flow Web','Contour'];
+ const spec=[
+  ['모드',0,5,1],['흐름 반복',1,12,1],['방향 (°)',-180,180,1],['소용돌이',0,2,.01],
+  ['난류',0,1,.01],['시드',0,9999,1],
+  ['실선 밀도',2,96,1],['실선 두께',.04,.95,.01],['실선 밝기',0,2,.01],['미세 입자',0,1,.01],
+  ['빛막 밝기',0,2,.01],['접힘',0,2,.01],['겹 수',1,4,1],['끊김',0,1,.01],['가장자리 발광',0,2,.01],
+  ['흐름 속도',-3,3,.01],['형태 변화',0,2,.01]
+ ];
+ const presets=[
+  ['Silk Smoke','실처럼 가는 연기',[0,1,18,.9,.42,32, 27,.49,.95,.32, 1,1.1,3,.5,1.52, .52,.56]],
+  ['Ghost Veil','반투명한 베일',[1,2,-38,.86,.21,9, 21,.33,.44,.06, .94,1.21,3,.43,.5, .39,.45]],
+  ['Liquid Marble','액체 대리석',[2,2,30,1.19,.36,48, 8,.58,.91,.08, .88,1.13,2,.13,.31, .41,.45]],
+  ['Energy Web','에너지 그물',[4,3,90,.65,.44,19, 15,.28,.86,.17, .46,.9,3,.21,1.27, .82,.89]],
+  ['Magnetic Field','자기장 등고선',[5,2,15,.69,.11,62, 9,.53,1.34,.03, .23,.83,1,.05,.31, .34,.46]],
+  ['Dark Ink','흩어지는 먹물',[3,2,-42,1.16,.39,81, 12,.62,.76,.12, .68,1.31,2,.69,.37, .47,.66]],
+  ['Fiber Storm','섬유 소용돌이',[0,2,-65,1.34,.45,105, 17,.46,1.13,.24, .32,1.42,2,.17,.43, .78,.71]],
+  ['Luminous Flow','발광 흐름',[1,3,8,.81,.56,73, 16,.49,.7,.25, .79,.94,3,.48,1.38, .64,.67]]
+ ];
+ function register(add){
+  for(const [name,label,values] of presets){
+   add('Flow','filaments',name,label,spec.map((r,i)=>[...r,values[i]]),
+    {6:'실선 · 입자',10:'빛막 · 겹침',15:'움직임'},'Gaussian');
+  }
+ }
+ const helpers=`
+ uniform float flowPixel,flowSamples;
+ // Divergence-free harmonics with integer wave vectors across the tile.
+ vec2 velocity(vec2 u,vec2 phase,vec2 axis){
+  vec2 a=TAU*u*P[1]+phase;
+  vec2 b=TAU*u*(P[1]+1.)+phase.yx;
+  vec2 c=cos(vec2(a.x+a.y,b.x-b.y));
+  vec2 v=vec2(cos(a.y),-sin(a.x))+.62*vec2(c.x-c.y,-c.x-c.y);
+  v+=P[4]*(.64*vec2(cos(2.*b.y+a.y),sin(2.*a.x+b.x))+.36*vec2(sin(3.*a.y),cos(3.*b.x)));
+  return .38*axis+.55*P[3]*v;
+ }
+ float flowFootprint(float v,float estimate){
+ #ifdef FLOW_DERIVATIVES
+  return max(.00001,length(vec2(dFdx(v),dFdy(v))));
+ #else
+  return estimate;
+ #endif
+ }
+ `;
+ const body=`
+  float mode=P[0],f=P[1],seed=P[5];
+  vec2 t=orbit(secondsLocal,P[15]);
+  vec2 phase=mod(seed*vec2(.417,.931),TAU)+P[16]*t;
+  vec2 axis=vec2(cos(radians(P[2])),sin(radians(P[2])));
+  vec2 u=x+.09*axis*t.x/f;
+  // Backtrace a periodic sheet. Sample fine density along each streamline.
+  float h=.48/(f*flowSamples);
+  float lic=0.;
+  for(int i=0;i<12;i++){
+   if(float(i)>=flowSamples)break;
+   vec2 mid=u-.5*h*velocity(u,phase,axis);
+   lic+=latticeAt(mid,36.*f,seed+23.);
+   u-=h*velocity(mid,phase,axis);
+  }
+  lic/=flowSamples;
+  float dust=latticeAt(u,117.*f,seed+12.);
+  float energy=0.;
+  for(int j=0;j<4;j++){
+   float z=float(j);
+   if(z>=P[12])break;
+   vec2 q=u+z*.037*velocity(u,phase+z,axis)/f;
+   vec2 a=TAU*f*q+phase+vec2(.38,-.58)*z;
+   vec2 b=TAU*(f+1.)*q+phase.yx+z;
+   float s=.48*sin(a.y)+.33*cos(a.x)+.21*sin(b.x+b.y)+.14*cos(b.x-b.y);
+   s+=P[4]*.13*sin(2.*b.y+a.x);
+   float field=s*(.35+.48*P[11])+.16*z+.06*t.y;
+   float d=fract(field+.5)-.5;
+   float pixel=max(flowPixel*f*1.25,flowFootprint(field,flowPixel*f*3.));
+   float width=.024+.04*P[7];
+   float edgeWidth=max(width,pixel*1.65);
+   float rim=profileAt(.5+.5*d/edgeWidth)*min(1.,width/edgeWidth);
+   float film=exp(-abs(d)*mix(7.,19.,smoothstep(-.03,.03,d)))*(1.-smoothstep(.38,.5,abs(d)));
+   float halo=exp(-abs(d)*32.);
+   float bands=field*P[6]+.17*sin(13.*field+z)+.1*t.x;
+   float footprint=pixel*P[6];
+   float spread=min(1.,length(vec2(P[7],footprint*2.4)));
+   float thread=profileAt(.5+(fract(bands)-.5)/spread)*P[7]/spread;
+   thread=mix(thread,.35*P[7],smoothstep(.13,.52,footprint));
+   float gate=latticeAt(q+z*.12,2.*f,seed+4.);
+   float mask=1.-P[13]*smoothstep(.14,.78,gate);
+   float strands=P[8]*thread;
+   float sheet=P[10]*film;
+   float edge=P[14]*(rim+.35*halo);
+   float v;
+   if(mode==0.)v=strands*(.32+1.12*film)+.39*sheet+edge;
+   else if(mode==1.)v=.22*strands*film+sheet+.83*edge;
+   else if(mode==2.)v=(.12+.88*(.5+.5*sin(field*TAU)))*(.42*P[10]+.88*strands)+.48*edge;
+   else if(mode==3.)v=(strands+.66*sheet+.61*edge)*smoothstep(.15,.7,gate);
+   else if(mode==4.)v=edge*1.55+.43*sheet+.9*strands*halo;
+   else v=strands+.14*sheet+.44*edge;
+   energy+=v*mask/(1.+.56*z);
+  }
+  float detail=mix(1.,clamp(.9+2.6*(lic-.5)+1.35*(dust-.5),.06,2.),P[9]);
+  return 1.-exp(-1.64*energy*detail);`;
+ return {modes,register,helpers,body};
+})();
 </script><script>// Preset order is persistent. Each kernel uses its own compact uniform layout.
 (()=>{
 'use strict';
@@ -1841,9 +1945,9 @@ add('Noise','gabor','Gabor Directional','방향성 결 노이즈',
 add('Noise','hybrid','Hybrid Multifractal','복합 프랙탈 노이즈',
  [scale,['옥타브',1,8,1,6],['게인',.05,.95,.01,.62],unit('디테일 연동',.82),
  ['오프셋',-.5,.5,.01,.08],unit('능선',.28),seed,speed]);
-add('Noise','curl','Curl Noise','소용돌이 벡터 흐름',
+add('Flow','curl','Curl Noise','소용돌이 벡터 흐름',
  [scale,angle('투영 방향 (°)'),unit('벡터 크기 혼합',.25),unit('난류',.52),seed,speed]);
-add('Clouds','advect','Flow Turbulence','유체 이류 Advection',
+add('Flow','advect','Flow Turbulence','유체 이류 Advection',
  [scale,...flow,unit('디테일',.55),['농도',.2,2,.01,1.1],seed,speed],{1:'흐름 · 이류',5:'밀도 · 움직임'});
 add('Clouds','pyro','Pyroclastic Billow','폭발 구름',
  [scale,unit('팽창',.65),unit('접힘',.66),unit('디테일',.55),unit('왜곡',.36),['농도',.2,2,.01,1.02],seed,speed]);
@@ -2118,7 +2222,9 @@ const sheetBody=`
  float y=tint+(1.-.66*tint)*total+glints;
  vec3 sea=mix(vec3(.048,.245,.34),vec3(.40,.78,.82),smoothstep(.15,.75,tint+.18*total));
  return mix(vec3(y),sea+vec3(1.04,.8,.77)*(total+glints),P[12]);`;
+EmberFlow.register(add);
 function shader(kernel){
+ if(kernel==='filaments')return base+EmberFlow.helpers+'float energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+EmberFlow.body+'}';
  const water=!!waterFamilies[kernel];
  return (kernel==='sheet'?'uniform float sheetPixel;':'')+base+(water?'vec3':'float')+' energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+
   (kernel==='sheet'?sheetBody:water?waterBody(kernel):bodies[kernel])+'}';
@@ -2132,7 +2238,7 @@ const materials=[['Ring','링','shape'],['FbmNoise','노이즈','natural'],['Cir
 const categories=EmberCatalog.groups.map(([id,label])=>[id,label]);
 const originalOrder=[];for(const [category,,names]of EmberCatalog.groups)for(const name of names.split(' ')){let index=materials.findIndex(m=>m[0]===name);if(index<0){index=materials.length;materials.push([name,name,category]);}else materials[index][2]=category;originalOrder.push(index);}for(const name of ['Stripe','Slash'])originalOrder.push(materials.findIndex(m=>m[0]===name));
 // Old IDs remain readable in layer and project files.
-const retired=new Set(['BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam','Grain','Fire','Flame']);
+const retired=new Set(['MetaBalls','Plasma','PlasmaV2','WaterTurbulence','Caustics','BevelSquare','Matrix','Slash','Bokeh','Shimmer','Speckle','SparkBurst','Crack','GodRay','LaserBeam','Grain','Fire','Flame']);
 const firstWave=materials.length;
 categories.push(['waves','에너지 파형']);
 const waveIds=EmberWave.modes.map(([name,label])=>materials.push([name,label,'waves'])-1);
@@ -2311,9 +2417,9 @@ globalThis.EmberModel={fluid,firstWave,firstEffect,isEffect,hasSection,isWave,de
   ['Lines','Zigzag Crosshatch Scanline FlowLines Stripe'],
   ['Fabric','Fabric Weave'],
   ['Clouds','Cloud Smoke ToxicCloud'],
-  ['Plasma','Plasma PlasmaV2'],
+  ['Flow',''],
   ['Portal','CosmicPortal Wormhole'],
-  ['Water','WaterTurbulence Caustics'],
+  ['Water',''],
   ['Glitch','AnalogGlitch CyberBlock GlitchBlock'],
   ['Grunge','Grunge GrungeV2'],
   ['Electric','Electric Lightning Energy'],
@@ -2322,9 +2428,9 @@ globalThis.EmberModel={fluid,firstWave,firstEffect,isEffect,hasSection,isWave,de
  // A mode keeps its shader and parameter family when its library card is merged.
  const mergedInto={
   Glow:'Gradient',Grid:'Pattern',Dots:'Pattern',Checker:'Pattern',Tiles:'Pattern',
-  Lines:'Pattern',Symmetry:'Pattern',Grunge:'Noise',Plasma:'Clouds',Ripple:'Ring',Portal:'Spiral',
-  Petals:'Radial Burst',Spark:'Radial Burst',MetaBalls:'Shape',Fabric:'Grid',
-  PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',FractalCamo:'Noise',MarbleNoise:'Noise',
+  Lines:'Pattern',Symmetry:'Pattern',Grunge:'Noise',Ripple:'Ring',Portal:'Spiral',
+  Petals:'Radial Burst',Spark:'Radial Burst',Fabric:'Grid',
+  PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',FractalCamo:'Noise',MarbleNoise:'Flow',
   Lava:'Clouds',Squiggles:'Grunge',Wood:'Ripple',Aurora:'Energy Wave',
   Twirl:'Portal',DistortionWave:'Water'
  };
@@ -2357,11 +2463,12 @@ globalThis.EmberModel={fluid,firstWave,firstEffect,isEffect,hasSection,isWave,de
   }
   const added=EmberAquatic.entries.filter(e=>e.group===title).map(e=>e.name);
   const existing=[...modes,...names.split(' ').filter(Boolean)];
+  if(title==='Flow')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='filaments')-Number(EmberAquatic.byName.get(a).kernel==='filaments'));
   if(title==='Water')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='sheet')-Number(EmberAquatic.byName.get(a).kernel==='sheet'));
   const group=register(title,title==='Water'?[...added,...existing]:[...existing,...added]);
   for(const id of group.types){
    const entry=M.fluid({type:id});
-   if(entry)sourceByType.set(id,EmberAquatic.waterFamilies[entry.kernel]||entry.name);
+   if(entry)sourceByType.set(id,entry.kernel==="filaments"?"Flow":EmberAquatic.waterFamilies[entry.kernel]||entry.name);
   }
  }
  for(const id of M.materialOrder)if(!byType.has(id)){
@@ -2370,7 +2477,7 @@ globalThis.EmberModel={fluid,firstWave,firstEffect,isEffect,hasSection,isWave,de
  }
 
  // Sort the library by construction method, keeping every saved material ID.
- const order=['Shape','Gradient','Pattern','Noise','Voronoi','Clouds','Water','Ring','Spiral','Radial Burst','Beams','Energy Wave','Electric','Glitch'];
+ const order=['Shape','Gradient','Pattern','Noise','Voronoi','Clouds','Flow','Water','Ring','Spiral','Radial Burst','Beams','Energy Wave','Electric','Glitch'];
  groups.sort((a,b)=>order.indexOf(a.title)-order.indexOf(b.title));
  for(const [id,[name]] of M.materials.entries())if(!byType.has(id))byType.set(id,{title:name,primary:id,types:[id]});
 
@@ -2822,7 +2929,7 @@ function fieldProgram(names,sectionShader,fluid){
   float value=0.;
   ${dispatch.join('\n')}
   value=clamp(adjustOutput(value),0.,1.);
-  ${sectionShader&&!fluid?'':'value=profileAt(value);'}
+  ${sectionShader&&(!fluid||fluid.kernel==='filaments')?'':'value=profileAt(value);'}
   if(negative>.5)value=1.-value;
   gl_FragColor=vec4(vec3(value),1.);`}
  }`;
@@ -2835,12 +2942,14 @@ class Renderer {
   const gl=this.gl;this.maxSize=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const compile=(type,code)=>{const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
   const make=fragment=>{const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const locations={};return{p,loc:k=>Object.hasOwn(locations,k)?locations[k]:(locations[k]=gl.getUniformLocation(p,k))};};
+  const derivativeSupport=gl.getExtension('OES_standard_derivatives');
   this.programs=new Map();
   this.getField=name=>{
    if(!this.programs.has(name)){
     const fluid=EmberAquatic.byName.get(name);
     if(fluid){
-     const program=make(fieldProgram([],EmberAquatic.shader(fluid.kernel),fluid));
+     const prefix=fluid.kernel==='filaments'&&derivativeSupport?'#extension GL_OES_standard_derivatives : enable\n#define FLOW_DERIVATIVES\n':'';
+     const program=make(prefix+fieldProgram([],EmberAquatic.shader(fluid.kernel),fluid));
      for(const entry of EmberAquatic.entries)if(entry.kernel===fluid.kernel)this.programs.set(entry.name,{program,index:0});
      return this.programs.get(name);
     }
@@ -2897,7 +3006,7 @@ class Renderer {
   gl.uniform1i(program.loc('profileMap'),0);
   gl.uniform1f(program.loc('useProfile'),layer.profile||EmberModel.hasSection(layer)?1:0);
  }
- drawField(layer,seconds,wrap,period,loopGrid,locked,size){
+ drawField(layer,seconds,wrap,period,loopGrid,locked,size,flowSamples){
   const gl=this.gl;
   const {program,index}=this.getField(EmberModel.materials[layer.type][0]);
   this.use(program);
@@ -2907,6 +3016,10 @@ class Renderer {
   gl.uniform2fv(program.loc('periodAxes'),period);
   gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
   gl.uniform1f(program.loc('rayPixel'),2/size);
+  if(flowSamples){
+   gl.uniform1f(program.loc('flowPixel'),1/(size*Math.min(layer.scaleX,layer.scaleY)));
+   gl.uniform1f(program.loc('flowSamples'),flowSamples);
+  }
   gl.uniform1f(program.loc('sheetPixel'),1/(size*Math.min(layer.scaleX,layer.scaleY)));
   const parameters=new Float32Array(27);
   parameters.set(layer.values);
@@ -2921,7 +3034,7 @@ class Renderer {
   gl.uniform4f(program.loc('placement'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
   gl.drawArrays(gl.TRIANGLES,0,6);
  }
- renderLayer(layer,index,state,time,size,output){
+ renderLayer(layer,index,state,time,size,output,flowSamples){
   const gl=this.gl;
   const name=EmberModel.materials[layer.type][0];
   const method=state.tiling?EmberModel.tileMethod(layer):'off';
@@ -2963,7 +3076,7 @@ class Renderer {
     }
    }
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
-   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct,size);
+   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct,size,flowSamples);
    else{
     this.use(this.source);
     this.bindProfile(this.source,layer);
@@ -3030,7 +3143,8 @@ class Renderer {
    const l=layers[i];
    if(!l.visible)continue;
    const {name,opacity,blend,polar,visible,scrollX,scrollY,...field}=l;
-   const key=JSON.stringify([size,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
+   const flowSamples=EmberModel.fluid(l)?.kernel==='filaments'?(options.finalQuality||size>=512?12:size<=64?4:7):0;
+   const key=JSON.stringify([size,flowSamples,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
     animated(l)?[time,state.temporal,state.duration,state.loop]:l.smoothNoise?[state.temporal]:null]);
    composition.push([i,key,opacity,blend,polar]);
    if(bank.keys[i]===key)continue;
@@ -3041,7 +3155,7 @@ class Renderer {
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     slot.size=size;
    }
-   this.renderLayer(l,i,state,time,size,slot.texture);
+   this.renderLayer(l,i,state,time,size,slot.texture,flowSamples);
    bank.keys[i]=key;
    this.stats.layers++;
   }
@@ -3502,8 +3616,9 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   const query=$('search').value.trim().toLowerCase(),category=$('category').value;
   const matches=id=>{
    const [name,label,cat]=M.materials[id];
+   const flowMode=M.fluid({type:id})?.kernel==='filaments'?EmberFlow.modes[EmberParameters[name][0][4]]:'';
    return (category==='all'||cat===category||category==='group-'+groupOf(id).title)&&
-    (name+' '+label+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
+    (name+' '+label+' '+flowMode+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
     (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
   };
 
@@ -3668,7 +3783,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
 };
 </script><script>// Layer-local profile editor. Dragging a knot commits one history entry.
 globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
- const isSection=()=>M.hasSection(layer())&&(!M.fluid(layer())||M.fluid(layer()).group==='Water');
+ const isSection=()=>M.hasSection(layer())&&(!M.fluid(layer())||M.fluid(layer()).group==='Water'||M.fluid(layer()).kernel==='filaments');
  const M=EmberModel,W=EmberWave,root=document.createElement('details');
  root.id='profile';
  root.innerHTML=`<summary>Profile Curve</summary>
@@ -4020,16 +4135,24 @@ function syncModifiers(){
    !!modifierValue('fill')&&['Outline Width','Ring Width','Glow Power'].includes(label);
  });
 }
+EmberFlow.modes.forEach((mode,i)=>$('flow-mode').add(new Option(mode,i)));
+$('flow-mode').onchange=e=>change(()=>layer().values[0]=Number(e.target.value));
+$('reset-flow-mode').onclick=()=>change(()=>layer().values[0]=displayedSpec[0][4]);
 let displayedSpec;
 function syncParameters(name){
  const spec=layer().values?EmberParameters[name]:null;
  upgrade.hidden=!!spec||!EmberParameters[name];
+ const isFlow=M.fluid(layer())?.kernel==='filaments';
+ $('material-label').textContent=G.byType.get(layer().type).title==='Flow'?'프리셋':'모드';
+ $('flow-row').hidden=!isFlow;
+ if(isFlow)$('flow-mode').value=layer().values[0];
  if(displayedSpec===spec)return;
  displayedSpec=spec;
  for(const key of ranges.keys())if(key.startsWith('slot-'))ranges.delete(key);
  $('procedural-controls').replaceChildren();$('wave-groups').replaceChildren();$('fine-ray-controls').replaceChildren();
  $('source-controls').hidden=!!spec;
  spec?.forEach(([label,min,max,step],i)=>{
+  if(isFlow&&i===0)return;
   let container='procedural-controls';
   const fluid=M.fluid(layer());
   if(fluid){
@@ -4224,7 +4347,7 @@ $('start-export').onclick=async()=>{
   if(e.format==='gif')gif=new EmberGifEncoder(e.size,e.size,e.transparent&&e.channel==='rgba',scene.loop);
   for(let i=0;i<e.frames;i++){
    if(abortExport)throw Error('EXPORT_CANCELLED');$('progress-label').textContent=`생성 중 ${i+1} / ${e.frames}`;$('progress').value=i/e.frames;await pause();
-   const t=e.frames>1?i/e.frames:scene.time;const raw=['normal','pack'].includes(e.format);renderer.render(cell,scene,{size:e.size,time:t,channel:raw?'rgba':e.channel,bypass,opaque:!raw&&e.format!=='gif'&&(!e.transparent||e.channel==='rgb')});
+   const t=e.frames>1?i/e.frames:scene.time;const raw=['normal','pack'].includes(e.format);renderer.render(cell,scene,{finalQuality:true,size:e.size,time:t,channel:raw?'rgba':e.channel,bypass,opaque:!raw&&e.format!=='gif'&&(!e.transparent||e.channel==='rgb')});
    if(e.format==='sheet'){out.getContext('2d').drawImage(cell,(i%e.columns)*e.size,Math.floor(i/e.columns)*e.size);metadata.frames.push({index:i,x:(i%e.columns)*e.size,y:Math.floor(i/e.columns)*e.size,time:i/e.frames*duration()});}
    else if(e.format==='gif'){const bytes=cell.getContext('2d').getImageData(0,0,e.size,e.size).data;const delay=Math.max(1,Math.round((i+1)*duration()*100/e.frames)-Math.round(i*duration()*100/e.frames));gif.addFrame(bytes,delay);}
    else if(raw){const image=cell.getContext('2d').getImageData(0,0,e.size,e.size),strength=Number($('normal-strength').value);if(!Number.isFinite(strength)||strength<.1||strength>20)throw Error('노멀 강도는 0.1~20 사이여야 합니다.');const normal=M.normalMap(image,strength,$('normal-flip').checked,scene.tiling?scene:false);put(out,e.format==='normal'?normal:M.pack(image,normal,['R','G','B','A'].map(c=>$('pack-'+c).value)));}

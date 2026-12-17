@@ -105,7 +105,7 @@ function fieldProgram(names,sectionShader,fluid){
   float value=0.;
   ${dispatch.join('\n')}
   value=clamp(adjustOutput(value),0.,1.);
-  ${sectionShader&&!fluid?'':'value=profileAt(value);'}
+  ${sectionShader&&(!fluid||fluid.kernel==='filaments')?'':'value=profileAt(value);'}
   if(negative>.5)value=1.-value;
   gl_FragColor=vec4(vec3(value),1.);`}
  }`;
@@ -118,12 +118,14 @@ class Renderer {
   const gl=this.gl;this.maxSize=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const compile=(type,code)=>{const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
   const make=fragment=>{const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const locations={};return{p,loc:k=>Object.hasOwn(locations,k)?locations[k]:(locations[k]=gl.getUniformLocation(p,k))};};
+  const derivativeSupport=gl.getExtension('OES_standard_derivatives');
   this.programs=new Map();
   this.getField=name=>{
    if(!this.programs.has(name)){
     const fluid=EmberAquatic.byName.get(name);
     if(fluid){
-     const program=make(fieldProgram([],EmberAquatic.shader(fluid.kernel),fluid));
+     const prefix=fluid.kernel==='filaments'&&derivativeSupport?'#extension GL_OES_standard_derivatives : enable\n#define FLOW_DERIVATIVES\n':'';
+     const program=make(prefix+fieldProgram([],EmberAquatic.shader(fluid.kernel),fluid));
      for(const entry of EmberAquatic.entries)if(entry.kernel===fluid.kernel)this.programs.set(entry.name,{program,index:0});
      return this.programs.get(name);
     }
@@ -180,7 +182,7 @@ class Renderer {
   gl.uniform1i(program.loc('profileMap'),0);
   gl.uniform1f(program.loc('useProfile'),layer.profile||EmberModel.hasSection(layer)?1:0);
  }
- drawField(layer,seconds,wrap,period,loopGrid,locked,size){
+ drawField(layer,seconds,wrap,period,loopGrid,locked,size,flowSamples){
   const gl=this.gl;
   const {program,index}=this.getField(EmberModel.materials[layer.type][0]);
   this.use(program);
@@ -190,6 +192,10 @@ class Renderer {
   gl.uniform2fv(program.loc('periodAxes'),period);
   gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
   gl.uniform1f(program.loc('rayPixel'),2/size);
+  if(flowSamples){
+   gl.uniform1f(program.loc('flowPixel'),1/(size*Math.min(layer.scaleX,layer.scaleY)));
+   gl.uniform1f(program.loc('flowSamples'),flowSamples);
+  }
   gl.uniform1f(program.loc('sheetPixel'),1/(size*Math.min(layer.scaleX,layer.scaleY)));
   const parameters=new Float32Array(27);
   parameters.set(layer.values);
@@ -204,7 +210,7 @@ class Renderer {
   gl.uniform4f(program.loc('placement'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
   gl.drawArrays(gl.TRIANGLES,0,6);
  }
- renderLayer(layer,index,state,time,size,output){
+ renderLayer(layer,index,state,time,size,output,flowSamples){
   const gl=this.gl;
   const name=EmberModel.materials[layer.type][0];
   const method=state.tiling?EmberModel.tileMethod(layer):'off';
@@ -246,7 +252,7 @@ class Renderer {
     }
    }
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
-   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct,size);
+   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct,size,flowSamples);
    else{
     this.use(this.source);
     this.bindProfile(this.source,layer);
@@ -313,7 +319,8 @@ class Renderer {
    const l=layers[i];
    if(!l.visible)continue;
    const {name,opacity,blend,polar,visible,scrollX,scrollY,...field}=l;
-   const key=JSON.stringify([size,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
+   const flowSamples=EmberModel.fluid(l)?.kernel==='filaments'?(options.finalQuality||size>=512?12:size<=64?4:7):0;
+   const key=JSON.stringify([size,flowSamples,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
     animated(l)?[time,state.temporal,state.duration,state.loop]:l.smoothNoise?[state.temporal]:null]);
    composition.push([i,key,opacity,blend,polar]);
    if(bank.keys[i]===key)continue;
@@ -324,7 +331,7 @@ class Renderer {
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     slot.size=size;
    }
-   this.renderLayer(l,i,state,time,size,slot.texture);
+   this.renderLayer(l,i,state,time,size,slot.texture,flowSamples);
    bank.keys[i]=key;
    this.stats.layers++;
   }
