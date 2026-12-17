@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../model.js"></script><script src="../post-shader.js"></script><script src="../renderer.js"></script><script>
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../model.js"></script><script src="../post-shader.js"></script><script src="../tiling.js"></script><script src="../renderer.js"></script><script>
 (async()=>{
  const M=EmberModel,renderer=new EmberRenderer(),canvas=document.createElement('canvas');let failures=0,total=0;const results=[];
  const s=M.defaults();s.layers=[{...M.layer(0),offsetX:.13,offsetY:-.08,radius:.57},{...M.layer(1),opacity:.32,seed:87},{...M.layer(3),opacity:.4,offsetY:.2,rotation:19}];for(const effect of Object.values(s.effects))effect.enabled=false;
@@ -30,6 +30,42 @@
   row('절차적 출력 · '+name,extent>0,'alpha range '+extent);
   await new Promise(resolve=>setTimeout(resolve,0));
  }
+ for(const index of M.materialOrder){
+  const scene=M.newScene();
+  scene.layers=[M.procedural(index)];
+  scene.temporal=true;
+  scene.tiling=true;
+  const first=render(scene,64,{time:0});
+  const last=render(scene,64,{time:1});
+  const middle=render(scene,64,{time:.37});
+  const seam=edges(middle);
+  const delta=difference(first,last);
+  row('Auto · '+M.materials[index][0],seam.max<=2&&delta.changed===0,M.tileMethod(scene.layers[0])+' · edge '+seam.max+' · loop '+delta.changed);
+  if(index%8===0)await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ for(const method of Object.keys(M.tileMethods)){
+  const scene=M.newScene();
+  scene.tiling=true;
+  scene.layers=[{...M.procedural(8),tileMethod:method,offsetX:.22,rotation:20}];
+  scene.repeatX=scene.repeatY=3;
+  const seam=edges(render(scene,128));
+  row('수동 선택 · '+method,seam.max<=2,'max '+seam.max);
+ }
+ const motion=M.newScene();
+ motion.layers=[M.procedural(4)];
+ motion.temporal=true;
+ const startFrame=render(motion,128,{time:0});
+ const nearEnd=difference(startFrame,render(motion,128,{time:.9999}));
+ const middleFrame=difference(startFrame,render(motion,128,{time:.5}));
+ row('시간 단독 · Fire',nearEnd.mean<1&&middleFrame.mean>1,'near '+nearEnd.mean+' · mid '+middleFrame.mean);
+ const disc=M.newScene();
+ disc.tiling=true;
+ disc.layers[0].offsetX=.42;
+ const wrapped=render(disc,128).data;
+ disc.wrapTransform=false;
+ const clipped=render(disc,128).data;
+ const probe=(64*128+8)*4+3;
+ row('경계 순환 · Circle',wrapped[probe]>200&&clipped[probe]<5,wrapped[probe]+' / '+clipped[probe]);
  for(const scene of [s,combo]){const out=document.createElement('canvas');renderer.render(out,scene,{size:256});document.getElementById('pictures').append(out);}
  document.getElementById('summary').textContent=(failures?'FAIL':'PASS')+' · '+(total-failures)+' / '+total+' 검사 통과';document.getElementById('summary').className=failures?'fail':'pass';
  const blob=new Blob([JSON.stringify({total,failures,results},null,2)],{type:'application/json'}),a=document.createElement('a');a.textContent='검증 결과 JSON 다운로드';a.href=URL.createObjectURL(blob);a.download='ember-renderer-audit.json';document.body.append(a);

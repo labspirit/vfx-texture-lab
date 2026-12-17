@@ -11,3 +11,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T00:13:17.134Z — Match TextureCreate desktop layout and add soft circle controls
 
 - 2026-12-17T00:33:58.136Z — Implement 117 procedural materials with individual resets and W/E/R transform gizmos
+
+- 2026-12-17T02:06:30.429Z — Add per-layer automatic and manual tiling, independent temporal loops and seam preview

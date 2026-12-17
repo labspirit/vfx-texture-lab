@@ -7,9 +7,25 @@ const effects=[['blur','블러',0,8,.1,2],['directional','디렉셔널 블러',0
 const palettes={Lava:['#200000','#ff3100','#ffee77'],Nature:['#021f0a','#379227','#e7ffab'],Sunset:['#421060','#e54632','#ffd762'],Rainbow:['#f00eff','#2558ff','#00ffca','#fff512','#ff2010'],Water:['#07102d','#2271da','#d2ffff'],Fire:['#290400','#fb5a13','#fff5b1'],Plasma:['#16052e','#9c3bfb','#ffe0ff'],'B/W':['#000000','#969696','#ffffff'],Toxic:['#061e10','#5dbb29','#f4ffb4'],Gold:['#241100','#c98818','#fff8c7'],Ice:['#04132b','#398dca','#f3ffff'],Neon:['#14072d','#c523dd','#e5ffff']};
 const bounds={opacity:[0,1],radius:[.15,.85],noise:[1,12],distort:[0,1],rotation:[-180,180],offsetX:[-.5,.5],offsetY:[-.5,.5],scaleX:[.1,3],scaleY:[.1,3],scrollX:[-1,1],scrollY:[-1,1],seed:[0,99999]};
 const clone=v=>JSON.parse(JSON.stringify(v));
-function layer(type=0){return{name:materials[type][0],type,opacity:1,radius:.62,noise:4,distort:.3,rotation:0,offsetX:0,offsetY:0,scaleX:1,scaleY:1,scrollX:0,scrollY:.2,seed:42,polar:false,invert:false,visible:true,blend:'add'};}
+const tileMethods={
+ auto:'Auto',periodic:'Periodic Noise',torus:'4D Torus',uv:'UV Repeat',wrap:'Wrap Around',
+ cellular:'Periodic Cellular',mirror:'Mirror',blend:'Offset Blend',beam:'Axis + Fade'
+};
+function tileMethod(layer){
+ if(layer.tileMethod && layer.tileMethod!=='auto')return layer.tileMethod;
+ const [name,,category]=materials[layer.type];
+ if(['Lightning','LaserBeam'].includes(name))return 'beam';
+ if(['VoronoiCell','VoronoiNoise','VoronoiFluid','Cell','CellularEdge','Crystal'].includes(name))return 'cellular';
+ if(['Smoke','Cloud','Lava','WaterTurbulence','ToxicCloud','CosmicPortal','DistortionWave'].includes(name)||category==='natural')return 'torus';
+ if(['Checker','GradientChecker','RoundChecker','DiamondChecker','Stripe','HexGridRadial'].includes(name)||category==='pattern')return 'uv';
+ if(category==='radial'||category==='shape'||['SparkBurst','Slash'].includes(name))return 'wrap';
+ if(category==='noise'||category==='digital')return 'periodic';
+ return 'blend';
+}
+const tileDefaults={temporal:false,tileX:true,tileY:true,repeatX:1,repeatY:1,linkRepeat:true,wrapTransform:true,edgeFade:0};
+function layer(type=0){return{tileMethod:'auto',name:materials[type][0],type,opacity:1,radius:.62,noise:4,distort:.3,rotation:0,offsetX:0,offsetY:0,scaleX:1,scaleY:1,scrollX:0,scrollY:.2,seed:42,polar:false,invert:false,visible:true,blend:'add'};}
 function stops(colors){return colors.map((color,i)=>({position:i/(colors.length-1),color}));}
-function defaults(){return{selected:0,layers:[layer(0),{...layer(1),opacity:.58,blend:'multiply'},{...layer(2),opacity:.3,radius:.7}],stops:stops(palettes.Water),gradient:true,effects:Object.fromEntries(effects.map(([key,,min,max,step,value])=>[key,{enabled:key==='bloom',value}])),resolution:512,time:.15,speed:1,duration:2,fps:16,loop:true,tiling:false,tileBlend:.2,directionalAngle:0};}
+function defaults(){return{selected:0,layers:[layer(0),{...layer(1),opacity:.58,blend:'multiply'},{...layer(2),opacity:.3,radius:.7}],stops:stops(palettes.Water),gradient:true,effects:Object.fromEntries(effects.map(([key,,min,max,step,value])=>[key,{enabled:key==='bloom',value}])),resolution:512,time:.15,speed:1,duration:2,fps:16,loop:true,...tileDefaults,tiling:false,tileBlend:.2,directionalAngle:0};}
 function procedural(type){
  const spec=EmberParameters[materials[type][0]];
  if(!spec)return layer(type);
@@ -31,6 +47,9 @@ function validate(input){
  const num=(v,min,max,label,integer=false)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max||(integer&&!Number.isInteger(v)))throw Error('유효하지 않은 설정: '+label);return v;};
  const bool=(v,label)=>{if(typeof v!=='boolean')throw Error('유효하지 않은 설정: '+label);return v;};
  out.layers=input.layers.map((l,i)=>{if(!l||typeof l!=='object')throw Error('레이어 설정이 올바르지 않습니다.');const type=num(l.type,0,materials.length-1,'소재',true),v=layer(type);if(typeof l.name!=='string'||l.name.length>32)throw Error('레이어 이름이 너무 깁니다.');v.name=l.name;
+ const method=l.tileMethod??(input.tiling===true&&input.tileX===undefined?'blend':'auto');
+ if(typeof method!=='string'||!Object.hasOwn(tileMethods,method))throw Error('알 수 없는 타일링 방식입니다.');
+ v.tileMethod=method;
  if(l.values!==undefined){
   const spec=EmberParameters[materials[type][0]];
   if(!spec||!Array.isArray(l.values)||l.values.length!==spec.length)throw Error('소재 파라미터 개수가 잘못되었습니다.');
@@ -43,6 +62,13 @@ function validate(input){
  for(const [key,[min,max]]of Object.entries(bounds))v[key]=num(l[key],min,max,key,key==='seed');for(const key of ['polar','invert','visible'])v[key]=bool(l[key],key);if(!['normal','add','multiply','screen','mask'].includes(l.blend))throw Error('알 수 없는 합성 모드입니다.');v.blend=l.blend;return v;});
  out.selected=num(input.selected,0,out.layers.length-1,'선택 레이어',true);out.resolution=num(input.resolution,64,2048,'해상도',true);if(![64,128,256,512,1024,2048].includes(out.resolution))throw Error('지원하지 않는 해상도입니다.');
  for(const [key,min,max]of [['time',0,1],['speed',.1,3],['duration',.5,8]])out[key]=num(input[key],min,max,key);out.fps=num(input.fps,8,30,'FPS',true);if(![8,16,24,30].includes(out.fps))throw Error('지원하지 않는 FPS입니다.');out.loop=bool(input.loop,'루프');out.gradient=bool(input.gradient,'그라데이션');out.tiling=input.tiling===undefined?false:bool(input.tiling,'심리스 타일링');out.tileBlend=input.tileBlend===undefined?.2:num(input.tileBlend,.05,.5,'타일 경계 블렌드');
+ for(const [key,value] of Object.entries(tileDefaults)){
+  if(input[key]===undefined)continue;
+  if(typeof value==='boolean')out[key]=bool(input[key],key);
+  else out[key]=key==='edgeFade'?num(input[key],0,.5,key):num(input[key],1,12,key,true);
+ }
+ if(!out.tileX&&!out.tileY)throw Error('타일링 축을 선택하세요.');
+ if(out.linkRepeat)out.repeatY=out.repeatX;
  if(!Array.isArray(input.stops)||input.stops.length<2||input.stops.length>8)throw Error('색 정지점은 2~8개여야 합니다.');out.stops=input.stops.map(s=>{if(!s||typeof s.color!=='string'||!/^#[0-9a-f]{6}$/i.test(s.color))throw Error('색상이 올바르지 않습니다.');return{position:num(s.position,0,1,'색 위치'),color:s.color};}).sort((a,b)=>a.position-b.position);
  out.directionalAngle=input.directionalAngle===undefined?0:num(input.directionalAngle,-180,180,'디렉셔널 블러 방향');
  for(const [key,,min,max]of effects){if(key==='directional'&&!input.effects?.[key])continue;if(!input.effects?.[key])throw Error('후처리 설정이 누락되었습니다.');out.effects[key]={enabled:bool(input.effects[key].enabled,key),value:num(input.effects[key].value,min,max,key)};}
@@ -53,7 +79,7 @@ function parse(data){
  if(data?.format==='ember-texture'&&data.version===1&&data.state){const old=data.state,s=defaults(),map=[4,1,0,3,9,2];if(!Number.isInteger(old.type)||map[old.type]===undefined)throw Error('이전 프리셋의 소재가 올바르지 않습니다.');s.layers=[layer(map[old.type])];const l=s.layers[0];for(const [to,from]of [['noise','scale'],['distort','distortion'],['seed','seed']])if(typeof old[from]==='number')l[to]=old[from];l.scaleX=Math.max(.1,Math.min(3,(old.width||.55)/.55));s.stops=stops(palettes[['Fire','Ice','Plasma','Toxic','B/W'][old.palette]||'Fire']);s.resolution=data.resolution||512;s.time=data.phase||0;return validate(s);}
  throw Error('Ember 프리셋 JSON 파일을 선택해주세요.');
 }
-function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size)=>tileable?((n%(size-1)+(size-1))%(size-1)):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h)*w+coord(x,w))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
+function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size,axis)=>(tileable===true||tileable?.[axis])?((n%(size-1)+(size-1))%(size-1)):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h,'tileY')*w+coord(x,w,'tileX'))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
 function pack(image,normal,channels){const result=new Uint8ClampedArray(image.data.length),source={r:0,g:1,b:2,a:3};for(let i=0;i<result.length;i+=4)for(let c=0;c<4;c++){const key=channels[c];result[i+c]=key==='one'?255:key==='zero'?0:key==='nx'?normal.data[i]:key==='ny'?normal.data[i+1]:key==='nz'?normal.data[i+2]:image.data[i+source[key]];}return{data:result,width:image.width,height:image.height};}
-globalThis.EmberModel={materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
+globalThis.EmberModel={tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
 })();

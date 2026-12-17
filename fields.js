@@ -2,7 +2,11 @@
 globalThis.EmberFieldMath = `
 uniform float P[16], kind, seconds;
 uniform vec4 placement;
-uniform vec2 drift;
+uniform vec2 drift,periodAxes;
+vec2 gridPeriod=vec2(1.);
+vec2 periodicId(vec2 id){
+ return mix(id,mod(id,gridPeriod),periodAxes);
+}
 uniform float angle, negative;
 float hash1(float x){
  float n=fract(.1031*x);
@@ -16,7 +20,7 @@ float hash1v2(vec2 pt){
  return fract(v.z*(v.x+v.y));
 }
 float lattice(vec2 corner,vec2 delta,bool gradient){
- float random=hash1v2(corner);
+ float random=hash1v2(periodicId(corner));
  if(!gradient)return random;
  float phase=random*6.2831853;
  return dot(delta,vec2(cos(phase),sin(phase)));
@@ -34,7 +38,9 @@ float fractal(vec2 q,float count,float ratio,float gain){
  float result=0.,weight=.5,frequency=1.;
  for(int j=0;j<10;j++){
   if(float(j)>=count)break;
-  result+=weight*perlin(frequency*q);
+  float span=max(.0001,P[0]*frequency);
+  gridPeriod=vec2(max(1.,floor(span+.5)));
+  result+=weight*perlin(frequency*q*mix(vec2(1.),gridPeriod/span,periodAxes));
   frequency*=ratio;
   weight*=gain;
  }
@@ -61,8 +67,11 @@ float simplex(vec2 q){
 }
 vec2 cellDistances(vec2 point,float jitter,bool square){
  vec2 best=vec2(10.);
+ float span=max(.0001,P[0]);
+ gridPeriod=vec2(max(1.,floor(span+.5)));
+ point*=mix(vec2(1.),gridPeriod/span,periodAxes);
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
-  vec2 offset=vec2(float(i),float(j)),id=floor(point)+offset;
+  vec2 offset=vec2(float(i),float(j)),id=periodicId(floor(point)+offset);
   vec2 random=fract(sin(mat2(127.1,269.5,311.7,183.3)*id)*43758.5453);
   vec2 delta=abs(offset-fract(point)+jitter*random);
   float dist=square?max(delta.x,delta.y):length(delta);

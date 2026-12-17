@@ -25,11 +25,14 @@
   function voronoi(position, jitter, output) {
     return `
       vec2 point = ${position};
+      float span=max(.0001,${position.includes('P[1]')?'P[1]':'P[0]'});
+      gridPeriod=vec2(max(1.,floor(span+.5)));
+      point*=mix(vec2(1.),gridPeriod/span,periodAxes);
       float nearest = 10.;
       vec2 winner = vec2(0.);
       for (int i = 0; i < 9; ++i) {
         vec2 tileId = floor(point) + vec2(mod(float(i),3.),floor(float(i)/3.)) - 1.;
-        vec2 randomPair = fract(sin(mat2(127.1,269.5,311.7,183.3) * tileId) * 43758.5453);
+        vec2 randomPair = fract(sin(mat2(127.1,269.5,311.7,183.3) * periodicId(tileId)) * 43758.5453);
         vec2 delta = tileId - point + randomPair * ${jitter};
         float squared = dot(delta,delta);
         if (squared < nearest) {

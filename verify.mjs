@@ -14,6 +14,23 @@ for(const index of M.materialOrder.slice(0,117)){
  scene.layers[0]=M.procedural(index);
  assert.deepEqual(M.validate(scene),scene);
 }
+const tiling=M.newScene();
+tiling.tiling=true;
+tiling.temporal=true;
+tiling.linkRepeat=false;
+tiling.repeatX=3;
+tiling.tileY=false;
+for(const method of Object.keys(M.tileMethods)){
+ tiling.layers[0].tileMethod=method;
+ assert.deepEqual(M.validate(tiling),tiling);
+}
+assert.throws(()=>M.validate({...tiling,repeatX:0}));
+assert.throws(()=>M.validate({...tiling,tileX:false}));
+const migrated=M.clone(tiling);
+for(const key of Object.keys(M.tileDefaults))delete migrated[key];
+delete migrated.layers[0].tileMethod;
+assert.equal(M.validate(migrated).layers[0].tileMethod,'blend');
+assert.equal(M.validate(migrated).temporal,false);
 const fresh=M.newScene();
 assert.deepEqual(M.validate(fresh),fresh);
 assert.equal(fresh.layers[0].type,2);

@@ -1,6 +1,6 @@
 /* Viewport controls stay outside the render targets used for export. */
 'use strict';
-globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, refresh}) {
+globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, refresh, repetitions}) {
   const {stage} = viewer;
   const tools = document.createElement('div');
   tools.id = 'transform-tools';
@@ -41,8 +41,9 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     if (!mode) return;
     const current = layer();
     const side = viewer.resolution * viewer.view.zoom;
-    widget.style.left = viewer.width / 2 + viewer.view.x + current.offsetX * side - 88 + 'px';
-    widget.style.top = viewer.height / 2 + viewer.view.y - current.offsetY * side - 88 + 'px';
+    const [nx,ny]=repetitions();
+    widget.style.left = viewer.width / 2 + viewer.view.x + current.offsetX * side / nx - 88 + 'px';
+    widget.style.top = viewer.height / 2 + viewer.view.y - current.offsetY * side / ny - 88 + 'px';
     const spoke = widget.querySelector('#angle-spoke');
     if (spoke) spoke.setAttribute('transform', 'rotate(' + -current.rotation + ')');
     const label = widget.querySelector('#transform-value');
@@ -119,7 +120,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
       id:event.pointerId, axis:handle.dataset.axis, target,
       start:Object.fromEntries(Object.keys(initial).map(key => [key, target[key]])),
       x:event.clientX, y:event.clientY, cx:box.left + box.width/2, cy:box.top + box.height/2,
-      side:viewer.resolution * viewer.view.zoom
+      counts:repetitions(), side:viewer.resolution * viewer.view.zoom
     };
     widget.setPointerCapture(drag.id);
   });
@@ -133,8 +134,8 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     const dx = event.clientX - drag.x;
     const dy = drag.y - event.clientY;
     if (mode === 'w') {
-      if (axis !== 'y') target.offsetX = clamp('offsetX', start.offsetX + dx / side);
-      if (axis !== 'x') target.offsetY = clamp('offsetY', start.offsetY + dy / side);
+      if (axis !== 'y') target.offsetX = clamp('offsetX', start.offsetX + dx * drag.counts[0] / side);
+      if (axis !== 'x') target.offsetY = clamp('offsetY', start.offsetY + dy * drag.counts[1] / side);
     } else if (mode === 'e') {
       const delta = Math.atan2(cy-event.clientY, event.clientX-cx) - Math.atan2(cy-drag.y, drag.x-cx);
       const angle = start.rotation + delta * 180 / Math.PI;

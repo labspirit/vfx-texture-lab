@@ -111,3 +111,10 @@
 }
 #tc-layout-proposals #studio .seed-row {padding-right:26px}
 #tc-layout-proposals #studio .seed-row .reset-field {top:3px}
+
+#studio .axis-options,#studio #preview-counts {display:flex;align-items:center;gap:5px;margin:7px 0}
+#studio .axis-options button,#studio #preview-counts button {flex:1;padding:4px 1px;font-size:11px}
+#tc-layout-proposals #studio #tiling-panel button[aria-pressed=true] {background:#314c89;color:white;border-color:#6899fc}
+#resolved-method {display:block;color:#a4c7ff;font-size:11px;margin:3px 0}
+#studio .preview-options {border-top:1px solid #383838;margin-top:9px;padding-top:8px;font-size:11px}
+#studio #tiling-panel .tc-check {margin:5px 0}
