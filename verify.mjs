@@ -14,6 +14,13 @@ for(const index of M.materialOrder.slice(0,117)){
  scene.layers[0]=M.procedural(index);
  assert.deepEqual(M.validate(scene),scene);
 }
+const noiseScene=M.newScene();
+noiseScene.layers=[M.procedural(M.materials.findIndex(m=>m[0]==='PerlinNoise'))];
+assert.equal(noiseScene.layers[0].smoothNoise,true);
+delete noiseScene.layers[0].smoothNoise;
+assert.deepEqual(M.validate(noiseScene),noiseScene);
+noiseScene.layers[0].smoothNoise='true';
+assert.throws(()=>M.validate(noiseScene));
 const tiling=M.newScene();
 tiling.tiling=true;
 tiling.temporal=true;

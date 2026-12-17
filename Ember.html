@@ -170,6 +170,7 @@
  <div class="tc-panel-inner">
   <label class="tc-check"><span>공간 심리스</span><input id="tileable" type="checkbox"></label>
   <label class="tc-check"><span>시간 심리스</span><input id="temporal" type="checkbox"></label>
+  <label class="tc-check" id="noise-mode" title="선택 레이어에 5차 보간과 정규화를 적용합니다. 시간 심리스를 켜면 지원 모드에서 주기적 3D 노이즈를 사용합니다."><span>고급 노이즈</span><input id="smooth-noise" type="checkbox"></label>
   <div id="spatial-options">
    <label class="tc-field">선택 레이어 방식<select id="tile-method"></select></label>
    <output id="resolved-method"></output>
@@ -442,7 +443,9 @@ globalThis.EmberParameters = {
 globalThis.EmberFieldMath = `
 uniform float P[16], kind, seconds;
 uniform vec4 placement;
-uniform vec2 periodAxes;
+uniform vec2 periodAxes, loopGrid;
+uniform float smoothNoise;
+vec3 fade5(vec3 f){return f*f*f*(10.+f*(6.*f-15.));}
 vec2 gridPeriod=vec2(1.);
 vec2 periodicId(vec2 id){
  return mix(id,mod(id,gridPeriod),periodAxes);
@@ -467,6 +470,7 @@ float lattice(vec2 corner,vec2 delta,bool gradient){
 }
 float interpolateGrid(vec2 point,bool gradient){
  vec2 origin=floor(point), pos=fract(point), w=smoothstep(0.,1.,pos);
+ if(smoothNoise>.5)w=fade5(vec3(pos,0.)).xy;
  vec2 X=vec2(1.,0.),Y=X.yx;
  float lower=mix(lattice(origin,pos,gradient),lattice(origin+X,pos-X,gradient),w.x);
  float upper=mix(lattice(origin+Y,pos-Y,gradient),lattice(origin+1.,pos-1.,gradient),w.x);
@@ -474,17 +478,41 @@ float interpolateGrid(vec2 point,bool gradient){
 }
 float perlin(vec2 q){return .5+.5*interpolateGrid(q,true);}
 float valueNoise(vec2 q){return interpolateGrid(q,false);}
+// Each XY lattice plane has independent 3D gradients. Wrap Z at the loop period.
+float grad3(vec2 cell,float plane,vec3 offset){
+ vec2 id=periodicId(cell)+vec2(13.73,37.91)*mod(plane,loopGrid.y);
+ float azimuth=6.2831853*hash1v2(id);
+ float z=2.*hash1v2(id+vec2(4.7,9.1))-1.;
+ vec2 xy=vec2(cos(azimuth),sin(azimuth))*sqrt(max(0.,1.-z*z));
+ return dot(vec3(xy,z),offset);
+}
+float slab(vec2 cell,float plane,vec3 delta,vec2 w){
+ vec2 x=vec2(1.,0.),y=x.yx;
+ float a=mix(grad3(cell,plane,delta),grad3(cell+x,plane,delta-vec3(x,0.)),w.x);
+ float b=mix(grad3(cell+y,plane,delta-vec3(y,0.)),grad3(cell+1.,plane,delta-vec3(1.,1.,0.)),w.x);
+ return mix(a,b,w.y);
+}
+float evolvingNoise(vec2 p,float octaveIndex){
+ if(loopGrid.y<1.)return perlin(p);
+ float z=loopGrid.x+octaveIndex*7.31;
+ vec3 delta=fract(vec3(p,z)),w=fade5(delta);
+ float a=slab(floor(p),floor(z),delta,w.xy);
+ float b=slab(floor(p),floor(z)+1.,delta-vec3(0.,0.,1.),w.xy);
+ return .5+.5*mix(a,b,w.z);
+}
 float fractal(vec2 q,float count,float ratio,float gain){
- float result=0.,weight=.5,frequency=1.;
+ float result=0.,norm=0.,weight=.5,frequency=1.;
  for(int j=0;j<10;j++){
   if(float(j)>=count)break;
   float span=max(.0001,P[0]*frequency);
-  gridPeriod=vec2(max(1.,floor(span+.5)));
-  result+=weight*perlin(frequency*q*mix(vec2(1.),gridPeriod/span,periodAxes));
+  vec2 extent=span*(smoothNoise>.5?vec2(gen_scaleX,gen_scaleY):vec2(1.));
+  gridPeriod=max(vec2(1.),floor(extent+.5));
+  result+=weight*evolvingNoise(frequency*q*mix(vec2(1.),gridPeriod/extent,periodAxes),float(j));
+  norm+=weight;
   frequency*=ratio;
   weight*=gain;
  }
- return result;
+ return smoothNoise>.5?result/max(norm,.00001):result;
 }
 float octave(vec2 q,float count){return fractal(q,count,2.,.5);}
 float perm(float n){return mod(n*(34.*n+10.),289.);}
@@ -1092,10 +1120,13 @@ const tileDefaults={temporal:false,tileX:true,tileY:true,repeatX:1,repeatY:1,lin
 function layer(type=0){return{tileMethod:'auto',name:materials[type][0],type,opacity:1,radius:.62,noise:4,distort:.3,rotation:0,offsetX:0,offsetY:0,scaleX:1,scaleY:1,scrollX:0,scrollY:0,seed:42,polar:false,invert:false,visible:true,blend:'add'};}
 function stops(colors){return colors.map((color,i)=>({position:i/(colors.length-1),color}));}
 function defaults(){return{selected:0,layers:[layer(0),{...layer(1),opacity:.58,blend:'multiply'},{...layer(2),opacity:.3,radius:.7}],stops:stops(palettes.Water),gradient:true,effects:Object.fromEntries(effects.map(([key,,min,max,step,value])=>[key,{enabled:key==='bloom',value}])),resolution:512,time:.15,speed:1,duration:2,fps:16,loop:true,...tileDefaults,tiling:false,tileBlend:.2,directionalAngle:0};}
+function supportsNoise(type){
+ return ['PerlinNoise','FbmNoise','Smoke','Cloud'].includes(materials[type][0]);
+}
 function procedural(type){
  const spec=EmberParameters[materials[type][0]];
  if(!spec)return layer(type);
- return {...layer(type),blend:'normal',values:spec.map(row=>row[4])};
+ return {...layer(type),...(supportsNoise(type)?{smoothNoise:true}:{}),blend:'normal',values:spec.map(row=>row[4])};
 }
 function newScene(){
  const scene=defaults();
@@ -1121,6 +1152,7 @@ function validate(input){
   if(!spec||!Array.isArray(l.values)||l.values.length!==spec.length)throw Error('소재 파라미터 개수가 잘못되었습니다.');
   v.values=spec.map(([label,min,max],index)=>num(l.values[index],min,max,label));
  }
+ if(l.smoothNoise!==undefined&&supportsNoise(type))v.smoothNoise=bool(l.smoothNoise,'고급 노이즈');
  if(l.softness!==undefined){
   v.softness=num(l.softness,0,1,'부드러움');
   v.power=num(l.power,.1,10,'감쇠');
@@ -1149,7 +1181,7 @@ function parse(data){
 }
 function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size,axis)=>(tileable===true||tileable?.[axis])?((n%(size-1)+(size-1))%(size-1)):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h,'tileY')*w+coord(x,w,'tileX'))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
 function pack(image,normal,channels){const result=new Uint8ClampedArray(image.data.length),source={r:0,g:1,b:2,a:3};for(let i=0;i<result.length;i+=4)for(let c=0;c<4;c++){const key=channels[c];result[i+c]=key==='one'?255:key==='zero'?0:key==='nx'?normal.data[i]:key==='ny'?normal.data[i+1]:key==='nz'?normal.data[i+2]:image.data[i+source[key]];}return{data:result,width:image.width,height:image.height};}
-globalThis.EmberModel={tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
+globalThis.EmberModel={supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
 })();
 </script><script>// Family membership uses stable preset names. Numeric IDs in saved files stay intact.
 (() => {
@@ -1297,22 +1329,28 @@ globalThis.EmberModel={tileMethods,tileMethod,tileDefaults,materials,materialOrd
  `;
  const noiseField=`
  vec2 coord=.5*(p+1.)*P[0];
- float sum=0.,weight=.5;
+ float sum=0.,norm=0.,weight=.5;
+ vec2 span=P[0]*vec2(gen_scaleX,gen_scaleY);
  float algorithm=gen_algorithm==0.?1.:gen_algorithm;
  for(int i=0;i<10;i++){
   if(float(i)>=gen_octaves)break;
   vec2 point=coord+.1*t;
-  float n=algorithm==1.?perlin(point):algorithm==2.?simplex(point):valueNoise(point);
+  if(smoothNoise>.5){
+   gridPeriod=max(vec2(1.),floor(span+.5));
+   point*=mix(vec2(1.),gridPeriod/max(span,vec2(.0001)),periodAxes);
+   span*=gen_lacunarity;
+  }
+  float n=algorithm==1.?evolvingNoise(point,float(i)):algorithm==2.?simplex(point):valueNoise(point);
   if(gen_fractal==1.)return n;
   float ridge=abs(2.*n-1.);
   if(gen_fractal==3.)n=(1.-ridge)*(1.-ridge);
   if(gen_fractal==4.)n=ridge;
   if(gen_fractal==5.)n=ridge*2.-.5;
-  sum+=weight*n;
+  sum+=weight*n;norm+=weight;
   weight*=gen_gain;
   coord*=gen_lacunarity;
  }
- return sum;`;
+ return smoothNoise>.5?sum/max(norm,.00001):sum;`;
  const voronoi=`
  vec2 position=(p+1.)*.5*scale+t*.1;
  vec2 best=vec2(100.);
@@ -1428,7 +1466,8 @@ vec4 samplePost(vec2 q){vec2 p=mapped(q);float v=filtered(p);float vr=v,vb=v;if(
 void main(){
  vec4 result;
  if(seamless>.5){
-  vec2 domain=clamp((uv*resolution-.5)/(resolution-1.),0.,1.);
+  // Use exact pixel indices so both edge samples coincide even at thumbnail sizes.
+  vec2 domain=mod(floor(gl_FragCoord.xy),resolution-1.)/(resolution-1.);
   vec2 p=mix(uv,fract((domain-.5)*repetitions+.5),tileAxes);
   vec2 distanceToEdge=min(p,1.-p);
   vec2 other=1.-p;
@@ -1590,6 +1629,16 @@ if(layers[0].z>.5)v=blend(v,sampleImage(image0,polar[0]),layers[0]);
 gl_FragColor=vec4(vec3(clamp(v,0.,1.)),1.);}`;
 // Keep the original shader for saved layers that predate material-specific controls.
 const kernels={...EmberShapes,...EmberPatterns,...EmberFields};
+// Time-independent fields keep their GPU texture across playback frames.
+function animated(layer){
+ if(!layer.values)return true;
+ const mods=layer.mods||{};
+ if(mods.rate===0)return false;
+ const name=EmberModel.materials[layer.type][0];
+ return /\bt\b/.test(kernels[name])||!!(mods.warp&&mods.evolution)||
+  !!(mods.wave&&mods.waveSpeed!==0)||!!(mods.rayMix&&mods.spin)||
+  !!(mods.output||mods.algorithm||mods.fractal);
+}
 function fieldProgram(names){
  const helpers=source.slice(0,source.indexOf('float field('));
  const functions=names.map(name=>{
@@ -1641,11 +1690,16 @@ class Renderer {
    if(options.bypass||options.material!==undefined||!Object.values(state.effects).some(fx=>fx.enabled))return this.simplePost;
    return fullPost??=make(post);
   };
-  this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);this.texture=this.makeTexture();this.zero=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.zero);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));this.layerTextures=[];this.layerSizes=[];this.fbo=gl.createFramebuffer();this.size=0;
+  this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);this.zero=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.zero);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));this.fbo=gl.createFramebuffer();
+  // Small library and layer thumbnails must not evict the working textures.
+  const bank=()=>({texture:this.makeTexture(),layers:[],keys:[],size:0,composite:null});
+  this.main=bank();
+  this.thumbs=bank();
+  this.stats={layers:0,composites:0,posts:0};
  }
  makeTexture(){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v]of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t;}
  use(prog){const gl=this.gl;gl.useProgram(prog.p);const a=gl.getAttribLocation(prog.p,'a');gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);}
- drawField(layer,seconds,wrap,period){
+ drawField(layer,seconds,wrap,period,loopGrid){
   const gl=this.gl;
   const {program,index}=this.getField(EmberModel.materials[layer.type][0]);
   this.use(program);
@@ -1656,7 +1710,9 @@ class Renderer {
   EmberGeneratorShader.upload(gl,program,layer);
   gl.uniform1fv(program.loc('P[0]'),parameters);
   gl.uniform1f(program.loc('kind'),index);
-  gl.uniform1f(program.loc('seconds'),seconds*(layer.mods?.rate??1)+(layer.mods?.phase??0));
+  gl.uniform1f(program.loc('smoothNoise'),layer.smoothNoise?1:0);
+  gl.uniform2fv(program.loc('loopGrid'),loopGrid||[0,0]);
+  gl.uniform1f(program.loc('seconds'),loopGrid?0:seconds*(layer.mods?.rate??1)+(layer.mods?.phase??0));
   gl.uniform1f(program.loc('angle'),layer.rotation*Math.PI/180);
   gl.uniform1f(program.loc('negative'),Number(layer.invert));
   gl.uniform4f(program.loc('placement'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
@@ -1672,7 +1728,21 @@ class Renderer {
   const nativeCells=method==='cellular'&&['VoronoiNoise','VoronoiCell','Cell','CellularEdge','Crystal'].includes(name);
   const period=nativeNoise||nativeCells?axes:[0,0];
   const phase=state.temporal?time-Math.floor(time):time;
-  const weight=state.temporal?phase*phase*(3-2*phase):0;
+  const mods=layer.mods||{};
+  const moving=animated(layer);
+  const periodicTime=state.temporal&&layer.smoothNoise&&layer.values&&
+   !(mods.warp&&mods.evolution)&&!(mods.algorithm>1);
+  let loopGrid=null;
+  if(periodicTime){
+   // Integer lattice periods close exactly. Small rates traverse a smooth arc.
+   const travel=state.duration*(mods.rate??1);
+   const span=Math.max(2,Math.round(Math.abs(travel)));
+   const cycles=Math.abs(travel)<1.5?0:Math.sign(travel)*span;
+   const z=cycles===0?travel*(1-Math.cos(2*Math.PI*phase))/Math.PI:
+    cycles*phase+(travel-cycles)*Math.sin(2*Math.PI*phase)/(2*Math.PI);
+   loopGrid=[z+(mods.phase??0),span];
+  }
+  const weight=state.temporal&&moving&&!periodicTime?phase*phase*(3-2*phase):0;
   const resolve=state.tiling||weight>0;
   for(let pass=0;pass<(weight>0?2:1);pass++){
    let texture=output;
@@ -1685,7 +1755,7 @@ class Renderer {
     }
    }
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
-   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period);
+   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid);
    else{
     this.use(this.source);
     EmberGeneratorShader.upload(gl,this.source,layer);
@@ -1720,17 +1790,68 @@ class Renderer {
   const gl=this.gl,size=options.size||Math.min(state.resolution,512),time=options.time??state.time,channel=options.channel??'rgba';gl.activeTexture(gl.TEXTURE0);
   if(!Number.isInteger(size)||size<16||size>this.maxSize)throw Error('지원하지 않는 출력 크기입니다.');
   if(gl.isContextLost())throw Error('그래픽 연결이 중단되었습니다. 새로고침 후 프리셋을 다시 열어주세요.');
-  if(size!==this.size){this.canvas.width=size;this.canvas.height=size;gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.texture,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('출력 버퍼를 만들지 못했습니다. 해상도를 낮춰주세요.');this.size=size;}
-  gl.viewport(0,0,size,size);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);this.use(this.source);
+  const bank=options.thumbnail||options.material!==undefined?this.thumbs:this.main;
+  if(this.canvas.width!==size||this.canvas.height!==size){
+   this.canvas.width=size;
+   this.canvas.height=size;
+  }
+  if(size!==bank.size){
+   gl.bindTexture(gl.TEXTURE_2D,bank.texture);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,bank.texture,0);
+   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('출력 버퍼를 만들지 못했습니다. 해상도를 낮춰주세요.');
+   bank.size=size;
+   bank.composite=null;
+  }
+  gl.viewport(0,0,size,size);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);
   const layers=options.material===undefined?state.layers:[EmberModel.procedural(options.material)];
   const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
   p.push(...(l?[l.radius,disk?-l.power:l.noise,disk?l.softness:l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[0,0,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
-  for(const [key,value]of [['layers',a],['params',p],['transforms',tr],['motion',m]])gl.uniform4fv(this.source.loc(key+'[0]'),new Float32Array(value));gl.uniform1fv(this.source.loc('seeds[0]'),new Float32Array(seeds));gl.uniform1f(this.source.loc('time'),time);gl.uniform1f(this.source.loc('loop'),state.loop?1:0);
-  for(let i=0;i<layers.length;i++){if(!layers[i].visible)continue;if(!this.layerTextures[i])this.layerTextures[i]=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.layerTextures[i]);if(this.layerSizes[i]!==size){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);this.layerSizes[i]=size;}
-   this.renderLayer(layers[i],i,state,time,size,this.layerTextures[i]);
+  if(layers.some(l=>l.visible&&!l.values)){
+   this.use(this.source);
+   for(const [key,value]of [['layers',a],['params',p],['transforms',tr],['motion',m]])gl.uniform4fv(this.source.loc(key+'[0]'),new Float32Array(value));gl.uniform1fv(this.source.loc('seeds[0]'),new Float32Array(seeds));gl.uniform1f(this.source.loc('time'),time);gl.uniform1f(this.source.loc('loop'),state.loop?1:0);
   }
-  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.texture,0);this.use(this.composite);gl.uniform4fv(this.composite.loc('layers[0]'),new Float32Array(a));gl.uniform1fv(this.composite.loc('polar[0]'),new Float32Array(Array.from({length:8},(_,i)=>layers[i]?.polar?1:0)));gl.uniform1f(this.composite.loc('resolution'),size);for(let i=0;i<8;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,layers[i]?.visible?this.layerTextures[i]:this.zero);gl.uniform1i(this.composite.loc('image'+i),i);}gl.drawArrays(gl.TRIANGLES,0,6);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);const output=this.getPost(state,options);this.use(output);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.texture);gl.uniform1i(output.loc('src'),0);
+  const composition=[];
+  for(let i=0;i<layers.length;i++){
+   const l=layers[i];
+   if(!l.visible)continue;
+   const {name,opacity,blend,polar,visible,scrollX,scrollY,...field}=l;
+   const key=JSON.stringify([size,field,state.tiling&&[state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
+    animated(l)?[time,state.temporal,state.duration,state.loop]:l.smoothNoise?[state.temporal]:null]);
+   composition.push([i,key,opacity,blend,polar]);
+   if(bank.keys[i]===key)continue;
+   const slot=bank.layers[i]??={texture:this.makeTexture(),size:0};
+   bank.keys[i]=null;
+   if(slot.size!==size){
+    gl.bindTexture(gl.TEXTURE_2D,slot.texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    slot.size=size;
+   }
+   this.renderLayer(l,i,state,time,size,slot.texture);
+   bank.keys[i]=key;
+   this.stats.layers++;
+  }
+  while(bank.layers.length>layers.length){
+   const removed=bank.layers.pop();
+   if(removed)gl.deleteTexture(removed.texture);
+  }
+  bank.keys.length=layers.length;
+  const compositeKey=JSON.stringify(composition);
+  if(bank.composite!==compositeKey){
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,bank.texture,0);this.use(this.composite);gl.uniform4fv(this.composite.loc('layers[0]'),new Float32Array(a));gl.uniform1fv(this.composite.loc('polar[0]'),new Float32Array(Array.from({length:8},(_,i)=>layers[i]?.polar?1:0)));gl.uniform1f(this.composite.loc('resolution'),size);for(let i=0;i<8;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,layers[i]?.visible?bank.layers[i].texture:this.zero);gl.uniform1i(this.composite.loc('image'+i),i);}gl.drawArrays(gl.TRIANGLES,0,6);
+   bank.composite=compositeKey;
+   this.stats.composites++;
+  }
+  const postKey=JSON.stringify([size,compositeKey,state.gradient,state.stops,state.effects,state.directionalAngle,
+   state.tiling,state.tileX,state.tileY,state.repeatX,state.repeatY,state.edgeFade,state.tileBlend,
+   channel,!!options.opaque,!!options.bypass,options.material!==undefined]);
+  if(this.lastTarget===target&&this.lastPost===postKey&&target.width===size&&target.height===size){
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+   return;
+  }
+  this.stats.posts++;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);const output=this.getPost(state,options);this.use(output);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bank.texture);gl.uniform1i(output.loc('src'),0);
   const stops=[];for(let i=0;i<8;i++){const s=state.stops[Math.min(i,state.stops.length-1)];stops.push(...[1,3,5].map(j=>parseInt(s.color.slice(j,j+2),16)/255),s.position);}gl.uniform4fv(output.loc('stops[0]'),new Float32Array(stops));gl.uniform1f(output.loc('stopCount'),state.stops.length);
   gl.uniform2f(output.loc('tileAxes'),Number(state.tileX),Number(state.tileY));
   gl.uniform2f(output.loc('repetitions'),state.repeatX,state.repeatY);
@@ -1738,6 +1859,8 @@ class Renderer {
   const ev=k=>state.effects[k]?.enabled?state.effects[k].value:0;gl.uniform4f(output.loc('fx1'),ev('pixel'),ev('rgb'),ev('vignette'),0);gl.uniform4f(output.loc('fx2'),ev('scan'),ev('kaleido'),ev('mirror'),0);gl.uniform4f(output.loc('fx3'),ev('swirl'),ev('edge'),ev('toon'),0);gl.uniform2f(output.loc('directional'),ev('directional'),(state.directionalAngle||0)*Math.PI/180);
   for(const [key,value]of Object.entries({resolution:size,blur:ev('blur'),bloom:ev('bloom'),sharp:ev('sharp'),mask:ev('mask'),gradient:state.gradient?1:0,channel:channel==='alpha'?1:channel==='rgb'?2:0,bypass:options.bypass||options.material!==undefined?1:0,opaque:options.opaque?1:0,seamless:state.tiling&&options.material===undefined?1:0,blendWidth:state.tileBlend??.2}))gl.uniform1f(output.loc(key),value);
   gl.drawArrays(gl.TRIANGLES,0,6);if(target.width!==size||target.height!==size){target.width=size;target.height=size;}const ctx=target.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('이미지 캔버스를 만들지 못했습니다.');ctx.clearRect(0,0,size,size);ctx.drawImage(this.canvas,0,0);
+  this.lastTarget=target;
+  this.lastPost=postKey;
  }
 }
 globalThis.EmberRenderer=Renderer;
@@ -2333,6 +2456,8 @@ function selectType(index,carry=false,reset=false){
    });
   }
   if(!carry)delete current.mods;
+  if(!next.smoothNoise)delete current.smoothNoise;
+  else if(!carry||current.smoothNoise===undefined)current.smoothNoise=true;
   current.type=index;
   delete current.softness;
   delete current.power;
@@ -2342,7 +2467,15 @@ function selectType(index,carry=false,reset=false){
   if(current.mods)current.mods=G.validate(current.mods,current);
  });
 }
-function syncLayers(){const list=$('layers');list.replaceChildren();state.layers.forEach((l,i)=>{const row=document.createElement('div');row.className='tc-layer'+(state.selected===i?' selected':'');row.innerHTML=`<label class="tc-layer-check"><input type="checkbox" aria-label="레이어 ${i+1} 표시"></label><button aria-label="레이어 ${i+1} 선택"><canvas width="48" height="48" aria-hidden="true"></canvas><span class="tc-layer-name"></span></button>`;row.querySelector('input').checked=l.visible;row.querySelector('input').onchange=e=>change(()=>l.visible=e.target.checked);row.querySelector('span.tc-layer-name').textContent=l.name;row.querySelector('button').setAttribute('aria-pressed',String(state.selected===i));row.querySelector('button').onclick=()=>{if(pending)history(pending);state.selected=i;sync();persist();};list.append(row);if(renderer){const scene=clone(state);scene.layers=[{...l,visible:true,blend:'add',opacity:1}];renderer.render(row.querySelector('canvas'),scene,{size:48,time:state.time,bypass:true});}});$('add-layer').disabled=state.layers.length>=8;$('duplicate').disabled=state.layers.length>=8;$('remove-layer').disabled=state.layers.length<=1;$('move-up').disabled=state.selected===0;$('move-down').disabled=state.selected===state.layers.length-1;}
+const layerThumbs=new Map();
+function syncLayers(){const list=$('layers');list.replaceChildren();state.layers.forEach((l,i)=>{const row=document.createElement('div');row.className='tc-layer'+(state.selected===i?' selected':'');row.innerHTML=`<label class="tc-layer-check"><input type="checkbox" aria-label="레이어 ${i+1} 표시"></label><button aria-label="레이어 ${i+1} 선택"><canvas width="48" height="48" aria-hidden="true"></canvas><span class="tc-layer-name"></span></button>`;row.querySelector('input').checked=l.visible;row.querySelector('input').onchange=e=>change(()=>l.visible=e.target.checked);row.querySelector('span.tc-layer-name').textContent=l.name;row.querySelector('button').setAttribute('aria-pressed',String(state.selected===i));row.querySelector('button').onclick=()=>{if(pending)history(pending);state.selected=i;sync();persist();};list.append(row);if(renderer){const scene=clone(state);scene.layers=[{...l,visible:true,blend:'add',opacity:1}];const thumb=row.querySelector('canvas');
+ const key=JSON.stringify([scene.layers[0],state.gradient&&state.stops,state.tiling,state.tileX,state.tileY,state.tileBlend,state.wrapTransform,state.temporal,state.time,state.duration,state.loop,state.repeatX,state.repeatY,state.edgeFade]);
+ const previous=layerThumbs.get(i);
+ if(previous?.key===key)thumb.replaceWith(previous.thumb);
+ else{
+  renderer.render(thumb,scene,{size:48,time:state.time,bypass:true,thumbnail:true});
+  layerThumbs.set(i,{key,thumb});
+ }}});$('add-layer').disabled=state.layers.length>=8;$('duplicate').disabled=state.layers.length>=8;$('remove-layer').disabled=state.layers.length<=1;$('move-up').disabled=state.selected===0;$('move-down').disabled=state.selected===state.layers.length-1;}
 function syncGradient(){selectedStop=Math.max(0,Math.min(selectedStop,state.stops.length-1));$('ramp').style.background='linear-gradient(90deg,'+state.stops.map(s=>s.color+' '+(s.position*100)+'%').join(',')+')';$('gradient-stops').replaceChildren();state.stops.forEach((s,i)=>{const b=document.createElement('button');b.style.background=s.color;
  b.style.left=s.position*100+'%';
  b.dataset.stop=i;
@@ -2463,7 +2596,10 @@ for(const count of [1,3,5,9]){
  $('preview-counts').append(button);
 }
 $('highlight-seams').onchange=e=>{viewer.highlight=e.target.checked;viewer.paint();};
+$('smooth-noise').onchange=e=>change(()=>layer().smoothNoise=e.target.checked);
 function sync(){
+ $('noise-mode').hidden=!layer().values||!M.supportsNoise(layer().type);
+ $('smooth-noise').checked=!!layer().smoothNoise;
  for(const key of ['temporal','linkRepeat','wrapTransform'])$(key).checked=state[key];
  for(const key of ['tileX','tileY'])$(key).setAttribute('aria-pressed',String(state[key]));
  $('tile-method').value=layer().tileMethod;

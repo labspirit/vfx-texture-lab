@@ -40,22 +40,28 @@
  `;
  const noiseField=`
  vec2 coord=.5*(p+1.)*P[0];
- float sum=0.,weight=.5;
+ float sum=0.,norm=0.,weight=.5;
+ vec2 span=P[0]*vec2(gen_scaleX,gen_scaleY);
  float algorithm=gen_algorithm==0.?1.:gen_algorithm;
  for(int i=0;i<10;i++){
   if(float(i)>=gen_octaves)break;
   vec2 point=coord+.1*t;
-  float n=algorithm==1.?perlin(point):algorithm==2.?simplex(point):valueNoise(point);
+  if(smoothNoise>.5){
+   gridPeriod=max(vec2(1.),floor(span+.5));
+   point*=mix(vec2(1.),gridPeriod/max(span,vec2(.0001)),periodAxes);
+   span*=gen_lacunarity;
+  }
+  float n=algorithm==1.?evolvingNoise(point,float(i)):algorithm==2.?simplex(point):valueNoise(point);
   if(gen_fractal==1.)return n;
   float ridge=abs(2.*n-1.);
   if(gen_fractal==3.)n=(1.-ridge)*(1.-ridge);
   if(gen_fractal==4.)n=ridge;
   if(gen_fractal==5.)n=ridge*2.-.5;
-  sum+=weight*n;
+  sum+=weight*n;norm+=weight;
   weight*=gen_gain;
   coord*=gen_lacunarity;
  }
- return sum;`;
+ return smoothNoise>.5?sum/max(norm,.00001):sum;`;
  const voronoi=`
  vec2 position=(p+1.)*.5*scale+t*.1;
  vec2 best=vec2(100.);

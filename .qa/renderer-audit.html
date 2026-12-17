@@ -84,6 +84,59 @@
   const delta=difference(base,updated);
   row('생성기 · '+name,delta.changed>12,'changed '+delta.changed);
  }
+ const makeLayer=name=>M.procedural(M.materials.findIndex(m=>m[0]===name));
+ const cacheScene=M.newScene();
+ cacheScene.layers=['Circle','Ring','PerlinNoise','Rectangle','Star'].map(makeLayer);
+ cacheScene.layers.forEach(l=>l.blend='screen');
+ const checkWork=(label,expected)=>{
+  const before={...renderer.stats};
+  const image=render(cacheScene,96);
+  const actual=['layers','composites','posts'].map(k=>renderer.stats[k]-before[k]);
+  row('캐시 · '+label,String(actual)===String(expected),actual.join('/'));
+  return image;
+ };
+ checkWork('초기', [5,1,1]);
+ checkWork('동일 화면', [0,0,0]);
+ cacheScene.layers[1].values[0]=.6;
+ checkWork('단일 수정', [1,1,1]);
+ cacheScene.layers[1].opacity=.4;
+ checkWork('합성 변경', [0,1,1]);
+ cacheScene.gradient=true;
+ checkWork('색상 변경', [0,0,1]);
+ cacheScene.effects.blur.enabled=true;
+ checkWork('블러 변경', [0,0,1]);
+ cacheScene.time=.4;
+ checkWork('동적 소재만', [1,1,1]);
+ render(M.newScene(),48,{thumbnail:true,bypass:true});
+ const cached=checkWork('썸네일 이후', [0,0,1]);
+ renderer.main.keys=[];
+ renderer.main.composite=null;
+ renderer.lastTarget=null;
+ const recomputed=checkWork('강제 재생성', [5,1,1]);
+ row('캐시 픽셀 동일',difference(cached,recomputed).mean===0,'RGBA');
+ for(const name of ['PerlinNoise','FbmNoise','Smoke','Cloud']){
+  const scene=M.newScene();
+  const l=makeLayer(name);
+  scene.temporal=true;
+  scene.layers=[l];
+  const start=render(scene,96,{time:0});
+  const end=render(scene,96,{time:.9999});
+  const mid=render(scene,96,{time:.41});
+  const near=difference(start,end),motion=difference(start,mid);
+  row('3D 루프 · '+name,near.mean<1&&motion.changed>20,'near '+near.mean+' changed '+motion.changed);
+  delete l.smoothNoise;
+  const classic=render(scene,96,{time:.41});
+  row('이전 노이즈 · '+name,difference(mid,classic).changed>20,'classic');
+ }
+ const advanced=M.newScene();
+ advanced.temporal=true;
+ advanced.tiling=true;
+ advanced.layers=[makeLayer('PerlinNoise')];
+ for(const mods of [{rate:-.5,phase:.25},{algorithm:1,fractal:2,scaleX:1.7,scaleY:2.2},{warp:.4,evolution:1},{algorithm:2}]){
+  advanced.layers[0].mods=mods;
+  const a=render(advanced,96,{time:0}),b=render(advanced,96,{time:.9999}),c=render(advanced,96,{time:.5});
+  row('고급 노이즈 · '+JSON.stringify(mods),difference(a,b).mean<1&&difference(a,c).changed>20&&edges(c).max<=2,'loop '+difference(a,b).mean+' edge '+edges(c).max);
+ }
  for(const scene of [s,combo]){const out=document.createElement('canvas');renderer.render(out,scene,{size:256});document.getElementById('pictures').append(out);}
  document.getElementById('summary').textContent=(failures?'FAIL':'PASS')+' · '+(total-failures)+' / '+total+' 검사 통과';document.getElementById('summary').className=failures?'fail':'pass';
  const blob=new Blob([JSON.stringify({total,failures,results},null,2)],{type:'application/json'}),a=document.createElement('a');a.textContent='검증 결과 JSON 다운로드';a.href=URL.createObjectURL(blob);a.download='ember-renderer-audit.json';document.body.append(a);

@@ -106,6 +106,8 @@ function selectType(index,carry=false,reset=false){
    });
   }
   if(!carry)delete current.mods;
+  if(!next.smoothNoise)delete current.smoothNoise;
+  else if(!carry||current.smoothNoise===undefined)current.smoothNoise=true;
   current.type=index;
   delete current.softness;
   delete current.power;
@@ -115,7 +117,15 @@ function selectType(index,carry=false,reset=false){
   if(current.mods)current.mods=G.validate(current.mods,current);
  });
 }
-function syncLayers(){const list=$('layers');list.replaceChildren();state.layers.forEach((l,i)=>{const row=document.createElement('div');row.className='tc-layer'+(state.selected===i?' selected':'');row.innerHTML=`<label class="tc-layer-check"><input type="checkbox" aria-label="레이어 ${i+1} 표시"></label><button aria-label="레이어 ${i+1} 선택"><canvas width="48" height="48" aria-hidden="true"></canvas><span class="tc-layer-name"></span></button>`;row.querySelector('input').checked=l.visible;row.querySelector('input').onchange=e=>change(()=>l.visible=e.target.checked);row.querySelector('span.tc-layer-name').textContent=l.name;row.querySelector('button').setAttribute('aria-pressed',String(state.selected===i));row.querySelector('button').onclick=()=>{if(pending)history(pending);state.selected=i;sync();persist();};list.append(row);if(renderer){const scene=clone(state);scene.layers=[{...l,visible:true,blend:'add',opacity:1}];renderer.render(row.querySelector('canvas'),scene,{size:48,time:state.time,bypass:true});}});$('add-layer').disabled=state.layers.length>=8;$('duplicate').disabled=state.layers.length>=8;$('remove-layer').disabled=state.layers.length<=1;$('move-up').disabled=state.selected===0;$('move-down').disabled=state.selected===state.layers.length-1;}
+const layerThumbs=new Map();
+function syncLayers(){const list=$('layers');list.replaceChildren();state.layers.forEach((l,i)=>{const row=document.createElement('div');row.className='tc-layer'+(state.selected===i?' selected':'');row.innerHTML=`<label class="tc-layer-check"><input type="checkbox" aria-label="레이어 ${i+1} 표시"></label><button aria-label="레이어 ${i+1} 선택"><canvas width="48" height="48" aria-hidden="true"></canvas><span class="tc-layer-name"></span></button>`;row.querySelector('input').checked=l.visible;row.querySelector('input').onchange=e=>change(()=>l.visible=e.target.checked);row.querySelector('span.tc-layer-name').textContent=l.name;row.querySelector('button').setAttribute('aria-pressed',String(state.selected===i));row.querySelector('button').onclick=()=>{if(pending)history(pending);state.selected=i;sync();persist();};list.append(row);if(renderer){const scene=clone(state);scene.layers=[{...l,visible:true,blend:'add',opacity:1}];const thumb=row.querySelector('canvas');
+ const key=JSON.stringify([scene.layers[0],state.gradient&&state.stops,state.tiling,state.tileX,state.tileY,state.tileBlend,state.wrapTransform,state.temporal,state.time,state.duration,state.loop,state.repeatX,state.repeatY,state.edgeFade]);
+ const previous=layerThumbs.get(i);
+ if(previous?.key===key)thumb.replaceWith(previous.thumb);
+ else{
+  renderer.render(thumb,scene,{size:48,time:state.time,bypass:true,thumbnail:true});
+  layerThumbs.set(i,{key,thumb});
+ }}});$('add-layer').disabled=state.layers.length>=8;$('duplicate').disabled=state.layers.length>=8;$('remove-layer').disabled=state.layers.length<=1;$('move-up').disabled=state.selected===0;$('move-down').disabled=state.selected===state.layers.length-1;}
 function syncGradient(){selectedStop=Math.max(0,Math.min(selectedStop,state.stops.length-1));$('ramp').style.background='linear-gradient(90deg,'+state.stops.map(s=>s.color+' '+(s.position*100)+'%').join(',')+')';$('gradient-stops').replaceChildren();state.stops.forEach((s,i)=>{const b=document.createElement('button');b.style.background=s.color;
  b.style.left=s.position*100+'%';
  b.dataset.stop=i;
@@ -236,7 +246,10 @@ for(const count of [1,3,5,9]){
  $('preview-counts').append(button);
 }
 $('highlight-seams').onchange=e=>{viewer.highlight=e.target.checked;viewer.paint();};
+$('smooth-noise').onchange=e=>change(()=>layer().smoothNoise=e.target.checked);
 function sync(){
+ $('noise-mode').hidden=!layer().values||!M.supportsNoise(layer().type);
+ $('smooth-noise').checked=!!layer().smoothNoise;
  for(const key of ['temporal','linkRepeat','wrapTransform'])$(key).checked=state[key];
  for(const key of ['tileX','tileY'])$(key).setAttribute('aria-pressed',String(state[key]));
  $('tile-method').value=layer().tileMethod;

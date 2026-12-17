@@ -19,3 +19,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T03:52:35.953Z — Keep textures centered by disabling hidden transform scroll
 
 - 2026-12-17T04:03:40.851Z — Defer library and effect shaders and add fast preview quality controls
+
+- 2026-12-17T04:22:33.631Z — Cache GPU layers and composites and add normalized periodic 3D noise

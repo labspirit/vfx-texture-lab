@@ -2,7 +2,9 @@
 globalThis.EmberFieldMath = `
 uniform float P[16], kind, seconds;
 uniform vec4 placement;
-uniform vec2 periodAxes;
+uniform vec2 periodAxes, loopGrid;
+uniform float smoothNoise;
+vec3 fade5(vec3 f){return f*f*f*(10.+f*(6.*f-15.));}
 vec2 gridPeriod=vec2(1.);
 vec2 periodicId(vec2 id){
  return mix(id,mod(id,gridPeriod),periodAxes);
@@ -27,6 +29,7 @@ float lattice(vec2 corner,vec2 delta,bool gradient){
 }
 float interpolateGrid(vec2 point,bool gradient){
  vec2 origin=floor(point), pos=fract(point), w=smoothstep(0.,1.,pos);
+ if(smoothNoise>.5)w=fade5(vec3(pos,0.)).xy;
  vec2 X=vec2(1.,0.),Y=X.yx;
  float lower=mix(lattice(origin,pos,gradient),lattice(origin+X,pos-X,gradient),w.x);
  float upper=mix(lattice(origin+Y,pos-Y,gradient),lattice(origin+1.,pos-1.,gradient),w.x);
@@ -34,17 +37,41 @@ float interpolateGrid(vec2 point,bool gradient){
 }
 float perlin(vec2 q){return .5+.5*interpolateGrid(q,true);}
 float valueNoise(vec2 q){return interpolateGrid(q,false);}
+// Each XY lattice plane has independent 3D gradients. Wrap Z at the loop period.
+float grad3(vec2 cell,float plane,vec3 offset){
+ vec2 id=periodicId(cell)+vec2(13.73,37.91)*mod(plane,loopGrid.y);
+ float azimuth=6.2831853*hash1v2(id);
+ float z=2.*hash1v2(id+vec2(4.7,9.1))-1.;
+ vec2 xy=vec2(cos(azimuth),sin(azimuth))*sqrt(max(0.,1.-z*z));
+ return dot(vec3(xy,z),offset);
+}
+float slab(vec2 cell,float plane,vec3 delta,vec2 w){
+ vec2 x=vec2(1.,0.),y=x.yx;
+ float a=mix(grad3(cell,plane,delta),grad3(cell+x,plane,delta-vec3(x,0.)),w.x);
+ float b=mix(grad3(cell+y,plane,delta-vec3(y,0.)),grad3(cell+1.,plane,delta-vec3(1.,1.,0.)),w.x);
+ return mix(a,b,w.y);
+}
+float evolvingNoise(vec2 p,float octaveIndex){
+ if(loopGrid.y<1.)return perlin(p);
+ float z=loopGrid.x+octaveIndex*7.31;
+ vec3 delta=fract(vec3(p,z)),w=fade5(delta);
+ float a=slab(floor(p),floor(z),delta,w.xy);
+ float b=slab(floor(p),floor(z)+1.,delta-vec3(0.,0.,1.),w.xy);
+ return .5+.5*mix(a,b,w.z);
+}
 float fractal(vec2 q,float count,float ratio,float gain){
- float result=0.,weight=.5,frequency=1.;
+ float result=0.,norm=0.,weight=.5,frequency=1.;
  for(int j=0;j<10;j++){
   if(float(j)>=count)break;
   float span=max(.0001,P[0]*frequency);
-  gridPeriod=vec2(max(1.,floor(span+.5)));
-  result+=weight*perlin(frequency*q*mix(vec2(1.),gridPeriod/span,periodAxes));
+  vec2 extent=span*(smoothNoise>.5?vec2(gen_scaleX,gen_scaleY):vec2(1.));
+  gridPeriod=max(vec2(1.),floor(extent+.5));
+  result+=weight*evolvingNoise(frequency*q*mix(vec2(1.),gridPeriod/extent,periodAxes),float(j));
+  norm+=weight;
   frequency*=ratio;
   weight*=gain;
  }
- return result;
+ return smoothNoise>.5?result/max(norm,.00001):result;
 }
 float octave(vec2 q,float count){return fractal(q,count,2.,.5);}
 float perm(float n){return mod(n*(34.*n+10.),289.);}

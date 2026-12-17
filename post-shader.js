@@ -25,7 +25,8 @@ vec4 samplePost(vec2 q){vec2 p=mapped(q);float v=filtered(p);float vr=v,vb=v;if(
 void main(){
  vec4 result;
  if(seamless>.5){
-  vec2 domain=clamp((uv*resolution-.5)/(resolution-1.),0.,1.);
+  // Use exact pixel indices so both edge samples coincide even at thumbnail sizes.
+  vec2 domain=mod(floor(gl_FragCoord.xy),resolution-1.)/(resolution-1.);
   vec2 p=mix(uv,fract((domain-.5)*repetitions+.5),tileAxes);
   vec2 distanceToEdge=min(p,1.-p);
   vec2 other=1.-p;
