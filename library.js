@@ -37,7 +37,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   return b;
  }
  for(const [id,title] of M.categories)$('category').add(new Option(title,id));
- $('material').onchange=e=>selectType(Number(e.target.value),true);
+ $('material').onchange=e=>selectType(Number(e.target.value),!M.isWave(layer()),true);
  const cards=new Map();
  for(const id of M.materialOrder){
   const name=nameOf(id);
@@ -123,7 +123,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
     $('saved-list').append(row);
    }
   }
-  $('library-results').textContent=count+' / '+(grouped?G.groups.length:tab==='saved'?saved.length:M.materials.length);
+  $('library-results').textContent=count+' / '+(grouped?G.groups.length:tab==='saved'?saved.length:M.materialOrder.length);
   $('empty-library').hidden=count>0;
   $('empty-library').textContent=tab==='saved'&&!saved.length?'현재 레이어를 저장하면 여기에 표시됩니다.':'조건에 맞는 항목이 없습니다.';
  }

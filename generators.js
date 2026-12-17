@@ -43,11 +43,14 @@
   }
   groups.push(group);
  }
+ register('Energy Wave',EmberWave.modes.map(m=>m[0]));
  for(const [title,names] of families)register(title,names.split(' '));
  for(const id of M.materialOrder)if(!byType.has(id)){
   const name=M.materials[id][0];
   register(name,[name]);
  }
+
+ for(const [id,[name]] of M.materials.entries())if(!byType.has(id))byType.set(id,{title:name,primary:id,types:[id]});
 
  // Numeric descriptors: caption, min, max, step, default. Mode lists use integer IDs.
  const controls={

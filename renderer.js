@@ -3,6 +3,10 @@
 'use strict';
 const vertex = `attribute vec2 a; varying vec2 uv; void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}`;
 const source = `precision highp float;
+uniform sampler2D profileMap;
+uniform float useProfile;
+uniform float waveWrap;
+float profileAt(float x){if(useProfile<.5)return x;return texture2D(profileMap,vec2((clamp(x,0.,1.)*255.+.5)/256.,.5)).r;}
 varying vec2 uv;
 uniform vec4 layers[8],params[8],transforms[8],motion[8];
 uniform vec2 wrapAxes;
@@ -38,11 +42,11 @@ float field(float type,float radius,vec2 p,float scale,float warp,float seed,vec
  else if(type<9.5){float thick=.025+.07*max(0.,sin(a));float arc=smoothstep(-.4,.1,a)*(1.-smoothstep(2.6,3.1,a));v=exp(-pow((rr-radius)/thick,2.))*arc;}
  else if(type<10.5){float ray=max(exp(-abs(p.x)*50.)*exp(-p.y*p.y*4.),exp(-abs(p.y)*50.)*exp(-p.x*p.x*4.));v=ray+exp(-r*r*80.)*.6;}
  else if(type<11.5){float rings=sin(rr*40.-t*2.);v=pow(max(0.,rings),8.)*exp(-r*r/(radius*radius));}
- ${EmberModel.materials.slice(12).map(([name],i)=>`else if(type<${(i+12.5).toFixed(1)})v=${EmberCatalog.fields[name]};`).join('\n')}
+ ${EmberModel.materials.slice(12,EmberModel.firstWave).map(([name],i)=>`else if(type<${(i+12.5).toFixed(1)})v=${EmberCatalog.fields[name]};`).join('\n')}
  v=clamp(v,0.,1.);return m.w>.5?1.-v:v;
 }
 void main(){float total=0.;for(int i=7;i>=0;i--){vec4 l=layers[i];if(l.z>.5&&abs(float(i)-activeLayer)<.1){vec4 param=params[i],tr=transforms[i];vec2 p=(uv-.5)*2.-tr.xy*2.;p-=2.*floor(.5*p+.5)*wrapAxes;vec2 pivot=2.*vec2(gen_pivotX,gen_pivotY);p=(p-pivot)/max(tr.zw,vec2(.05));float c=cos(param.w),s=sin(param.w);p=modifyPoint(mat2(c,-s,s,c)*p+pivot,time);total=field(l.x,param.x,p,param.y,param.z,seeds[i],motion[i]);}}
- gl_FragColor=vec4(vec3(clamp(adjustOutput(total),0.,1.)),1.);
+ gl_FragColor=vec4(vec3(profileAt(adjustOutput(total))),1.);
 }`;
 const post = globalThis.EmberPostShader;
 const composite = `precision highp float;varying vec2 uv;
@@ -64,7 +68,7 @@ gl_FragColor=vec4(vec3(clamp(v,0.,1.)),1.);}`;
 const kernels={...EmberShapes,...EmberPatterns,...EmberFields};
 // Time-independent fields keep their GPU texture across playback frames.
 function animated(layer){
- if(!layer.values)return true;
+ if(!layer.values||EmberModel.isWave(layer))return true;
  const mods=layer.mods||{};
  if(mods.rate===0)return false;
  const name=EmberModel.materials[layer.type][0];
@@ -72,15 +76,15 @@ function animated(layer){
   !!(mods.wave&&mods.waveSpeed!==0)||!!(mods.rayMix&&mods.spin)||
   !!(mods.output||mods.algorithm||mods.fractal);
 }
-function fieldProgram(names){
+function fieldProgram(names,wave=false){
  const helpers=source.slice(0,source.indexOf('float field('));
- const functions=names.map(name=>{
+ const functions=wave?[]:names.map(name=>{
   if(!kernels[name])throw Error('Missing field: '+name);
   const coords=EmberFields[name]?'vec2 q=.5*(p+1.);':'';
   return 'float field'+name+'(vec2 p,float r,float a,float t){'+coords+kernels[name]+'}';
  });
- const dispatch=names.map((name,i)=>'if(kind=='+i+'.) value=generate'+name+'(p,seconds);');
- return helpers+EmberFieldMath+functions.join('\n')+names.map(EmberGeneratorShader.modifier).join('\n')+`
+ const dispatch=wave?['value=energyWave(p,seconds);']:names.map((name,i)=>'if(kind=='+i+'.) value=generate'+name+'(p,seconds);');
+ return helpers+EmberFieldMath+functions.join('\n')+(wave?EmberWave.shader:names.map(EmberGeneratorShader.modifier).join('\n'))+`
  void main(){
   vec2 local=uv-.5-placement.xy;
   local-=floor(local+.5)*wrapAxes;
@@ -96,6 +100,7 @@ function fieldProgram(names){
   float value=0.;
   ${dispatch.join('\n')}
   value=clamp(adjustOutput(value),0.,1.);
+  ${wave?'':'value=profileAt(value);'}
   if(negative>.5)value=1.-value;
   gl_FragColor=vec4(vec3(value),1.);
  }`;
@@ -111,10 +116,11 @@ class Renderer {
   this.programs=new Map();
   this.getField=name=>{
    if(!this.programs.has(name)){
-    const names=Object.keys(kernels);
+    const wave=EmberWave.index(name)>=0;
+    const names=wave?EmberWave.modes.map(m=>m[0]):Object.keys(kernels);
     const start=Math.floor(names.indexOf(name)/8)*8;
     const batch=names.slice(start,start+8);
-    const program=make(fieldProgram(batch));
+    const program=make(fieldProgram(batch,wave));
     batch.forEach((key,index)=>this.programs.set(key,{program,index}));
    }
    return this.programs.get(name);
@@ -131,16 +137,32 @@ class Renderer {
   this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);this.zero=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.zero);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));this.fbo=gl.createFramebuffer();
   // Small library and layer thumbnails must not evict the working textures.
   const bank=()=>({texture:this.makeTexture(),layers:[],keys:[],size:0,composite:null});
+  this.profileMap=this.makeTexture();
   this.main=bank();
   this.thumbs=bank();
   this.stats={layers:0,composites:0,posts:0};
  }
  makeTexture(){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v]of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t;}
  use(prog){const gl=this.gl;gl.useProgram(prog.p);const a=gl.getAttribLocation(prog.p,'a');gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);}
+ bindProfile(program,layer){
+  const gl=this.gl;
+  const points=layer.profile??EmberWave.profiles[EmberModel.defaultProfile(layer)];
+  const key=JSON.stringify(points);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D,this.profileMap);
+  if(this.lastCurve!==key){
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,1,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,EmberWave.curve(points));
+   this.lastCurve=key;
+  }
+  gl.uniform1i(program.loc('profileMap'),0);
+  gl.uniform1f(program.loc('useProfile'),layer.profile||EmberModel.isWave(layer)?1:0);
+ }
  drawField(layer,seconds,wrap,period,loopGrid,locked){
   const gl=this.gl;
   const {program,index}=this.getField(EmberModel.materials[layer.type][0]);
   this.use(program);
+  this.bindProfile(program,layer);
+  gl.uniform1f(program.loc('waveWrap'),locked&&EmberModel.isWave(layer)?period[(layer.values[0]/90)%2]:0);
   gl.uniform2fv(program.loc('wrapAxes'),wrap);
   gl.uniform2fv(program.loc('periodAxes'),period);
   gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
@@ -198,6 +220,7 @@ class Renderer {
    if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct);
    else{
     this.use(this.source);
+    this.bindProfile(this.source,layer);
     EmberGeneratorShader.upload(gl,this.source,layer);
     gl.uniform1f(this.source.loc('time'),(phase-pass)*(layer.mods?.rate??1)+(layer.mods?.phase??0)/state.duration);
     gl.uniform2fv(this.source.loc('wrapAxes'),wrap);

@@ -3,17 +3,31 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 const root=path.dirname(fileURLToPath(import.meta.url));
-await import('./catalog.js');await import('./parameters.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
+await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
 const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
-assert.equal(M.materials.length,119);assert.equal(new Set(M.materialOrder).size,119);
-for(const [name]of M.materials.slice(12))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
-assert.equal(Object.values(EmberParameters).flat().length,407);
-for(const index of M.materialOrder.slice(0,117)){
+assert.equal(M.materials.length,127);assert.equal(new Set(M.materialOrder).size,124);
+for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
+assert.equal(Object.values(EmberParameters).flat().length,535);
+for(const index of M.materialOrder){
  const scene=M.newScene();
  scene.layers[0]=M.procedural(index);
  assert.deepEqual(M.validate(scene),scene);
 }
+assert.equal(EmberWave.modes.length,8);
+assert.ok(EmberWave.curve(EmberWave.profiles.Linear).every((v,i)=>v===i));
+for(const name of ['BevelSquare','Matrix','Slash']){
+ const i=M.materials.findIndex(m=>m[0]===name);
+ assert.ok(i>=0&&!M.materialOrder.includes(i));
+ const saved=M.newScene();saved.layers=[M.procedural(i)];
+ assert.deepEqual(M.validate(saved),saved);
+}
+const profiled=M.newScene();
+profiled.layers=[M.procedural(M.firstWave)];
+profiled.layers[0].profile=[[0,0],[.4,.9],[1,0]];
+assert.deepEqual(M.validate(JSON.parse(JSON.stringify(profiled))),profiled);
+profiled.layers[0].profile=[[0,0],[0,1],[1,0]];
+assert.throws(()=>M.validate(profiled));
 const noiseScene=M.newScene();
 noiseScene.layers=[M.procedural(M.materials.findIndex(m=>m[0]==='PerlinNoise'))];
 assert.equal(noiseScene.layers[0].smoothNoise,true);
@@ -46,8 +60,8 @@ for(const key of Object.keys(M.tileDefaults))delete migrated[key];
 delete migrated.layers[0].tileMethod;
 assert.equal(M.validate(migrated).layers[0].tileMethod,'blend');
 assert.equal(M.validate(migrated).temporal,false);
-assert.equal(EmberGenerators.byType.size,119);
-assert.equal(EmberGenerators.groups.length,43);
+assert.equal(EmberGenerators.byType.size,127);
+assert.equal(EmberGenerators.groups.length,41);
 const custom=M.newScene();
 custom.layers[0].mods={stroke:.05,fill:2,warp:.3};
 assert.deepEqual(M.validate(custom),custom);

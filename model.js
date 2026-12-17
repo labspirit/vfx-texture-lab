@@ -2,7 +2,17 @@
 'use strict';
 const materials=[['Ring','링','shape'],['FbmNoise','노이즈','natural'],['Circle','글로우','shape'],['RayBurst','방사광','shape'],['Fire','불꽃','natural'],['Lightning','번개','natural'],['Stripe','줄무늬','shape'],['Spiral','나선','shape'],['Smoke','연기','natural'],['Slash','베기','shape'],['Star','별빛','shape'],['Ripple','파문','shape']];
 const categories=EmberCatalog.groups.map(([id,label])=>[id,label]);
-const materialOrder=[];for(const [category,,names]of EmberCatalog.groups)for(const name of names.split(' ')){let index=materials.findIndex(m=>m[0]===name);if(index<0){index=materials.length;materials.push([name,name,category]);}else materials[index][2]=category;materialOrder.push(index);}for(const name of ['Stripe','Slash'])materialOrder.push(materials.findIndex(m=>m[0]===name));
+const originalOrder=[];for(const [category,,names]of EmberCatalog.groups)for(const name of names.split(' ')){let index=materials.findIndex(m=>m[0]===name);if(index<0){index=materials.length;materials.push([name,name,category]);}else materials[index][2]=category;originalOrder.push(index);}for(const name of ['Stripe','Slash'])originalOrder.push(materials.findIndex(m=>m[0]===name));
+// Old IDs remain readable in layer and project files.
+const retired=new Set(['BevelSquare','Matrix','Slash']);
+const firstWave=materials.length;
+categories.push(['waves','에너지 파형']);
+const waveIds=EmberWave.modes.map(([name,label])=>materials.push([name,label,'waves'])-1);
+const materialOrder=[...waveIds,...originalOrder.filter(i=>!retired.has(materials[i][0]))];
+const isWave=l=>l.type>=firstWave;
+function defaultProfile(l){
+ return isWave(l)?['Asymmetric','Sharp','Gaussian','Plateau','Gaussian','Sharp','Sharp','Plateau'][l.type-firstWave]:'Linear';
+}
 const effects=[['blur','블러',0,8,.1,2],['directional','디렉셔널 블러',0,64,1,16],['bloom','Bloom',0,2,.05,.6],['sharp','샤프니스',0,2,.05,.65],['pixel','픽셀화',1,24,1,6],['rgb','색수차',0,12,.5,3],['vignette','비네트',0,1,.05,.6],['scan','스캔라인',0,1,.05,.4],['kaleido','만화경',2,12,1,6],['mirror','미러 타일',0,1,1,1],['swirl','스월',-3,3,.1,.6],['edge','에지 검출',0,2,.1,1],['toon','Toon 계조',2,8,1,4],['mask','비네트 마스크',0,1,1,1]];
 const palettes={Lava:['#200000','#ff3100','#ffee77'],Nature:['#021f0a','#379227','#e7ffab'],Sunset:['#421060','#e54632','#ffd762'],Rainbow:['#f00eff','#2558ff','#00ffca','#fff512','#ff2010'],Water:['#07102d','#2271da','#d2ffff'],Fire:['#290400','#fb5a13','#fff5b1'],Plasma:['#16052e','#9c3bfb','#ffe0ff'],'B/W':['#000000','#969696','#ffffff'],Toxic:['#061e10','#5dbb29','#f4ffb4'],Gold:['#241100','#c98818','#fff8c7'],Ice:['#04132b','#398dca','#f3ffff'],Neon:['#14072d','#c523dd','#e5ffff']};
 const bounds={opacity:[0,1],radius:[.15,.85],noise:[1,12],distort:[0,1],rotation:[-180,180],offsetX:[-.5,.5],offsetY:[-.5,.5],scaleX:[.1,3],scaleY:[.1,3],scrollX:[-1,1],scrollY:[-1,1],seed:[0,99999]};
@@ -14,6 +24,7 @@ const tileMethods={
 function tileMethod(layer){
  if(layer.tileMethod && layer.tileMethod!=='auto')return layer.tileMethod;
  const [name,,category]=materials[layer.type];
+ if(isWave(layer))return 'uv';
  if(['Lightning','LaserBeam'].includes(name))return 'beam';
  if(['VoronoiCell','VoronoiNoise','VoronoiFluid','Cell','CellularEdge','Crystal'].includes(name))return 'cellular';
  if(['Smoke','Cloud','Lava','WaterTurbulence','ToxicCloud','CosmicPortal','DistortionWave'].includes(name)||category==='natural')return 'torus';
@@ -31,6 +42,7 @@ const periodicFields=new Set((
 function nativeTile(l,state){
  if(!locked(state)||!l.values||l.polar)return false;
  const name=materials[l.type][0];
+ if(isWave(l))return ['auto','uv'].includes(l.tileMethod);
  return periodicFields.has(name)&&(['auto','uv'].includes(l.tileMethod)||['periodic','cellular'].includes(l.tileMethod)&&l.tileMethod===tileMethod({...l,tileMethod:'auto'}));
 }
 // Derive constraints without overwriting free transforms in saved projects.
@@ -44,6 +56,7 @@ function tileLayer(l,state){
  const out={...l,rotation,scaleX:axes[0]?snap(l.scaleX):l.scaleX,scaleY:axes[1]?snap(l.scaleY):l.scaleY};
  if(!l.values)return out;
  const name=materials[l.type][0],p=out.values=l.values.slice();
+ if(isWave(l))p[0]=90*Math.round(p[0]/90);
  const even=i=>p[i]=Math.max(2,2*Math.round(p[i]/2));
  if(name.endsWith('Checker')){
   if(axes[0])even(0);
@@ -87,9 +100,12 @@ function validate(input){
  const method=l.tileMethod??(input.tiling===true&&input.tileX===undefined?'blend':'auto');
  if(typeof method!=='string'||!Object.hasOwn(tileMethods,method))throw Error('알 수 없는 타일링 방식입니다.');
  v.tileMethod=method;
+ if(l.profile!==undefined)v.profile=EmberWave.validate(l.profile);
+ if(isWave(l)&&!l.values)throw Error('파형 설정이 없습니다.');
  if(l.values!==undefined){
   const spec=EmberParameters[materials[type][0]];
   if(!spec||!Array.isArray(l.values)||l.values.length!==spec.length)throw Error('소재 파라미터 개수가 잘못되었습니다.');
+  if(isWave(l))for(const [i,row] of spec.entries())if(row[3]===1&&!Number.isInteger(l.values[i]))throw Error('파형 정수 설정 오류');
   v.values=spec.map(([label,min,max],index)=>num(l.values[index],min,max,label));
  }
  if(l.smoothNoise!==undefined&&supportsNoise(type))v.smoothNoise=bool(l.smoothNoise,'고급 노이즈');
@@ -121,5 +137,5 @@ function parse(data){
 }
 function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size,axis)=>(tileable===true||tileable?.[axis])?(tileable?.tileLock===false?((n%(size-1)+(size-1))%(size-1)):(n+size)%size):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h,'tileY')*w+coord(x,w,'tileX'))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
 function pack(image,normal,channels){const result=new Uint8ClampedArray(image.data.length),source={r:0,g:1,b:2,a:3};for(let i=0;i<result.length;i+=4)for(let c=0;c<4;c++){const key=channels[c];result[i+c]=key==='one'?255:key==='zero'?0:key==='nx'?normal.data[i]:key==='ny'?normal.data[i+1]:key==='nz'?normal.data[i+2]:image.data[i+source[key]];}return{data:result,width:image.width,height:image.height};}
-globalThis.EmberModel={nativeTile,locked,tileLayer,supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
+globalThis.EmberModel={firstWave,isWave,defaultProfile,nativeTile,locked,tileLayer,supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
 })();

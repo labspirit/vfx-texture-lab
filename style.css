@@ -1,4 +1,11 @@
 /* Ember workspace: library | viewport | layer stack and properties */
+#profile .curve-tools,#profile .curve-coords,#profile label{display:flex;align-items:center;gap:5px}
+#profile select,#profile input{flex:1;min-width:0}
+#profile label{flex:1;min-width:0}
+#profile svg{display:block;width:100%;cursor:crosshair;touch-action:none;border:1px solid #191919;border-radius:4px;background-color:#242424;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:23.81% 22.54%;background-position:center}
+#profile circle{cursor:grab}
+#wave-groups details{margin:5px 0;background:#343434}
+#wave-groups details>.fields{padding:5px}
 :root{color-scheme:dark;--blue:#4778b8;--panel:#303030;--head:#393939;--edge:#191919}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#595959 #292929}
 [hidden],#preview{display:none!important}
