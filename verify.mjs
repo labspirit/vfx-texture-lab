@@ -8,7 +8,7 @@ const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
 assert.equal(M.materials.length,219);assert.equal(new Set(M.materialOrder).size,191);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
-assert.equal(Object.values(EmberParameters).flat().length,3247);
+assert.equal(Object.values(EmberParameters).flat().length,3259);
 for(const index of M.materialOrder){
  const scene=M.newScene();
  scene.layers[0]=M.procedural(index);
@@ -67,6 +67,21 @@ for(const layer of trailGroup.modes.map(mode=>M.procedural(mode.types[0]))){
 }
 assert.equal(M.materials[205][0],'Lightning Bolt');
 assert.equal(M.materials[218][0],'Razor Echo');
+for(const type of trailGroup.modes[3].types){
+ const scene=M.newScene(),slash=M.procedural(type);
+ scene.layers=[slash];
+ assert.equal(slash.values.length,66);
+ assert.ok(slash.values[62]>.7&&slash.values[63]>1&&slash.values[64]>0&&slash.values[65]===0);
+ assert.deepEqual(M.validate(M.clone(scene)),scene);
+ for(const size of [20,24,32,62]){
+  const old=M.clone(scene);
+  old.layers[0].values.length=size;
+  const migrated=M.validate(old);
+  assert.equal(migrated.layers[0].values[65],1);
+  assert.deepEqual(migrated.layers[0].values.slice(0,size),slash.values.slice(0,size));
+  assert.deepEqual(M.validate(M.clone(migrated)),migrated);
+ }
+}
 const razor=M.procedural(218);
 assert.deepEqual(M.lengthPoints(razor,'fadeCurve'),EmberTrailShape.curves.Twin);
 assert.equal(razor.values.length,62);
@@ -135,7 +150,7 @@ for(const entry of EmberAquatic.entries){
  assert.equal(EmberGenerators.byType.get(type).title,entry.group);
  assert.equal(M.fluid(layer),entry);
  assert.ok(M.nativeTile(layer,{tiling:true,tileLock:true}));
- assert.ok(layer.values.length<=62);
+ assert.ok(layer.values.length<=66);
  assert.ok(EmberWave.profiles[M.defaultProfile(layer)]);
 }
 for(const pts of [...Object.values(EmberWave.profiles),[[0,0],[.001,.45],[.33,.72],[1,1]]]){

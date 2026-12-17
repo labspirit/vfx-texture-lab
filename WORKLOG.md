@@ -61,3 +61,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T11:05:46.986Z — Add procedural trail surfaces, head and length curves, swept blade presets and Razor Echo
 
 - 2026-12-17T11:20:14.073Z — Deform trail geometry by row instead of compositing a separate glow
+
+- 2026-12-17T11:42:49.505Z — Align Slash Trail light fibers with tapered diagonal blades and seeded splinters

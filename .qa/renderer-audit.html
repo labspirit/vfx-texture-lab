@@ -213,6 +213,23 @@
   l.values[47]=l.values[48]=l.values[51]=l.values[27]=0;
   row(name+' no overlay',frame().data.every((v,i)=>i%4!==3||v===0),'empty surface stays empty');
  }
+ // Isolate the fibers and measure alpha change along and across the blade.
+ for(const slope of [1,-1,0]){
+  const scene=M.newScene(),l=makeLayer('Sharp Slash');
+  scene.layers=[l];scene.resolution=256;
+  l.values[62]=slope;
+  l.values[16]=l.values[63]=0;
+  const img=render(scene,256);
+  const alpha=(x,y)=>img.data[4*(y*256+x)+3];
+  let along=0,across=0;
+  for(let y=4;y<252;y++)for(let x=4;x<252;x++){
+   along+=Math.abs(alpha(x,y)-alpha(x+3,y+3*slope));
+   across+=Math.abs(alpha(x,y)-alpha(x-3*slope,y+3));
+  }
+  row('Slash fibers '+slope,across>2*along&&along>0,'cross / along '+(across/along).toFixed(2));
+  l.values[64]=0;
+  row('Slash disabled '+slope,render(scene,256).data.every((v,i)=>i%4!==3||v===0),'both channels off');
+ }
  // Track the edges of a single user-drawn peak in the horizontal fade curve.
  {
   const scene=M.newScene(),l=makeLayer('Razor Echo');

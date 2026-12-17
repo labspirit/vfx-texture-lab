@@ -130,11 +130,14 @@ function validate(input){
  if(l.values!==undefined){
   const spec=EmberParameters[materials[type][0]];
   if(type===firstWave&&Array.isArray(l.values)&&l.values.length===16)l={...l,values:[...l.values,0,0]};
-  // Earlier Trail saves predate the shape controls (20) or strands (24).
+  // Earlier Trail saves predate the shape, strand, surface or Slash controls.
   const kernel=fluid({type})?.kernel;
-  if(Array.isArray(l.values)&&((kernel==='bolt'&&l.values.length===21)||(kernel==='trail'&&[20,24,32].includes(l.values.length)))){
+  const slash=kernel==='trail'&&spec.length===66;
+  const legacyTrail=kernel==='trail'&&[20,24,32].includes(l.values?.length);
+  if(Array.isArray(l.values)&&(legacyTrail||(slash&&l.values.length===62)||(kernel==='bolt'&&l.values.length===21))){
    const values=[...l.values,...spec.slice(l.values.length).map(r=>r[4])];
    if(kernel==='trail'&&l.values.length<32)values.splice(24,3,1,0,0);
+   if(slash)values[65]=1;
    l={...l,values};
   }
   if(spec?.length===27){

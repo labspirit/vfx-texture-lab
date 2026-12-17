@@ -225,7 +225,7 @@ class Renderer {
    gl.uniform1f(program.loc('flowSamples'),flowSamples);
   }
   gl.uniform1f(program.loc('sheetPixel'),1/(size*Math.min(layer.scaleX,layer.scaleY)));
-  const parameters=new Float32Array(62);
+  const parameters=new Float32Array(66);
   parameters.set(layer.values);
   EmberGeneratorShader.upload(gl,program,layer);
   gl.uniform1fv(program.loc('P[0]'),parameters);

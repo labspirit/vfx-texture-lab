@@ -41,7 +41,7 @@ function range(container,key,label,min,max,step,scope='layer'){
   if(scope==='mod')setModifier(key.slice(4),value);
   else if(scope==='parameter'){
    layer().values[slot]=value;
-   if(slot===24||slot===54)syncTrailControls();
+   if(slot===24||slot===54||slot===65)syncTrailControls();
   }
   else if(scope==='layer')layer()[key]=value;
   else if(scope==='state'){
@@ -245,6 +245,9 @@ function syncModifiers(){
 }
 function syncTrailControls(){
  if(M.fluid(layer())?.kernel!=='trail')return;
+ if(layer().values[0]===3&&layer().values.length===66){
+  for(const slot of [62,63,64])$('control-slot-'+slot).parentElement.hidden=!!layer().values[65];
+ }
  $('control-slot-31').parentElement.hidden=layer().values[24]<2;
  $('control-slot-59').parentElement.hidden=layer().values[54]===1;
  $('cut-region').value=layer().values[46];
@@ -265,11 +268,13 @@ function syncParameters(name){
  $('blade-fields').replaceChildren();
  $('blade-controls').hidden=trailMode!==5;
  const primary=trailMode===5?[1,2,20,21,22,53,38,39,44,24,31,25,33,6]:
+  trailMode===3&&spec.length===66?[1,62,2,63,64,13,14,24,31,25,53,6]:
   trailMode===2?[1,23,9,53,24,31,25,26,38,39,44,33,6]:
   trailMode!==null?[1,2,53,24,31,25,26,38,39,44,33,6]:[];
  const blade=trailMode===5?[27,28,29,30]:[];
  const order=trailMode===null?spec?.map((_,i)=>i)??[]:
-  [54,55,56,57,58,59,46,40,41,42,43,45,32,34,35,36,37,61,47,48,49,50,51,52,60,3,4,5,7,8,9,10,26,11,12,13,14,15,16,17,18,19].filter(i=>!primary.includes(i));
+  [38,39,44,33,54,55,56,57,58,59,46,40,41,42,43,45,32,34,35,36,37,61,47,48,49,50,51,52,60,3,4,5,7,8,9,10,26,11,12,13,14,15,16,17,18,19].filter(i=>!primary.includes(i));
+ if(trailMode!==null&&spec.length===66)order.push(65);
  [...primary,...blade,...order].forEach(i=>{
   const [label,min,max,step]=spec[i];
   if(isFlow&&i===0)return;
@@ -277,7 +282,7 @@ function syncParameters(name){
   const fluid=M.fluid(layer());
   if(blade.includes(i))container='blade-fields';
   else if(fluid){
-   const trailSections={3:47,4:47,5:47,26:7,60:47,61:32};
+   const trailSections={3:47,4:47,5:47,26:7,60:47,61:32,65:15};
    const start=primary.includes(i)?undefined:(kernel==='trail'?trailSections[i]:undefined)??Object.keys(fluid.sections).filter(n=>Number(n)<=i).pop();
    if(start!==undefined){
     container='fluid-'+start;
