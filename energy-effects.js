@@ -24,12 +24,12 @@ const families={
  ],
  Beams:[
   ['Light Shafts','빛기둥','Gaussian',[11,.036,1.56,.58,.49,.014,0,37, .78,.84,.56,4,.32, .52,.52,.17,.28,.11]],
-  ['Laser Core','레이저 코어','Sharp',[3,.022,.16,.04,.12,.011,90,26, .31,.59,.16,9,.12, .22,.35,.44,.4,.29]],
+  ['Laser Core','레이저 코어','Sharp',[3,.022,.16,.04,.12,0,0,26, .31,.59,.16,9,.12, .22,.35,.44,.4,.29]],
   ['Veil Rays','장막 광선','Plateau',[24,.023,1.88,.16,.68,.049,0,41, .81,.81,.82,5,.19, .4,.57,.11,.38,.17]],
-  ['Soft Beam','부드러운 광선','Gaussian',[.077,.285,1.05,.014,.14,.09,22,12, .26,.13,.12,3,.31, .37,.39,.21,.06,.14]],
-  ['Mist Cone','안개 빛기둥','Plateau',[.047,.56,.98,.035,.52,.04,348,42, .64,.25,.28,4,.29, .24,.32,.17,.21,.13]],
-  ['Plasma Beam','플라즈마 빔','Sharp',[.082,.04,.98,.09,.42,.49,90,7, .83,.52,.31,6,.31, .62,.44,.47,.46,.31]],
-  ['Ribbon Beam','리본 빔','Double',[.114,.085,1.06,.26,.26,.04,55,18, .53,.31,.44,4,.3, .37,.62,.18,.34,.21]]
+  ['Soft Beam','부드러운 광선','Gaussian',[.077,.285,1.05,0,.14,.09,0,12, .26,.13,.12,3,.31, .37,.39,.21,.06,.14]],
+  ['Mist Cone','안개 빛기둥','Plateau',[.047,.56,.98,0,.52,.04,0,42, .64,.25,.28,4,.29, .24,.32,.17,.21,.13]],
+  ['Plasma Beam','플라즈마 빔','Sharp',[.082,.04,.98,0,.42,.49,0,7, .83,.52,.31,6,.31, .62,.44,.47,.46,.31]],
+  ['Ribbon Beam','리본 빔','Double',[.114,.085,1.06,0,.26,.04,0,18, .53,.31,.44,4,.3, .37,.62,.18,.34,.21]]
  ],
  Fire:[
   ['Wild Flame','갈라지는 불꽃','Gaussian',[.98,.49,5,.32,.87,.79,0,21, .71,.42,.34,6,.2, .28,.33,.19,.32,.44]],
@@ -48,11 +48,18 @@ const families={
   ['Vortex','흡입 소용돌이','Gaussian',[5,.12,.76,.98,.04,.88,0,11, .68,.47,.41,6,.29, .38,.41,.2,.29,.21]],
   ['Twin Helix','이중 나선','Double',[2,.091,-1.63,.95,.14,.25,0,8, .37,.23,.26,5,.24, .26,.19,.2,.17,-.13]],
   ['Frayed Spiral','흩어지는 나선','Sharp',[4,.112,1.05,1,.18,.71,0,43, .93,.86,.94,14,.14, .7,.21,.19,.84,.12]]
+ ],
+ Spotlight:[
+  ['Spotlight','스포트라이트','Gaussian',[.038,.093,.95,87,9,.48,0,24, .77,.53,.04,4,.13, .16,.16,.17,.06,.08]],
+  ['Fan Rays','부채꼴 광선','Plateau',[.024,.074,.92,68,13,.97,0,27, .86,.71,.09,5,.16, .12,.12,.09,.11,.12]],
+  ['Focus Beam','집중광','Gaussian',[.026,.078,.96,32,6,.34,0,14, .46,.31,.05,3,.28, .36,.36,.28,.09,.07]],
+  ['Wide Wash','넓은 조명','Plateau',[.068,.084,.86,99,6,.18,0,11, .34,.22,.08,3,.39, .13,.13,.13,.1,.09]]
  ]
 };
 const unit=label=>[label,0,1,.01],count=(name,n,lo=1)=>[name,lo,n,1];
 const width=['두께',.003,.24,.001];
 const shape={
+ Spotlight:[['광원 반경',.006,.25,.001],['상단 여백',0,.7,.001],['길이',.1,1.5,.01],['확산각 (°)',4,145,1],count('광선 밀도',64),unit('광선 대비')],
  Fire:[['높이',.1,1.5,.01],['밑동 폭',.05,2,.01],count('갈래 밀도',24),unit('휘어짐'),unit('갈라짐'),unit('끝 좁히기')],
  Ripple:[count('파문 수',18),width,['외곽 반경',.1,1.5,.01],unit('중심 비우기'),['굴곡',0,.3,.001],unit('거리 감쇠')],
  Spiral:[count('팔 개수',12),['폭',.006,.35,.001],['회전 수',-5,5,.01],['반경',.1,1.5,.01],unit('중심 비우기'),unit('중심 감김')],
@@ -71,7 +78,7 @@ for(const [family,rows] of Object.entries(families)){
   unit('불규칙성'),unit('두께 편차'),unit('끊김'),count('끊김 빈도',64),['경계 부드러움',.01,.5,.01],
   unit(ring?'안쪽 번짐':'왼쪽 번짐'),unit(ring?'바깥 번짐':'오른쪽 번짐'),unit('잔광'),unit('미세 결'),['흐름 속도',-2,2,.01]];
   EmberParameters[name]=specs.map((s,i)=>[...s,values[i]]);
-  entries.push({family,name,label,profile});
+  entries.push({family:family==='Spotlight'?'Beams':family,kernel:family,name,label,profile});
  }
 }
 const common=`
@@ -99,6 +106,39 @@ float sectionAt(float d,float width,float variation,float grain){
 }
 `;
 const bodies={
+ Spotlight:`
+ // Project the cone from a small rounded aperture. The angular texture
+ // follows rays from the source and stays aligned as the cone widens.
+ float depth=1.-p.y-2.*P[1];
+ float z=max(0.,depth),t=z/(2.*P[2]);
+ float radius=P[0]+z*tan(.5*radians(P[3]));
+ float x=p.x/radius;
+ float u=.25*abs(x)+.17;
+ float rays=signalAt(u,2.*P[4],3.,time);
+ float detail=signalAt(u,5.*P[4],11.,time*.72);
+ float streak=clamp(.74*rays+.26*detail,0.,1.);
+ float v=mix(.5,streak,P[8]);
+ float g=simplex(vec2(p.x*4.,z*3.-time)+rnd(2.,11.)*27.);
+ float spread=x<0.?P[13]:P[14];
+ float q=x/(1.+.39*spread);
+ float cone=profileAt(.5+.48*q);
+ float edge=1.-smoothstep(1.-P[12],1.+P[12],abs(q));
+ float shafts=mix(1.,.21+2.12*streak*streak,P[5]*smoothstep(.0,.12,z));
+ float falloff=pow(max(0.,1.-t),1.85)*exp(-.57*abs(p.x));
+ float width=mix(1.,.54+.96*v,P[9]);
+ float core=exp(-3.8*q*q/(width*width));
+ float volume=(1.41*cone+.46*core)*edge*shafts;
+ float halo=P[15]*exp(-1.85*abs(q));
+ float light=(volume+halo)*falloff*breaksAt(t,31.,time)*max(.0,1.+P[16]*(g-.5));
+ // Soft light along the two boundaries of the cone.
+ float rim=exp(-abs(abs(q)-.96)/(.021+.052*t));
+ float veil=exp(-abs(abs(q)-.79)/.075);
+ light+=P[5]*(.84*rim+.26*veil)*falloff*exp(-2.8*z);
+ float aperture=length(vec2(p.x,1.24*min(depth,0.)))/P[0];
+ float cap=(1.-smoothstep(.74,1.06,aperture))*exp(-z*13.);
+ return light*smoothstep(-.41*P[0],.0,depth)+cap;
+ `,
+
  Ring:`
  float r=length(p),a=atan(p.y,p.x)/(2.*PI);
  float u=a-time;

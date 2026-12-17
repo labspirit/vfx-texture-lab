@@ -45,8 +45,11 @@
  register('Energy Wave',EmberWave.modes.map(m=>m[0]));
  for(const [title,names] of families){
   const modes=(EmberEffects.families[title]||[]).map(m=>m[0]);
-  // Keep saved beam IDs stable, but open on a continuous volume instead of a ray stack.
-  if(title==='Beams')modes.push(...modes.splice(0,3));
+  // The spotlight shader has its own batch, but shares the Beams menu.
+  if(title==='Beams'){
+   modes.push(...modes.splice(0,3));
+   modes.unshift(...EmberEffects.families.Spotlight.map(m=>m[0]));
+  }
   register(title,[...modes,...names.split(' ')]);
  }
  for(const id of M.materialOrder)if(!byType.has(id)){

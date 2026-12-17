@@ -1,5 +1,12 @@
 # Ember 작업 기록
 
+## 2026-12-17 수직 스포트라이트와 커브 반전
+
+- Beams 앞에 Spotlight, Fan Rays, Focus Beam, Wide Wash를 추가했다. 상단 광원의 반경과 여백, 확산각, 길이, 광선 밀도·대비를 조절한다. 기존 소재 ID를 유지하기 위해 별도 Spotlight 셰이더를 Beams 메뉴에 연결했다. 총 39그룹 156프리셋이다.
+- 새 빔은 방향 0°가 기본이다. Soft Beam, Mist Cone, Plasma Beam, Ribbon Beam, Laser Core의 기본 기울기와 휘어짐도 0으로 변경했다. 기존 저장본 방향과 레이어 회전은 보존한다.
+- 공통 Profile Curve에 좌우(X)·상하(Y) 반전 버튼을 추가했다. node verify.mjs에서 커브 좌표, 두 번 반전, LUT 출력 확인. Chrome WebGL 735/735 통과. 단일 HTML에서 네 모드 방향, 비대칭 커브 양축 반전, 실행 취소·다시 실행, 새로고침 복원, 초기화, 512×512 PNG 출력 확인.
+- preview-spotlights.png 및 preview-spotlight-editor.png 참고. 대칭 커브는 좌우 반전 시 외형이 같다. 다음 점검은 고해상도 다중 레이어에서의 성능이다.
+
 ## 2026-12-17 Fire, Ripple, Spiral, Beams 개선
 
 - energy-effects.js에 18개 설정과 단면 커브를 쓰는 프리셋을 그룹마다 4종 추가했다. Fire는 위로 흐르고 갈라지는 불꽃, Ripple은 각 파면의 나이에 따른 감쇠, Spiral은 중심 감김과 팔 단면을 조절한다.

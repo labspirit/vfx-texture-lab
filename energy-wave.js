@@ -31,9 +31,14 @@ function validate(points){
  if(!Array.isArray(points)||points.length<2||points.length>16)throw Error('커브는 2~16점이어야 합니다.');
  return points.map((p,i)=>{
   if(!Array.isArray(p)||p.length!==2||!p.every(n=>Number.isFinite(n)&&n>=0&&n<=1)||
-   (i===0?p[0]!==0:p[0]-points[i-1][0]<.001)||(i===points.length-1&&p[0]!==1))throw Error('잘못된 커브 좌표입니다.');
+   (i===0?p[0]!==0:p[0]-points[i-1][0]<.001-1e-12)||(i===points.length-1&&p[0]!==1))throw Error('잘못된 커브 좌표입니다.');
   return p.slice();
  });
+}
+// Keep x ascending after reflection, including pinned end points.
+function flip(points,axis){
+ const invert=n=>Number((1-n).toFixed(14));
+ return axis==='x'?points.map(([x,y])=>[invert(x),y]).reverse():points.map(([x,y])=>[x,invert(y)]);
 }
 // Shape-preserving Hermite interpolation shared by the graph and GPU lookup.
 function curve(points){
@@ -163,5 +168,5 @@ float energyWave(vec2 p,float t){
  return total;
 }
 `;
-globalThis.EmberWave={modes,profiles,curve,validate,noise,shader,index:name=>modes.findIndex(m=>m[0]===name)};
+globalThis.EmberWave={modes,profiles,curve,flip,validate,noise,shader,index:name=>modes.findIndex(m=>m[0]===name)};
 })();

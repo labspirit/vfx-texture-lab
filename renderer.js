@@ -116,7 +116,7 @@ class Renderer {
   this.programs=new Map();
   this.getField=name=>{
    if(!this.programs.has(name)){
-    const family=EmberEffects.entries.find(e=>e.name===name)?.family;
+    const family=EmberEffects.entries.find(e=>e.name===name)?.kernel;
     const modes=family?EmberEffects.families[family]:EmberWave.index(name)>=0?EmberWave.modes:null;
     const names=modes?modes.map(m=>m[0]):Object.keys(kernels);
     const sectionShader=family?EmberEffects.shader(family):modes&&EmberWave.shader;

@@ -9,6 +9,10 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
    <button type="button" title="선택한 점 삭제" aria-label="선택한 점 삭제">−</button>
    <button type="button" title="기본 커브로 초기화" aria-label="커브 초기화">↺</button>
   </div>
+  <div class="curve-flips">
+   <button type="button" id="profile-flip-x" title="입력 방향 뒤집기">↔ 좌우 반전</button>
+   <button type="button" id="profile-flip-y" title="출력 밝기 뒤집기">↕ 상하 반전</button>
+  </div>
   <svg viewBox="-6 -6 252 122" tabindex="0" aria-label="커브 편집기. 클릭하여 추가, 끌어서 이동, Delete로 삭제"></svg>
   <div class="curve-coords">
    <label>X<input type="number" min="0" max="1" step=".001" aria-label="커브 X"></label>
@@ -18,7 +22,7 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
  </div>`;
  document.getElementById('wave-groups').before(root);
  const svg=root.querySelector('svg'),sel=root.querySelector('select');
- const [remove,reset]=root.querySelectorAll('button'),[xBox,yBox]=root.querySelectorAll('input');
+ const [remove,reset]=root.querySelectorAll('.curve-tools button'),[xBox,yBox]=root.querySelectorAll('input');
  for(const name of Object.keys(W.profiles))sel.add(new Option(name,name));
  const custom=new Option('Custom','custom');custom.disabled=true;sel.add(custom);
  const blend=document.querySelector('[data-page="0"]>details');
@@ -77,6 +81,13 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
  svg.onkeydown=e=>{
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove.click();}
  };
+ for(const axis of ['x','y']){
+  root.querySelector('#profile-flip-'+axis).onclick=()=>change(()=>{
+   const next=W.flip(points(),axis);
+   if(axis==='x')selected=next.length-1-selected;
+   layer().profile=next;
+  });
+ }
  reset.onclick=()=>change(()=>{delete layer().profile;selected=0;});
  sel.onchange=()=>change(()=>{layer().profile=M.clone(W.profiles[sel.value]);selected=0;});
  for(const box of [xBox,yBox])box.onchange=()=>{

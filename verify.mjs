@@ -6,16 +6,24 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./energy-effects.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
 const M=globalThis.EmberModel;
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
-assert.equal(M.materials.length,160);assert.equal(new Set(M.materialOrder).size,152);
+assert.equal(M.materials.length,164);assert.equal(new Set(M.materialOrder).size,156);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
-assert.equal(Object.values(EmberParameters).flat().length,1131);
+assert.equal(Object.values(EmberParameters).flat().length,1203);
 for(const index of M.materialOrder){
  const scene=M.newScene();
  scene.layers[0]=M.procedural(index);
  assert.deepEqual(M.validate(scene),scene);
 }
 assert.equal(EmberWave.modes.length,8);
-assert.deepEqual(Object.values(EmberEffects.families).map(m=>m.length),[8,3,3,7,4,4,4]);
+for(const pts of [...Object.values(EmberWave.profiles),[[0,0],[.001,.45],[.33,.72],[1,1]]]){
+ for(const axis of ['x','y']){
+  const flipped=EmberWave.validate(EmberWave.flip(pts,axis));
+  assert.deepEqual(EmberWave.flip(flipped,axis),pts);
+  const a=EmberWave.curve(pts),b=EmberWave.curve(flipped);
+  assert.ok(b.every((v,i)=>Math.abs(v-(axis==='x'?a[255-i]:255-a[i]))<=1));
+ }
+}
+assert.deepEqual(Object.values(EmberEffects.families).map(m=>m.length),[8,3,3,7,4,4,4,4]);
 for(const [i,entry] of EmberEffects.entries.entries()){
  const type=M.firstEffect+i,l=M.procedural(type);
  assert.equal(EmberGenerators.byType.get(type).title,entry.family);
@@ -73,9 +81,9 @@ for(const key of Object.keys(M.tileDefaults))delete migrated[key];
 delete migrated.layers[0].tileMethod;
 assert.equal(M.validate(migrated).layers[0].tileMethod,'blend');
 assert.equal(M.validate(migrated).temporal,false);
-assert.equal(EmberGenerators.byType.size,160);
+assert.equal(EmberGenerators.byType.size,164);
 assert.equal(EmberGenerators.groups.length,39);
-for(const [title,name] of Object.entries({Fire:'Wild Flame',Ripple:'Broken Ripple',Spiral:'Energy Spiral',Beams:'Soft Beam'})){
+for(const [title,name] of Object.entries({Fire:'Wild Flame',Ripple:'Broken Ripple',Spiral:'Energy Spiral',Beams:'Spotlight'})){
  const group=EmberGenerators.groups.find(g=>g.title===title);
  assert.equal(M.materials[group.primary][0],name);
 }
