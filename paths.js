@@ -5,6 +5,7 @@ globalThis.EmberPaths=(()=>{
   bolt:['Lightning','Fork Lightning','Arc','Arc Cluster','Electric Web','Electric Ring','Radial Lightning','Stylized']
  };
  const curves={
+  ...EmberTrailShape.curves,
   Flat:[[0,1],[1,1]],Taper:[[0,1],[.3,.8],[.72,.27],[1,0]],
   Tail:[[0,1],[.22,.95],[.66,.36],[1,0]], Diamond:[[0,0],[.5,1],[1,0]],
   Lens:[[0,0],[.12,.64],[.4,.98],[.6,.98],[.88,.64],[1,0]],
@@ -74,18 +75,19 @@ globalThis.EmberPaths=(()=>{
   function insert(kernel,name,label,profile,width,fade,values){
    const isTrail=kernel==='trail';
    const spec=isTrail?trail:bolt;
-   const sections=isTrail?{7:'경로 · 겹침',11:'부식 · 결',15:'감쇠 · 방향 · 속도',27:'칼날'}:{6:'빛줄기',11:'분기',16:'움직임',21:'시작점 · 끝점'};
+   const sections=isTrail?{...EmberTrailShape.sections,7:'경로 · 겹침',11:'부식 · 결',15:'감쇠 · 방향 · 속도',27:'칼날'}:{6:'빛줄기',11:'분기',16:'움직임',21:'시작점 · 끝점'};
    values=values.concat(isTrail?[1,1,0,.39]:[0,.5,1,.5]);
    if(isTrail){
     const settings=[1,0,0,.72,.016,.9,1,.18];
     Object.assign(settings,textureSettings[name]);
     values.push(...settings);
    }
-   add(isTrail?'Trail':'Electric',kernel,name,label,spec.map((row,i)=>[...row,values[i]]),sections,profile);
+   add(isTrail?'Trail':'Electric',kernel,name,label,spec.map((row,i)=>[...row,values[i]]).concat(isTrail?EmberTrailShape.controls.map(row=>row.slice()):[]),sections,profile);
    Object.assign(byName.get(name),{width,fade,title:isTrail?name:modes.bolt[values[0]]});
   }
   for(const args of trails)insert('trail',...args);
   for(const [name,label,v] of bolts)insert('bolt',name==='Stylized'?'Stylized Bolt':name,label,'Gaussian','Flat','Flat',v);
+  EmberTrailShape.register(insert,byName);
  }
  const helpers=`
  uniform vec2 pathSize;
@@ -128,19 +130,8 @@ globalThis.EmberPaths=(()=>{
  const trailBody=`
  float mode=P[0],seed=P[6];
  vec2 t=orbit(secondsLocal,P[19]);
- float u=mix(x.x,1.-x.x,P[17]),v=mix(x.y,1.-x.y,P[18]);
- // The cutting edge has its own reach and opacity, independent of erosion.
- float blade=0.;
- if(mode==5.){
-  float s=u/P[29];
-  float y=v-P[2]-4.*P[22]*s*(1.-s);
-  float radius=P[28]*max(0.,1.-s*s);
-  float px=.65/pathSize.y;
-  float dist=abs(y)/max(px,radius);
-  blade=P[27]*(exp(-dist*dist)+.24*exp(-dist*.47))*min(1.,radius/px)
-       *(1.-smoothstep(.5,1.,s))*border(v,periodAxes.y)*border(u,periodAxes.x);
-  u/=P[20];if(u>1.)return blade;
- }
+ float u=x.x,v=x.y;
+ if(mode==5.){u/=P[20];if(u>1.)return 0.;}
  vec2 wf=lengthAt(u);
  float w=P[1]*(mode==5.?pow(wf.x,P[21]):wf.x);
  float light=0.;
@@ -184,7 +175,7 @@ globalThis.EmberPaths=(()=>{
    float rim=exp(-length(vec2(abs(z)-.76,.023))*mix(4.,14.,P[5]));
    float body=transverse(y,radius*1.32);
    float shading=.65+.35*cos(2.7*z+phase+t.x);
-   float coverage=(body*shading*.58+rim*.64+P[16]*exp(-z*z))*(1.46-.62*facing);
+   float coverage=(body*shading*(.58+.42*P[60])+rim*.64+P[16]*exp(-z*z))*(1.46-.62*facing);
    float veil=.34+.89*smoothstep(-.92,.86,.57*wave+.62*curl+.34*sin(2.4*z+phase+u*9.)+.25);
    coverage*=mix(1.,veil,jitter)*strandMask(.5+.5*z,u,id,curl);
    float alpha=clamp(coverage*P[23]*mix(1.,.55+.7*grain,P[11]),0.,1.);
@@ -203,6 +194,11 @@ globalThis.EmberPaths=(()=>{
   float core=transverse(d,width);
   float wing=exp(-abs(d)*2.6/max(.0001,width));
   float line=pow(max(0.,core),.58+1.8*P[5]);
+  if(P[60]>0.){
+   float z=abs(d)/max(.0001,width);
+   float sheet=pow(max(0.,profileAt(.5+.5*sign(d)*pow(z,.6))),.63)*max(0.,1.-.38*z)*(1.-smoothstep(.92,1.,z));
+   line=mix(line,sheet,P[60]);
+  }
   if(mode==0.)line*=.94+.06*cos(TAU*u-4.*t.x);
   float across=.5+.5*d/max(.0001,width);
   float streak=mix(1.,.38+1.06*grain,P[11]);
@@ -210,7 +206,7 @@ globalThis.EmberPaths=(()=>{
   streak*=1.+jitter*(.36*skew+.23*curl);
   light+=(line+P[16]*wing)*streak/(1.+.38*k);
  }
- if(mode==2.)return light*head*wf.y*border(v,periodAxes.y)*border(u,periodAxes.x)*smoothstep(0.,.003,w);
+ if(mode==2.)return light*head*wf.y*smoothstep(0.,.003,w);
  float cut=head;
  if(mode==5.){
   // A single set of gaps crosses every overlapping sheet, so added layers
@@ -223,7 +219,7 @@ globalThis.EmberPaths=(()=>{
   cut*=smoothstep(-.004,.014,u-P[11]*.18*(1.-broad)*(1.-v));
   light=mix(light,min(1.12,light)*strands,smoothstep(1.,2.,P[24]));
  }
- return blade+(mode==5.?P[30]:1.)*light*erosion*wf.y*cut*border(v,periodAxes.y)*border(u,periodAxes.x)*smoothstep(0.,.003,w);`;
+ return light*erosion*wf.y*cut*smoothstep(0.,.003,w);`;
  const boltHelpers=`
  float boltPath(float u,float seed,vec2 time){
   float sum=0.,amp=.63,frequency=P[2];
@@ -335,7 +331,8 @@ globalThis.EmberPaths=(()=>{
  }
  return result*wf.y*edge*pulse*flicker*reach*smoothstep(0.,.001,w);`;
  function shader(kernel){
-  return helpers+(kernel==='bolt'?boltHelpers:trailHelpers)+'float energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+(kernel==='bolt'?boltBody:trailBody)+'}';
+  if(kernel==='trail')return helpers+trailHelpers+'float trailCore(vec2 x,float secondsLocal){'+trailBody+'}'+EmberTrailShape.shader;
+  return helpers+boltHelpers+'float energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+boltBody+'}';
  }
  function hasEndpoints(layer){
   return EmberModel.fluid(layer)?.kernel==='bolt'&&[0,1,2,3,7].includes(layer.values?.[0]);

@@ -5,6 +5,9 @@
 #profile svg{display:block;width:100%;cursor:crosshair;touch-action:none;border:1px solid #191919;border-radius:4px;background-color:#242424;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:23.81% 22.54%;background-position:center}
 #profile circle{cursor:grab}
 #profile #curve-target[hidden],#fine-ray-controls[hidden]{display:none}
+#profile #curve-target:has([data-target=headCurve]:not([hidden])){display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+#profile #curve-target button{grid-column:span 2}
+#profile #curve-target :is([data-target=headCurve],[data-target=lengthCurve]){grid-column:span 3}
 #curve-target button[aria-pressed=true]{background:#4778b8;color:white}
 #fine-ray-controls{display:grid;gap:3px}
 #profile .curve-flips{display:flex;gap:5px}

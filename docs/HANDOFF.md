@@ -1,5 +1,12 @@
 # Ember 작업 기록
 
+## 2026-12-17 Trail 면 편집과 가로 빛결
+
+- 6개 모드에 Head와 Length 커브, 방향 변형, 파임과 구멍, 경계 음영과 가로 빛결을 공통 적용했다. trail-shape.js에 면 조절부와 프리셋, 셰이더를 모았다. 길이 텍스처의 B와 A에 두 커브를 실었다. 기존 20·24·32개 값 배열은 새 설정을 보충한다.
+- 기존 ID를 고정하고 213~218에 Soft Sweep, Curved Sweep, Organic Sweep, Torn Sheet, Energy Blade와 Beam Trail의 Razor Echo를 추가했다. 16개 생성기, 전체 191종, Trail 22종, Sword Trail 8종이다. 참고 이미지는 포함하지 않았다. preview-sweep.png, preview-blades.png, preview-echo.png, preview-shape-editor.png, preview-echo-editor.png 참고.
+- node verify.mjs와 Chrome localhost WebGL 1102/1102 통과. 단일 Ember.html에서 모드 간 설정 유지, 두 커브 전환과 프리셋 선택, 파임 위치 및 실행 취소·다시 실행을 확인했다. 편집한 Head 커브를 JSON으로 저장 후 재로딩했고 Torn Sheet와 Razor Echo의 1024×512 PNG 출력을 확인했다.
+- 방향 번짐을 켜면 픽셀당 면을 다섯 번 평가한다. 다음 검토 후보는 저사양 GPU에서 재생 중 샘플 수 조절과 8비트 Head·Length 커브를 고해상도에서 더 매끄럽게 만드는 것이다.
+
 ## 2026-12-17 공통 모드 선택, Trail 분기와 레이어 삭제
 
 - 생성기 16개, 프리셋 185종을 공통 모드 목록으로 연결했다. 프리셋이 여러 개인 모드만 하위 선택기를 표시한다. 설정 유지는 기본 해제 상태이며 모드 전환 시 이름이 같은 수치와 호환 커브를 전달한다. 기존 독립 선택 방식으로 저장한 모드와 프리셋이 다르면 사용자 설정으로 표시한다.

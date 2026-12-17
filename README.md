@@ -16,25 +16,35 @@
 [Trail 편집 화면](preview-trail-editor.png) · [신규 프리셋 비교](preview-paths.png)
 
 - 새 Trail 및 Electric, Beams, Energy Wave의 파형 8종은 커브 편집기를 공유합니다. **Profile**은 폭 방향의 단면, **Width**는 길이를 따른 두께, **Fade**는 길이를 따른 밝기입니다. 좌우·상하 반전, 점 추가와 이동, 삭제, 초기화를 지원합니다. 모드 전환 시 커브와 수치를 이어 쓰려면 **설정 유지**를 켭니다.
-- **Trail**은 1024×256에서 시작하는 것을 권합니다. 왼쪽이 머리이고 오른쪽이 꼬리입니다. 감쇠 · 방향 · 속도에서 좌우와 상하를 반전할 수 있습니다. 실루엣은 Width, 잔상이 끊기는 위치는 Fade와 부식으로 조정합니다.
+- **Trail**은 긴 띠에 1024×256, 넓은 칼 잔상과 가로 빛결에 1024×512를 권합니다. 왼쪽이 머리이고 오른쪽이 꼬리입니다. 감쇠 · 방향 · 속도에서 좌우와 상하를 반전할 수 있습니다. 실루엣은 Width, 잔상이 끊기는 위치는 Fade와 부식으로 조정합니다.
 
 | 모드 | Trail 프리셋 |
 | --- | --- |
 | Beam | Soft Light, Diamond Beam, Focused Light |
-| Beam Trail | Thin Energy, Magic Streak |
+| Beam Trail | Thin Energy, Magic Streak, Razor Echo |
 | Ghost Trail | Silk Ribbon, Ghost Ribbon, Spirit Tail |
 | Slash Trail | Sharp Slash, Double Slash, Energy Slash |
 | Stinger Trail | Bullet Trail, Comet Tail |
-| Sword Trail | Clean Blade, Torn Blade, Phantom Blade |
+| Sword Trail | Clean Blade, Torn Blade, Phantom Blade, Soft Sweep, Curved Sweep, Organic Sweep, Torn Sheet, Energy Blade |
 
 - **Electric**의 새 기본값은 Lightning입니다. Fork Lightning, Arc, Arc Cluster, Electric Web, Electric Ring, Radial Lightning, Stylized를 포함해 8가지 모드입니다. 주기적인 경로 노이즈, 발광과 감쇠, 최대 16개 가지와 3단계 분기, 재점화, 깜빡임, 성장, 맥동을 조절합니다. 모드별로 쓰는 항목은 다릅니다. 가로 반복은 양끝 감쇠와 성장을 0으로 두고 Width와 Fade의 양끝을 같게 맞춥니다. 링과 방사형은 1:1을 권합니다.
 - **Trail**의 갈래 수는 1~12개입니다. 1이면 갈라지지 않으며 2 이상에서 **분기 시작**을 조정합니다. 겹 수는 포개는 막의 개수입니다. 형태 랜덤은 폭과 길이의 편차를, 구불거림은 국소적인 굴곡을 조절합니다. **형태 다시 뽑기**로 시드를 변경합니다. 형태 랜덤이 0이면 0.6으로 켭니다.
 - **Ghost Trail**은 막마다 접히는 위치, 폭과 밝기가 다릅니다. [같은 Ghost Ribbon에서 시드만 바꾼 예시](preview-ghost-seeds.png)를 참고하세요.
-- **Sword Trail**의 **칼날 · 잔상**에서 칼날 밝기와 폭, 길이를 설정합니다. 잔상 밝기를 0으로 두면 칼날만 남고 칼날 밝기를 0으로 두면 잔상만 남습니다. [세 프리셋 비교](preview-sword-trail.png)를 참고하세요. 예전 Sword 저장 파일은 새 칼날 수식으로 열리므로 날의 모양이 조금 달라질 수 있습니다.
+- **Sword Trail**의 **칼날 · 잔상**에서 칼날 밝기와 폭, 길이를 설정합니다. 잔상 밝기를 0으로 두면 칼날만 남고 칼날 밝기를 0으로 두면 잔상만 남습니다. [여덟 프리셋 비교](preview-blades.png)를 참고하세요. 예전 Sword 저장 파일은 새 칼날 수식으로 열리므로 날의 모양이 조금 달라질 수 있습니다.
 - Lightning, Fork Lightning, Arc, Arc Cluster, Stylized에서는 미리보기의 파란 A와 주황 B를 드래그해 시작점과 끝점을 지정합니다. 방향키로 미세 조절하고 Esc로 드래그를 취소합니다. A·B는 레이어 내부의 좌표이며 내보내기에는 표시되지 않습니다. 극좌표에서는 위젯을 숨깁니다.
 - 구형 Electric 프리셋 6개는 라이브러리에서 제거했습니다. 기존 파일의 소재 ID와 수식은 유지합니다.
 
 [Ghost Trail 비교](preview-ghost-trail.png) · [Sword Trail 기본 설정](preview-sword-controls.png) · [번개 편집 화면](preview-lightning-widget.png)
+
+### Trail 면과 빛결
+
+[추가 프리셋 6개 비교](preview-sweep.png) · [Head 커브 편집](preview-shape-editor.png) · [가로 빛결 편집](preview-echo-editor.png)
+
+- **Sword Trail**의 Soft Sweep은 매끄러운 부채꼴, Curved Sweep은 둥근 시작 경계, Organic Sweep은 불규칙한 접힘, Torn Sheet는 내부가 뚫린 막, Energy Blade는 밝은 칼날과 빛결을 만듭니다. 칼날 밝기를 0으로 낮추면 면만 확인할 수 있습니다.
+- **Beam Trail → Razor Echo**로 높이마다 경계가 꺾이고 왼쪽으로 번지는 두 줄의 빛을 만듭니다. **Streaks**에서 빛결 수, 위치, 간격, 꺾임 폭, 번짐 길이와 미세 결을 조절합니다. Basic의 가로 빛결이 1이면 빛결이 기본 잔상을 대체합니다. 다른 Trail 프리셋에서는 0.2~0.5로 섞어 보세요. 좌우 반전으로 빛이 번지는 쪽도 바뀝니다.
+- 6개 모드에서 **Head**와 **Length**를 공유합니다. 그래프의 왼쪽은 이미지 위쪽, 오른쪽은 아래쪽입니다. Head를 올리면 해당 높이의 시작점이 오른쪽으로 이동합니다. Length는 그 시작점부터 남은 가로 폭 중 잔상이 차지할 비율입니다. Width와 Fade는 바뀐 구간에 적용됩니다. 독립적인 칼날은 칼날 패널에서 조절합니다.
+- **Erosion**에서 파임 위치를 시작점, 꼬리, 내부, 외곽, 전체 중 선택합니다. Basic에서 개수와 깊이, 찢어짐을 잡고 세부 패널에서 폭, 둥글기, 랜덤, 내부 구멍과 경계 부드러움을 조절합니다.
+- **Distortion**에서 좌표 왜곡, 접힘, 조임, 난류, 방향과 끝 늘림을 조정합니다. **Shading**에서 면 밝기와 경계, 그림자와 접힘 하이라이트를 조정합니다. 방향 번짐은 잔상을 다섯 위치에서 계산하므로 재생이 느리면 0으로 설정하거나 미리보기 해상도를 낮추세요.
 
 ## 빠른 테스트
 
@@ -52,7 +62,7 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 
 - **생성기**에서 16개 그룹 중 하나를 고릅니다. 카드 왼쪽 위의 숫자를 클릭하면 해당 생성기의 프리셋만 열립니다. 생성기 탭으로 돌아오면 필터가 해제됩니다. 오른쪽에서 **모드**를 고르면 해당 모드의 첫 프리셋을 적용합니다. 하위 프리셋이 두 개 이상인 경우에만 **프리셋**이 표시됩니다.
 - **설정 유지**는 기본으로 꺼져 있습니다. 켜면 모드를 바꿀 때 이름이 같은 수치를 새 범위에 맞춰 옮기고 호환되는 커브를 유지합니다. 모드 옆 ↺는 현재 모드의 첫 프리셋을 불러옵니다. 프리셋을 직접 선택하면 설정 유지와 관계없이 그 프리셋 기본값을 적용합니다.
-- **프리셋**에서 185종을 이름으로 검색합니다. **＋ 내 소재 저장**은 선택한 레이어를 이름과 함께 **내 소재**에 보관합니다. 이 목록은 현재 브라우저에 저장됩니다. 다른 컴퓨터에서는 상단 **파일 → 프리셋 저장**으로 전체 작업 JSON을 옮기세요.
+- **프리셋**에서 191종을 이름으로 검색합니다. **＋ 내 소재 저장**은 선택한 레이어를 이름과 함께 **내 소재**에 보관합니다. 이 목록은 현재 브라우저에 저장됩니다. 다른 컴퓨터에서는 상단 **파일 → 프리셋 저장**으로 전체 작업 JSON을 옮기세요.
 - 기존 Ring 모드에서 Wave, Multi Ring, Glow를 함께 펼쳐 파형, 반복, 발광을 조합합니다. Shape에서 Fill, Outline, Both를 선택합니다. Noise는 알고리즘과 프랙탈을, Voronoi는 출력과 거리 공식을 각각 선택합니다. 기존 Radial Burst 모드에서 추가 광선을 올리면 길이, 폭, 각도 편차가 반영됩니다.
 - 피벗은 변형 탭, 선택 레이어 움직임은 애니메이션 탭, Domain Warp와 Output은 소재 탭에 있습니다. 각 그룹 제목 옆 ↺는 해당 그룹만 초기화합니다. 초기화는 실행 취소할 수 있습니다.
 
@@ -145,7 +155,7 @@ Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 �
 
 ## 절차적 소재와 변환
 
-185종의 소재가 각자의 수식과 파라미터로 미리보기와 내보내기 이미지를 계산합니다. 각 값 옆 ↺ 버튼으로 그 값만 초기화할 수 있습니다. 예전 프리셋과 기존 샘플은 저장 당시 모양을 유지합니다. 소재별 기본값으로 전환을 누르면 해당 레이어에 새 수식을 적용합니다.
+191종의 소재가 각자의 수식과 파라미터로 미리보기와 내보내기 이미지를 계산합니다. 각 값 옆 ↺ 버튼으로 그 값만 초기화할 수 있습니다. 예전 프리셋과 기존 샘플은 저장 당시 모양을 유지합니다. 소재별 기본값으로 전환을 누르면 해당 레이어에 새 수식을 적용합니다.
 
 - W로 이동, E로 회전, R로 스케일 위젯을 켭니다. Esc로 숨깁니다.
 - 빨강은 X축, 초록은 Y축입니다. 중앙을 끌면 자유 이동하거나 비율을 유지해 확대합니다. 회전 중 Shift를 누르면 15도 단위로 맞춥니다.
@@ -153,7 +163,7 @@ Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 �
 
 ## 편집
 
-- 에너지 파형을 포함한 9개 분류에 185개 프리셋이 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
+- 에너지 파형을 포함한 9개 분류에 191개 프리셋이 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
 - 타입 선택은 분류별로 묶었으며, 소재 라이브러리에서 검색·분류 필터·즐겨찾기·최근 사용을 지원합니다. 별 버튼으로 즐겨찾기를 바꾸며 목록은 브라우저에 보관합니다.
 - 최대 8개 레이어. 표시/숨김, 복제, 삭제, 순서 변경, 이름, 불투명도, 일반/더하기/곱하기/스크린/마스크 합성.
 - 레이어마다 시드, 노이즈, 왜곡, 크기, 회전, 오프셋, 스케일, 극좌표, 흑백 반전.

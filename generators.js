@@ -134,6 +134,9 @@
   }
   if(M.lengthCurves(current)&&M.lengthCurves(next)){
    for(const key of ['widthCurve','fadeCurve'])next[key]=M.clone(M.lengthPoints(current,key));
+   if(M.fluid(current)?.kernel==='trail'&&M.fluid(next)?.kernel==='trail'){
+    for(const key of ['headCurve','lengthCurve'])next[key]=M.clone(M.lengthPoints(current,key));
+   }
    if(current.rayProfile&&to.length===27)next.rayProfile=M.clone(current.rayProfile);
   }
  }

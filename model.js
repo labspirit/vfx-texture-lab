@@ -22,7 +22,7 @@ function lengthCurves(l){
  return !!fluid(l)?.width||isWave(l)||isEffect(l)&&EmberEffects.entries[l.type-firstEffect].family==='Beams';
 }
 function lengthPoints(l,key){
- const name=fluid(l)?.[key==='widthCurve'?'width':'fade']??'Flat';
+ const name=fluid(l)?.[key.replace('Curve','')]??(key==='headCurve'?'Straight':'Flat');
  return l[key]??EmberPaths.curves[name];
 }
 function defaultProfile(l){
@@ -123,6 +123,7 @@ function validate(input){
  const method=l.tileMethod??(input.tiling===true&&input.tileX===undefined?'blend':'auto');
  if(typeof method!=='string'||!Object.hasOwn(tileMethods,method))throw Error('알 수 없는 타일링 방식입니다.');
  v.tileMethod=method;
+ if(fluid(l)?.kernel==='trail')for(const k of ['headCurve','lengthCurve'])if(l[k]!==undefined)v[k]=EmberWave.validate(l[k]);
  if(lengthCurves(l))for(const k of ['widthCurve','fadeCurve'])if(l[k]!==undefined)v[k]=EmberWave.validate(l[k]);
  if(l.profile!==undefined)v.profile=EmberWave.validate(l.profile);
  if(hasSection(l)&&!l.values)throw Error('파형 설정이 없습니다.');
@@ -131,9 +132,9 @@ function validate(input){
   if(type===firstWave&&Array.isArray(l.values)&&l.values.length===16)l={...l,values:[...l.values,0,0]};
   // Earlier Trail saves predate the shape controls (20) or strands (24).
   const kernel=fluid({type})?.kernel;
-  if(Array.isArray(l.values)&&((kernel==='bolt'&&l.values.length===21)||(kernel==='trail'&&[20,24].includes(l.values.length)))){
+  if(Array.isArray(l.values)&&((kernel==='bolt'&&l.values.length===21)||(kernel==='trail'&&[20,24,32].includes(l.values.length)))){
    const values=[...l.values,...spec.slice(l.values.length).map(r=>r[4])];
-   if(kernel==='trail')values.splice(24,3,1,0,0);
+   if(kernel==='trail'&&l.values.length<32)values.splice(24,3,1,0,0);
    l={...l,values};
   }
   if(spec?.length===27){

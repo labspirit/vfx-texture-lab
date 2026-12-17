@@ -6,6 +6,9 @@
 #profile svg{display:block;width:100%;cursor:crosshair;touch-action:none;border:1px solid #191919;border-radius:4px;background-color:#242424;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:23.81% 22.54%;background-position:center}
 #profile circle{cursor:grab}
 #profile #curve-target[hidden],#fine-ray-controls[hidden]{display:none}
+#profile #curve-target:has([data-target=headCurve]:not([hidden])){display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+#profile #curve-target button{grid-column:span 2}
+#profile #curve-target :is([data-target=headCurve],[data-target=lengthCurve]){grid-column:span 3}
 #curve-target button[aria-pressed=true]{background:#4778b8;color:white}
 #fine-ray-controls{display:grid;gap:3px}
 #profile .curve-flips{display:flex;gap:5px}
@@ -556,7 +559,7 @@ globalThis.EmberParameters = {
 };
 </script><script>// Scalar fields use normalized coordinates and seconds. Only the active family runs.
 globalThis.EmberFieldMath = `
-uniform float P[32], kind, seconds;
+uniform float P[62], kind, seconds;
 uniform vec4 placement;
 uniform vec2 periodAxes, loopGrid;
 uniform float smoothNoise,lockedGrid;
@@ -1945,6 +1948,220 @@ globalThis.EmberFlow=(()=>{
   return 1.-exp(-1.64*energy*detail);`;
  return {modes,register,helpers,body};
 })();
+</script><script>// Shared trail surface. The first 32 slots are the original path parameters.
+// Slots 32..61 are neutral on old layers. All distances are in texture UV.
+globalThis.EmberTrailShape=(()=>{
+ const unit=(title,value=0)=>[title,0,1,.01,value];
+ const controls=[
+  unit('좌표 왜곡'),unit('늘어짐'),unit('접힘'),unit('조임'),unit('난류'),['방향 (°)',-180,180,1,0],
+  ['파임 개수',0,12,1,0],unit('파임 깊이',.42),unit('파임 폭',.48),unit('둥글기',.63),
+  unit('파임 랜덤',.6),unit('내부 구멍'),unit('찢어짐'),unit('경계 부드러움',.25),['파임 위치',0,4,1,0],
+  unit('면 불투명도',1),['경계 밝기',0,2,.01,0],['경계 폭',.001,.12,.001,.016],
+  unit('안쪽 그림자'),unit('접힘 하이라이트'),unit('방향 번짐'),
+  unit('가로 빛결'),['빛결 수',1,4,1,2],unit('꺾임 폭',.65),unit('번짐 길이',.67),
+  unit('미세 결',.55),unit('빛결 위치',.5),unit('빛결 간격',.5),
+  unit('면 채움'),unit('끝 늘림')
+ ];
+ const regions=['시작점','꼬리','내부','외곽','전체'];
+ const sections={32:'Distortion · 형태 변형',38:'Erosion · 파임과 찢어짐',47:'Shading · 면과 경계',53:'Streaks · 가로 빛결'};
+ const curves={
+  Straight:[[0,0],[1,0]],
+  Scoop:[[0,.007],[.05,.028],[.21,.054],[.39,.046],[.54,.004],[.6,.032],[.78,.15],[1,.21]],
+  Scallop:[[0,.008],[.1,.055],[.24,.062],[.33,.018],[.39,.044],[.49,.038],[.6,.114],[.76,.065],[1,.019]],
+  Torn:[[0,0],[.14,.036],[.21,.019],[.47,.12],[.57,.095],[.6,.02],[.77,.047],[1,.008]],
+  Sweep:[[0,1],[.16,.86],[.32,.57],[.48,.49],[.61,.29],[.8,.22],[1,.05]],
+  Split:[[0,1],[.12,.91],[.28,.62],[.39,.86],[.58,.39],[.65,.53],[.8,.17],[1,.07]]
+ };
+ // Append after all older materials (including bolts). Never reorder saved IDs.
+ const presets=[
+  ['Soft Sweep','부드러운 부채꼴','Straight','Sweep',12,{
+   27:.41,47:.79,48:.42,49:.009,60:1,33:.56,51:.06,34:.06,52:.21
+  }],
+  ['Curved Sweep','안으로 파인 검광','Scoop','Sweep',14,{
+   27:.34,32:.014,33:.54,34:.32,35:.28,38:2,39:.52,40:.71,41:.91,42:.69,43:.44,45:.77,46:2,
+   47:.74,48:.35,49:.008,50:.21,51:.39,52:.19,60:1,61:.24
+  }],
+  ['Organic Sweep','불규칙한 잔상','Scallop','Split',4,{
+   27:.36,32:.067,33:.72,34:.73,35:.34,36:.19,38:3,39:.035,40:.44,41:.95,42:.77,43:0,44:.05,45:.32,
+   47:.52,48:.65,49:.014,50:.41,51:.62,52:.25,60:.97,61:.28
+  }],
+  ['Torn Sheet','찢어진 빛막','Torn','Split',6,{
+   2:.92,27:.35,28:.012,29:.53,32:.07,33:.67,34:.68,35:.74,36:.07,38:4,39:.58,40:.41,41:.81,42:.97,
+   43:1,44:.39,45:.12,46:2,47:.79,48:.62,49:.009,50:.32,51:.44,60:1,61:.48
+  }],
+  ['Energy Blade','발광 검광','Scallop','Split',81,{
+   27:1.27,28:.017,32:.19,33:.76,34:.63,35:.24,38:4,39:.21,40:.28,41:.28,43:.38,
+   44:.59,45:.27,47:.55,48:.95,49:.015,51:.48,53:.38,54:3,55:.55,56:.48,57:.79,60:.84,61:.83
+  }],
+  ['Razor Echo','가로로 번지는 빛결','Straight','Flat',1,{
+   0:1,1:1,2:.5,3:.5,4:.5,5:.69,13:86,19:.46,53:1,54:2,55:.73,56:.64,57:.64,58:.51,59:.51
+  }]
+ ];
+ function register(insert,byName){
+  for(const [name,label,head,length,seed,changes] of presets){
+   const v=[5,1,.972,.95,.03,.58,seed,0,4,1,0,0,.55,25,.96,0,.04,0,0,.48];
+   insert('trail',name,label,'Gaussian','Flat',changes[0]===1?'Flat':'Tail',v);
+   const spec=EmberParameters[name];
+   const settings={27:.58,28:.012,29:.94,...changes};
+   for(const [index,value] of Object.entries(settings))spec[index][4]=value;
+   Object.assign(byName.get(name),{head,length});
+  }
+ }
+ const shader=`
+ // A row-wise displacement field, with a sharp advancing front and a much
+ // longer falloff on the other side. All detail is indexed by height.
+ float echoLight(vec2 pos,vec2 t){
+  float y=pos.y,seed=P[6],result=0.;
+  float fine=.58*pathNoise(y,P[13],seed+93.,t,.91)+.42*pathNoise(y,P[13]*2.4,seed+77.,t,.98);
+  for(int i=0;i<4;i++){
+   float k=float(i);if(k>=P[54])break;
+   float id=seed+k*49.;
+   float a=pathNoise(y,5.,id,t,.81);
+   float b=pathNoise(y,11.,id+19.,t,.96);
+   float c=pathNoise(y,23.,id+51.,t,.88);
+   float d=pathNoise(y,43.,id+67.,t,.84);
+   float peaks=.181*a+.129*b+.061*c+.043*d;
+   float front=P[58]+P[59]*(k-.5*(P[54]-1.))+P[55]*(peaks+.076*fine*P[57]);
+   float s=pos.x-front;
+   float tail=.012+.31*P[56]*(.83+.27*b);
+   float tip=.005+.114*(1.-P[5]);
+   float distanceAlong=s/(s>0.?tip:tail);
+   float intensity=exp(-abs(distanceAlong))*profileAt(.5+.085*clamp(distanceAlong,-5.,5.));
+   float sheen=.32+.35*a+.23*c+.25*P[57]*fine;
+   sheen+=.23*pathNoise(y,7.,id+17.,t,.5);
+   result+=intensity*(.26+1.19*max(0.,sheen))*(.65+.35*exp(-abs(s)/.052));
+  }
+  return result;
+ }
+ // Head and Length run from the top of the image to the bottom.
+ // Inverse mapping keeps the interior texture attached to the changing edge.
+ float surfaceAt(vec2 xy,float secondsLocal,vec2 t){
+  float seed=P[6];
+  vec2 p=xy;
+  vec2 dir=vec2(cos(radians(P[37])),sin(radians(P[37])));
+  float a=dot(p,dir),b=dot(p,vec2(-dir.y,dir.x));
+  float fold=0.,fibre=0.;
+  if(P[32]+P[33]+P[34]+P[35]+P[36]+P[44]+P[51]+P[61]>0.){
+   float stretch=1.-.88*P[33];
+   float n=pathNoise(b+stretch*.23*a,5.,seed+47.,t,.12);
+   fibre=pathNoise(b+.13*a*stretch,17.,seed+9.,t,.26);
+   float noise=pathNoise(b+.4*a*stretch,41.,seed+99.,t,.42);
+   fold=b+P[34]*(.101*n+.029*fibre)+.026*P[36]*noise;
+   float pinch=sin(18.*fold+3.*a+t.y+seed)*(.5+.5*n);
+   p+=dir*(P[32]*(.13*n+.05*fibre)+P[44]*(.039*fibre+.012*noise)
+      +.061*P[35]*pinch-.14*P[61]*max(0.,n)*a);
+   p+=vec2(-dir.y,dir.x)*(.029*P[34]*n+.015*P[35]*pinch+.006*P[36]*noise);
+  }
+  vec2 shape=texture2D(lengthMap,vec2((clamp(p.y,0.,1.)*255.+.5)/256.,.5)).ba;
+  float front=shape.x,back=front+(1.-front)*shape.y;
+  float sdf=1.;
+  float count=P[38],depth=P[39],roundness=P[41];
+  float random=P[42],soft=P[45]*.041+.0008;
+  float holes=P[43];
+  if(P[46]==2.||P[46]==4.)holes=max(holes,step(1.,count)*.38);
+  float openings=count>0.?count:(holes>0.?2.:0.);
+  for(int i=0;i<12;i++){
+   float k=float(i);if(k>=openings)break;
+   float j=pathRand(k+5.,seed)-.5;
+   float h=pathRand(k+29.,seed)-.5;
+   float cy=(k+.5+.67*j*random)/openings;
+   float radius=(.018+.24*P[40])*(1.+random*h);
+   float z=abs((p.y-cy)/radius);
+   float cut=mix(max(0.,1.-z),sqrt(max(0.,1.-z*z)),roundness)*depth*(.28+.34*h*random);
+   if(k<count){
+    if(P[46]==0.||P[46]==4.)front+=cut;
+    if(P[46]==1.||P[46]==4.)back-=cut;
+    if(P[46]==3.||P[46]==4.){
+     float side=mod(k,2.)==0.?p.y:1.-p.y;
+     float rim=abs(p.x-cy)/radius;
+     sdf=min(sdf,side-depth*.3*mix(max(0.,1.-rim),sqrt(max(0.,1.-rim*rim)),roundness));
+    }
+   }
+   if(holes>0.){
+    float y=(k+.5+.44*j*random)/openings;
+    float cx=.29+h*.39*random;
+    vec2 r=vec2(.048+.29*depth,.016+.137*P[40])*(1.+random*j*.71);
+    vec2 q=(p-vec2(cx,y))/r;
+    // Unequal curvature above and below the opening. A sheared pointed
+    // end can fold back over the neighbouring sheet.
+    float bend=sin(3.1*q.x+seed+11.*k+t.x*.7);
+    q.y+=P[35]*(.65*bend+1.03*h*q.x)+P[44]*(.19*fibre+.54*j);
+    q.x+=q.y*random*h*.75;
+    q.y*=max(.37,1.+P[44]*(.79*q.x+.58*sin(3.7*q.x+k))+.45*random*j);
+    float gap=mix(abs(q.x)+abs(q.y),length(q),roundness);
+    sdf=min(sdf,(gap-.92)*r.y);
+   }
+  }
+  if(back<=front)return 0.;
+  float local=(p.x-front)/max(.0001,back-front);
+  float lead=p.x-front;
+  float hollow=(P[46]==3.||P[46]==4.)?1.:holes;
+  float mask=mix(1.,smoothstep(-soft,soft,sdf),hollow);
+  if(front>0.||P[32]+P[44]+P[48]>0.)mask*=smoothstep(-soft,soft,lead);
+  if(back<1.||P[32]+P[44]>0.)mask*=1.-smoothstep(-soft,soft,p.x-back);
+  if(mask<=0.)return 0.;
+  float u=clamp(local,0.,1.);
+  u-=.57*P[33]*u*(1.-u);
+  float base=0.;
+  if(P[53]<1.)base=trailCore(vec2(u,1.-p.y),secondsLocal);
+  float rim=abs(lead);
+  float inner=abs(sdf);
+  float shade=1.-P[50]*.86*exp(-abs(rim-P[49]*3.)/(P[49]*2.));
+  float line=P[48]*exp(-rim/P[49]);
+  shade*=1.-P[50]*hollow*.58*exp(-inner/(P[49]*3.));
+  float glint=pow(.5+.5*cos(37.*fold+1.9*t.x+2.*a),9.);
+  // Swept folds start at different heights and contract into thin lips.
+  float lips=0.;
+  if(P[51]>0.){
+   for(int k=0;k<6;k++){
+    float i=float(k);
+    float c=pathRand(i,seed+72.);
+    float h=(i+.55+.72*(c-.5))/6.;
+    float progress=(a-.45*pathRand(i,seed+63.))/.62;
+    float f=h-P[34]*.16*sin(4.8*progress+5.*c+t.y)*(.4+c);
+    float dist=abs(b-f);
+    float reach=1.-smoothstep(.05,.82,abs(progress-.2));
+    float lip=exp(-dist/(.003+.018*reach*reach));
+    lips+=reach*(lip-.43*exp(-dist/.049));
+   }
+  }
+  float gleam=P[51]*(.47*glint*(.55+.42*fibre)+.23*hollow*exp(-abs(sdf-.014)/.019)+1.18*lips);
+  line+=P[48]*hollow*.61*exp(-inner/P[49]);
+  float surface=base*max(0.,shade*P[47]+line+gleam);
+  if(P[53]>0.){
+   vec2 wf=lengthAt(u);
+   float across=abs(1.-p.y-P[2])*(P[0]==5.?.53:1.)/max(.001,P[1]*wf.x);
+   float band=(1.-smoothstep(.48,.53,across))*smoothstep(0.,.002,wf.x);
+   float echo=echoLight(vec2(u,p.y),t)*wf.y*band;
+   surface=mix(surface,echo,P[53]);
+  }
+  return mask*surface;
+ }
+ float energyWave(vec2 pos,float secondsLocal){
+  vec2 p=vec2(.5+.5*pos.x,.5-.5*pos.y);
+  p=mix(p,1.-p,vec2(P[17],P[18]));
+  vec2 t=orbit(secondsLocal,P[19]);
+  float blade=0.;
+  if(P[0]==5.){
+   float s=p.x/P[29];
+   float y=1.-p.y-P[2]-4.*P[22]*s*(1.-s);
+   float radius=P[28]*max(0.,1.-s*s);
+   float px=.65/pathSize.y;
+   float dist=abs(y)/max(px,radius);
+   blade=P[27]*(exp(-dist*dist)+.24*exp(-dist*.47))*min(1.,radius/px)*(1.-smoothstep(.5,1.,s));
+  }
+  float light=0.;
+  vec2 direction=vec2(cos(radians(P[37])),sin(radians(P[37])));
+  float taps=P[52]>0.?5.:1.;
+  for(int j=0;j<5;j++){
+   if(float(j)>=taps)break;
+   vec2 uv=p+direction*P[52]*.016*(float(j)-2.);
+   light+=surfaceAt(uv,secondsLocal,t);
+  }
+  return (blade+light/taps*(P[0]==5.?P[30]:1.))*border(p.y,periodAxes.y)*border(p.x,periodAxes.x);
+ }`;
+ return {controls,regions,sections,curves,register,shader};
+})();
 </script><script>// Longitudinal profiles use normalized distance from the head to the tail.
 globalThis.EmberPaths=(()=>{
  const modes={
@@ -1952,6 +2169,7 @@ globalThis.EmberPaths=(()=>{
   bolt:['Lightning','Fork Lightning','Arc','Arc Cluster','Electric Web','Electric Ring','Radial Lightning','Stylized']
  };
  const curves={
+  ...EmberTrailShape.curves,
   Flat:[[0,1],[1,1]],Taper:[[0,1],[.3,.8],[.72,.27],[1,0]],
   Tail:[[0,1],[.22,.95],[.66,.36],[1,0]], Diamond:[[0,0],[.5,1],[1,0]],
   Lens:[[0,0],[.12,.64],[.4,.98],[.6,.98],[.88,.64],[1,0]],
@@ -2021,18 +2239,19 @@ globalThis.EmberPaths=(()=>{
   function insert(kernel,name,label,profile,width,fade,values){
    const isTrail=kernel==='trail';
    const spec=isTrail?trail:bolt;
-   const sections=isTrail?{7:'경로 · 겹침',11:'부식 · 결',15:'감쇠 · 방향 · 속도',27:'칼날'}:{6:'빛줄기',11:'분기',16:'움직임',21:'시작점 · 끝점'};
+   const sections=isTrail?{...EmberTrailShape.sections,7:'경로 · 겹침',11:'부식 · 결',15:'감쇠 · 방향 · 속도',27:'칼날'}:{6:'빛줄기',11:'분기',16:'움직임',21:'시작점 · 끝점'};
    values=values.concat(isTrail?[1,1,0,.39]:[0,.5,1,.5]);
    if(isTrail){
     const settings=[1,0,0,.72,.016,.9,1,.18];
     Object.assign(settings,textureSettings[name]);
     values.push(...settings);
    }
-   add(isTrail?'Trail':'Electric',kernel,name,label,spec.map((row,i)=>[...row,values[i]]),sections,profile);
+   add(isTrail?'Trail':'Electric',kernel,name,label,spec.map((row,i)=>[...row,values[i]]).concat(isTrail?EmberTrailShape.controls.map(row=>row.slice()):[]),sections,profile);
    Object.assign(byName.get(name),{width,fade,title:isTrail?name:modes.bolt[values[0]]});
   }
   for(const args of trails)insert('trail',...args);
   for(const [name,label,v] of bolts)insert('bolt',name==='Stylized'?'Stylized Bolt':name,label,'Gaussian','Flat','Flat',v);
+  EmberTrailShape.register(insert,byName);
  }
  const helpers=`
  uniform vec2 pathSize;
@@ -2075,19 +2294,8 @@ globalThis.EmberPaths=(()=>{
  const trailBody=`
  float mode=P[0],seed=P[6];
  vec2 t=orbit(secondsLocal,P[19]);
- float u=mix(x.x,1.-x.x,P[17]),v=mix(x.y,1.-x.y,P[18]);
- // The cutting edge has its own reach and opacity, independent of erosion.
- float blade=0.;
- if(mode==5.){
-  float s=u/P[29];
-  float y=v-P[2]-4.*P[22]*s*(1.-s);
-  float radius=P[28]*max(0.,1.-s*s);
-  float px=.65/pathSize.y;
-  float dist=abs(y)/max(px,radius);
-  blade=P[27]*(exp(-dist*dist)+.24*exp(-dist*.47))*min(1.,radius/px)
-       *(1.-smoothstep(.5,1.,s))*border(v,periodAxes.y)*border(u,periodAxes.x);
-  u/=P[20];if(u>1.)return blade;
- }
+ float u=x.x,v=x.y;
+ if(mode==5.){u/=P[20];if(u>1.)return 0.;}
  vec2 wf=lengthAt(u);
  float w=P[1]*(mode==5.?pow(wf.x,P[21]):wf.x);
  float light=0.;
@@ -2131,7 +2339,7 @@ globalThis.EmberPaths=(()=>{
    float rim=exp(-length(vec2(abs(z)-.76,.023))*mix(4.,14.,P[5]));
    float body=transverse(y,radius*1.32);
    float shading=.65+.35*cos(2.7*z+phase+t.x);
-   float coverage=(body*shading*.58+rim*.64+P[16]*exp(-z*z))*(1.46-.62*facing);
+   float coverage=(body*shading*(.58+.42*P[60])+rim*.64+P[16]*exp(-z*z))*(1.46-.62*facing);
    float veil=.34+.89*smoothstep(-.92,.86,.57*wave+.62*curl+.34*sin(2.4*z+phase+u*9.)+.25);
    coverage*=mix(1.,veil,jitter)*strandMask(.5+.5*z,u,id,curl);
    float alpha=clamp(coverage*P[23]*mix(1.,.55+.7*grain,P[11]),0.,1.);
@@ -2150,6 +2358,11 @@ globalThis.EmberPaths=(()=>{
   float core=transverse(d,width);
   float wing=exp(-abs(d)*2.6/max(.0001,width));
   float line=pow(max(0.,core),.58+1.8*P[5]);
+  if(P[60]>0.){
+   float z=abs(d)/max(.0001,width);
+   float sheet=pow(max(0.,profileAt(.5+.5*sign(d)*pow(z,.6))),.63)*max(0.,1.-.38*z)*(1.-smoothstep(.92,1.,z));
+   line=mix(line,sheet,P[60]);
+  }
   if(mode==0.)line*=.94+.06*cos(TAU*u-4.*t.x);
   float across=.5+.5*d/max(.0001,width);
   float streak=mix(1.,.38+1.06*grain,P[11]);
@@ -2157,7 +2370,7 @@ globalThis.EmberPaths=(()=>{
   streak*=1.+jitter*(.36*skew+.23*curl);
   light+=(line+P[16]*wing)*streak/(1.+.38*k);
  }
- if(mode==2.)return light*head*wf.y*border(v,periodAxes.y)*border(u,periodAxes.x)*smoothstep(0.,.003,w);
+ if(mode==2.)return light*head*wf.y*smoothstep(0.,.003,w);
  float cut=head;
  if(mode==5.){
   // A single set of gaps crosses every overlapping sheet, so added layers
@@ -2170,7 +2383,7 @@ globalThis.EmberPaths=(()=>{
   cut*=smoothstep(-.004,.014,u-P[11]*.18*(1.-broad)*(1.-v));
   light=mix(light,min(1.12,light)*strands,smoothstep(1.,2.,P[24]));
  }
- return blade+(mode==5.?P[30]:1.)*light*erosion*wf.y*cut*border(v,periodAxes.y)*border(u,periodAxes.x)*smoothstep(0.,.003,w);`;
+ return light*erosion*wf.y*cut*smoothstep(0.,.003,w);`;
  const boltHelpers=`
  float boltPath(float u,float seed,vec2 time){
   float sum=0.,amp=.63,frequency=P[2];
@@ -2282,7 +2495,8 @@ globalThis.EmberPaths=(()=>{
  }
  return result*wf.y*edge*pulse*flicker*reach*smoothstep(0.,.001,w);`;
  function shader(kernel){
-  return helpers+(kernel==='bolt'?boltHelpers:trailHelpers)+'float energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+(kernel==='bolt'?boltBody:trailBody)+'}';
+  if(kernel==='trail')return helpers+trailHelpers+'float trailCore(vec2 x,float secondsLocal){'+trailBody+'}'+EmberTrailShape.shader;
+  return helpers+boltHelpers+'float energyWave(vec2 p,float secondsLocal){vec2 x=.5*(p+1.);'+boltBody+'}';
  }
  function hasEndpoints(layer){
   return EmberModel.fluid(layer)?.kernel==='bolt'&&[0,1,2,3,7].includes(layer.values?.[0]);
@@ -2622,7 +2836,7 @@ function lengthCurves(l){
  return !!fluid(l)?.width||isWave(l)||isEffect(l)&&EmberEffects.entries[l.type-firstEffect].family==='Beams';
 }
 function lengthPoints(l,key){
- const name=fluid(l)?.[key==='widthCurve'?'width':'fade']??'Flat';
+ const name=fluid(l)?.[key.replace('Curve','')]??(key==='headCurve'?'Straight':'Flat');
  return l[key]??EmberPaths.curves[name];
 }
 function defaultProfile(l){
@@ -2723,6 +2937,7 @@ function validate(input){
  const method=l.tileMethod??(input.tiling===true&&input.tileX===undefined?'blend':'auto');
  if(typeof method!=='string'||!Object.hasOwn(tileMethods,method))throw Error('알 수 없는 타일링 방식입니다.');
  v.tileMethod=method;
+ if(fluid(l)?.kernel==='trail')for(const k of ['headCurve','lengthCurve'])if(l[k]!==undefined)v[k]=EmberWave.validate(l[k]);
  if(lengthCurves(l))for(const k of ['widthCurve','fadeCurve'])if(l[k]!==undefined)v[k]=EmberWave.validate(l[k]);
  if(l.profile!==undefined)v.profile=EmberWave.validate(l.profile);
  if(hasSection(l)&&!l.values)throw Error('파형 설정이 없습니다.');
@@ -2731,9 +2946,9 @@ function validate(input){
   if(type===firstWave&&Array.isArray(l.values)&&l.values.length===16)l={...l,values:[...l.values,0,0]};
   // Earlier Trail saves predate the shape controls (20) or strands (24).
   const kernel=fluid({type})?.kernel;
-  if(Array.isArray(l.values)&&((kernel==='bolt'&&l.values.length===21)||(kernel==='trail'&&[20,24].includes(l.values.length)))){
+  if(Array.isArray(l.values)&&((kernel==='bolt'&&l.values.length===21)||(kernel==='trail'&&[20,24,32].includes(l.values.length)))){
    const values=[...l.values,...spec.slice(l.values.length).map(r=>r[4])];
-   if(kernel==='trail')values.splice(24,3,1,0,0);
+   if(kernel==='trail'&&l.values.length<32)values.splice(24,3,1,0,0);
    l={...l,values};
   }
   if(spec?.length===27){
@@ -2917,6 +3132,9 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
   }
   if(M.lengthCurves(current)&&M.lengthCurves(next)){
    for(const key of ['widthCurve','fadeCurve'])next[key]=M.clone(M.lengthPoints(current,key));
+   if(M.fluid(current)?.kernel==='trail'&&M.fluid(next)?.kernel==='trail'){
+    for(const key of ['headCurve','lengthCurve'])next[key]=M.clone(M.lengthPoints(current,key));
+   }
    if(current.rayProfile&&to.length===27)next.rayProfile=M.clone(current.rayProfile);
   }
  }
@@ -3439,12 +3657,12 @@ class Renderer {
  bindProfile(program,layer){
   const gl=this.gl;
   if(program.loc('lengthMap')!==null){
-   const curves=['widthCurve','fadeCurve'].map(k=>EmberModel.lengthPoints(layer,k));
+   const curves=['widthCurve','fadeCurve','headCurve','lengthCurve'].map(k=>EmberModel.lengthPoints(layer,k));
    const id=JSON.stringify(curves);
    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.lengthMap);
    if(this.lastLength!==id){
-    const bytes=new Uint8Array(1024),[width,fade]=curves.map(p=>EmberWave.curve(p));
-    for(let i=0;i<256;i++){bytes[4*i]=width[i];bytes[4*i+1]=fade[i];}
+    const bytes=new Uint8Array(1024),[width,fade,head,length]=curves.map(p=>EmberWave.curve(p));
+    for(let i=0;i<256;i++){bytes[4*i]=width[i];bytes[4*i+1]=fade[i];bytes[4*i+2]=head[i];bytes[4*i+3]=length[i];}
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
     this.lastLength=id;
    }
@@ -3489,7 +3707,7 @@ class Renderer {
    gl.uniform1f(program.loc('flowSamples'),flowSamples);
   }
   gl.uniform1f(program.loc('sheetPixel'),1/(size*Math.min(layer.scaleX,layer.scaleY)));
-  const parameters=new Float32Array(32);
+  const parameters=new Float32Array(62);
   parameters.set(layer.values);
   EmberGeneratorShader.upload(gl,program,layer);
   gl.uniform1fv(program.loc('P[0]'),parameters);
@@ -4350,6 +4568,8 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
    <button type="button" data-target="profile">Profile</button>
    <button type="button" data-target="widthCurve">Width</button>
    <button type="button" data-target="fadeCurve">Fade</button>
+   <button type="button" data-target="headCurve" title="높이에 따른 시작점">Head</button>
+   <button type="button" data-target="lengthCurve" title="높이에 따른 잔상 길이">Length</button>
    <button type="button" data-target="rayProfile">가는 광선</button>
   </div>
   <div id="fine-ray-controls" hidden></div>
@@ -4378,7 +4598,9 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
  let wasOpen=blend.open,selected=0,drag=null,lastWave=null;
  const tabs=root.querySelector('#curve-target'),fine=root.querySelector('#fine-ray-controls');
  let key='profile';
- const along=()=>key==='widthCurve'||key==='fadeCurve';
+ const labels={widthCurve:['Width','X 길이 · Y 두께'],fadeCurve:['Fade','X 길이 · Y 밝기'],
+  headCurve:['Head','X 위→아래 · Y 시작점 파임'],lengthCurve:['Length','X 위→아래 · Y 남은 폭의 길이']};
+ const along=()=>Object.hasOwn(labels,key);
  const points=()=>along()?M.lengthPoints(layer(),key):layer()[key]??W.profiles[key==='profile'?M.defaultProfile(layer()):'Sharp'];
  for(const button of tabs.children)button.onclick=()=>{
   key=button.dataset.target;selected=0;paint();
@@ -4389,13 +4611,18 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
   const ray=tabs.querySelector('[data-target="rayProfile"]');
   ray.hidden=layer().values?.length!==27;
   if(key==='rayProfile'&&ray.hidden)key='profile';
+  const trail=M.fluid(layer())?.kernel==='trail';
+  for(const name of ['headCurve','lengthCurve']){
+   tabs.querySelector('[data-target="'+name+'"]').hidden=!trail;
+   if(!trail&&key===name)key='profile';
+  }
   if(tabs.hidden)key='profile';
   const list=along()?EmberPaths.curves:W.profiles;
   if(lastList!==list){lastList=list;sel.replaceChildren(...Object.keys(list).map(n=>new Option(n,n)),custom);}
-  root.querySelector('summary').textContent=key==='widthCurve'?'Width Curve':key==='fadeCurve'?'Fade Curve':'Profile Curve';
+  root.querySelector('summary').textContent=(labels[key]?.[0]??'Profile')+' Curve';
   fine.hidden=key!=='rayProfile';
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.target===key));
-  root.querySelector('small').textContent=(along()?(key==='widthCurve'?'X 길이 · Y 두께':'X 길이 · Y 밝기'):key==='rayProfile'?'강도 0이면 꺼짐 · 한 줄의 단면':isSection()?'X 단면 · Y 밝기':'X 입력 밝기 · Y 출력 밝기')+'  /  클릭으로 점 추가';
+  root.querySelector('small').textContent=(along()?labels[key][1]:key==='rayProfile'?'강도 0이면 꺼짐 · 한 줄의 단면':isSection()?'X 단면 · Y 밝기':'X 입력 밝기 · Y 출력 밝기')+'  /  클릭으로 점 추가';
   const pts=points(),samples=W.curve(pts);
   const preset=Object.keys(list).find(k=>JSON.stringify(pts)===JSON.stringify(list[k]));
   sel.value=preset||'custom';
@@ -4592,7 +4819,7 @@ function selectType(index,carry=false,reset=false){
   const next=M.procedural(index);
   if(carry)G.carrySettings(current,next);
   if(!carry)delete current.mods;
-  for(const key of ['profile','rayProfile','widthCurve','fadeCurve']){
+  for(const key of ['profile','rayProfile','widthCurve','fadeCurve','headCurve','lengthCurve']){
    if(next[key])current[key]=next[key];
    else delete current[key];
   }
@@ -4714,7 +4941,9 @@ function syncModifiers(){
  });
 }
 function syncSplit(){
- if(M.fluid(layer())?.kernel==='trail')$('control-slot-31').parentElement.hidden=layer().values[24]<2;
+ if(M.fluid(layer())?.kernel!=='trail')return;
+ $('control-slot-31').parentElement.hidden=layer().values[24]<2;
+ $('cut-region').value=layer().values[46];
 }
 let displayedSpec,displayedTrailMode;
 function syncParameters(name){
@@ -4731,24 +4960,31 @@ function syncParameters(name){
  $('source-controls').hidden=!!spec;
  $('blade-fields').replaceChildren();
  $('blade-controls').hidden=trailMode!==5;
- const primary=trailMode===5?[1,2,20,21,22,24,25,26,31,3,4,11,6]:
-  trailMode===2?[1,23,9,24,25,26,31,7,8,10,5,6]:
-  trailMode!==null?[1,2,24,25,26,31,3,4,5,6]:[];
+ const primary=trailMode===5?[1,2,20,21,22,38,39,44,24,31,25,33,53,6]:
+  trailMode===2?[1,23,9,24,31,25,26,38,39,44,33,53,6]:
+  trailMode!==null?[1,2,24,31,25,26,38,39,44,33,53,6]:[];
  const blade=trailMode===5?[27,28,29,30]:[];
- const order=spec?.map((_,i)=>i).filter(i=>!primary.includes(i)&&!blade.includes(i))??[];
+ const order=trailMode===null?spec?.map((_,i)=>i)??[]:
+  [54,55,56,57,58,59,46,40,41,42,43,45,32,34,35,36,37,61,47,48,49,50,51,52,60,3,4,5,7,8,9,10,26,11,12,13,14,15,16,17,18,19].filter(i=>!primary.includes(i));
  [...primary,...blade,...order].forEach(i=>{
   const [label,min,max,step]=spec[i];
-  if(isFlow&&i===0||i>=20&&kernel==='trail'&&!primary.includes(i)&&!blade.includes(i))return;
+  if(isFlow&&i===0)return;
   let container='procedural-controls';
   const fluid=M.fluid(layer());
   if(blade.includes(i))container='blade-fields';
   else if(fluid){
-   const start=primary.includes(i)?undefined:primary.length&&i<7?7:Object.keys(fluid.sections).filter(n=>Number(n)<=i).pop();
+   const trailSections={3:47,4:47,5:47,26:7,60:47,61:32};
+   const start=primary.includes(i)?undefined:(kernel==='trail'?trailSections[i]:undefined)??Object.keys(fluid.sections).filter(n=>Number(n)<=i).pop();
    if(start!==undefined){
     container='fluid-'+start;
     if(!$(container)){
      const d=document.createElement('details');
      d.innerHTML='<summary>'+fluid.sections[start]+'</summary><div class="fields" id="'+container+'"></div>';
+     if(kernel==='trail'&&Number(start)===53){
+      const hint=document.createElement('small');
+      hint.textContent='가로 빛결 1은 빛결만 표시합니다. 원래 잔상과 섞으려면 값을 낮추세요.';
+      d.querySelector('.fields').append(hint);
+     }
      $('wave-groups').append(d);
     }
    }
@@ -4785,6 +5021,19 @@ function syncParameters(name){
     d.innerHTML='<summary>'+(i===8?(spec.length>16?'피크 · 감쇠 · 번짐':'피크 · 감쇠'):'디테일 · 움직임')+'</summary><div class="fields" id="'+container+'"></div>';
     $('wave-groups').append(d);
    }
+  }
+  if(kernel==='trail'&&i===46){
+   const row=document.createElement('label');
+   row.className='tc-field mode-field';row.textContent=label;
+   const region=document.createElement('select');
+   region.id='cut-region';region.setAttribute('aria-label',label);
+   EmberTrailShape.regions.forEach((name,index)=>region.add(new Option(name,index)));
+   region.onchange=()=>change(()=>layer().values[i]=Number(region.value));
+   const reset=document.createElement('button');
+   reset.type='button';reset.textContent='↺';reset.title=label+' 초기화';
+   reset.onclick=e=>{e.preventDefault();change(()=>layer().values[i]=spec[i][4]);};
+   row.append(region,reset);$(container).append(row);
+   return;
   }
   const title=trailMode!==null&&i===2&&trailMode!==5?'중심 위치':label;
   range(container,'slot-'+i,title,min,max,step,'parameter');
@@ -4896,7 +5145,7 @@ function stop(redraw=true){playing=false;cancelAnimationFrame(raf);$('play').tex
 function tick(now){if(!playing)return;if(document.hidden){last=now;raf=requestAnimationFrame(tick);return;}elapsed+=Math.min(.15,(now-last)/1000);last=now;if(elapsed>=1/state.fps){state.time+=elapsed/duration();elapsed=0;if(state.time>=1){if(state.loop)state.time%=1;else{state.time=1;stop();persist();return;}}draw();}raf=requestAnimationFrame(tick);}
 $('play').onclick=()=>{if(playing){stop();persist();return;}if(state.time>=1)state.time=0;playing=true;elapsed=0;last=performance.now();$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','애니메이션 일시정지');raf=requestAnimationFrame(tick);};$('rewind').onclick=()=>{stop(false);state.time=0;draw();persist();};$('timeline').oninput=e=>{const time=Number(e.target.value);stop(false);state.time=time;requestDraw();};$('timeline').onchange=persist;
 $('layer-name').onchange=e=>change(()=>layer().name=e.target.value.trim()||'Layer');$('blend').onchange=e=>change(()=>layer().blend=e.target.value);for(const key of ['polar','invert'])$(key).onchange=e=>change(()=>layer()[key]=e.target.checked);$('seed').onchange=e=>change(()=>layer().seed=Math.round(Math.max(0,Math.min(99999,Number(e.target.value)||0))));$('random-seed').onclick=()=>change(()=>layer().seed=Math.floor(Math.random()*100000));
-$('reset-layer').onclick=()=>change(()=>{const l=layer();if(l.values){l.values=M.procedural(l.type).values;delete l.profile;delete l.rayProfile;delete l.widthCurve;delete l.fadeCurve;return;}state.layers[state.selected]={...M.procedural(l.type),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...clone(layer()),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>change(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
+$('reset-layer').onclick=()=>change(()=>{const l=layer();if(l.values){l.values=M.procedural(l.type).values;delete l.profile;delete l.rayProfile;delete l.widthCurve;delete l.fadeCurve;delete l.headCurve;delete l.lengthCurve;return;}state.layers[state.selected]={...M.procedural(l.type),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...clone(layer()),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>change(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
 for(const [id,delta]of [['move-up',-1],['move-down',1]])$(id).onclick=()=>change(()=>{const from=state.selected,to=from+delta;if(to<0||to>=state.layers.length)return;[state.layers[from],state.layers[to]]=[state.layers[to],state.layers[from]];state.selected=to;});
 const outputSelect=$('resolution');
 for(const ratio of [2,4,8,.5,.25,.125]){

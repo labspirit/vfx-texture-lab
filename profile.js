@@ -9,6 +9,8 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
    <button type="button" data-target="profile">Profile</button>
    <button type="button" data-target="widthCurve">Width</button>
    <button type="button" data-target="fadeCurve">Fade</button>
+   <button type="button" data-target="headCurve" title="높이에 따른 시작점">Head</button>
+   <button type="button" data-target="lengthCurve" title="높이에 따른 잔상 길이">Length</button>
    <button type="button" data-target="rayProfile">가는 광선</button>
   </div>
   <div id="fine-ray-controls" hidden></div>
@@ -37,7 +39,9 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
  let wasOpen=blend.open,selected=0,drag=null,lastWave=null;
  const tabs=root.querySelector('#curve-target'),fine=root.querySelector('#fine-ray-controls');
  let key='profile';
- const along=()=>key==='widthCurve'||key==='fadeCurve';
+ const labels={widthCurve:['Width','X 길이 · Y 두께'],fadeCurve:['Fade','X 길이 · Y 밝기'],
+  headCurve:['Head','X 위→아래 · Y 시작점 파임'],lengthCurve:['Length','X 위→아래 · Y 남은 폭의 길이']};
+ const along=()=>Object.hasOwn(labels,key);
  const points=()=>along()?M.lengthPoints(layer(),key):layer()[key]??W.profiles[key==='profile'?M.defaultProfile(layer()):'Sharp'];
  for(const button of tabs.children)button.onclick=()=>{
   key=button.dataset.target;selected=0;paint();
@@ -48,13 +52,18 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
   const ray=tabs.querySelector('[data-target="rayProfile"]');
   ray.hidden=layer().values?.length!==27;
   if(key==='rayProfile'&&ray.hidden)key='profile';
+  const trail=M.fluid(layer())?.kernel==='trail';
+  for(const name of ['headCurve','lengthCurve']){
+   tabs.querySelector('[data-target="'+name+'"]').hidden=!trail;
+   if(!trail&&key===name)key='profile';
+  }
   if(tabs.hidden)key='profile';
   const list=along()?EmberPaths.curves:W.profiles;
   if(lastList!==list){lastList=list;sel.replaceChildren(...Object.keys(list).map(n=>new Option(n,n)),custom);}
-  root.querySelector('summary').textContent=key==='widthCurve'?'Width Curve':key==='fadeCurve'?'Fade Curve':'Profile Curve';
+  root.querySelector('summary').textContent=(labels[key]?.[0]??'Profile')+' Curve';
   fine.hidden=key!=='rayProfile';
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.target===key));
-  root.querySelector('small').textContent=(along()?(key==='widthCurve'?'X 길이 · Y 두께':'X 길이 · Y 밝기'):key==='rayProfile'?'강도 0이면 꺼짐 · 한 줄의 단면':isSection()?'X 단면 · Y 밝기':'X 입력 밝기 · Y 출력 밝기')+'  /  클릭으로 점 추가';
+  root.querySelector('small').textContent=(along()?labels[key][1]:key==='rayProfile'?'강도 0이면 꺼짐 · 한 줄의 단면':isSection()?'X 단면 · Y 밝기':'X 입력 밝기 · Y 출력 밝기')+'  /  클릭으로 점 추가';
   const pts=points(),samples=W.curve(pts);
   const preset=Object.keys(list).find(k=>JSON.stringify(pts)===JSON.stringify(list[k]));
   sel.value=preset||'custom';

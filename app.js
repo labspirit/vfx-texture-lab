@@ -122,7 +122,7 @@ function selectType(index,carry=false,reset=false){
   const next=M.procedural(index);
   if(carry)G.carrySettings(current,next);
   if(!carry)delete current.mods;
-  for(const key of ['profile','rayProfile','widthCurve','fadeCurve']){
+  for(const key of ['profile','rayProfile','widthCurve','fadeCurve','headCurve','lengthCurve']){
    if(next[key])current[key]=next[key];
    else delete current[key];
   }
@@ -244,7 +244,9 @@ function syncModifiers(){
  });
 }
 function syncSplit(){
- if(M.fluid(layer())?.kernel==='trail')$('control-slot-31').parentElement.hidden=layer().values[24]<2;
+ if(M.fluid(layer())?.kernel!=='trail')return;
+ $('control-slot-31').parentElement.hidden=layer().values[24]<2;
+ $('cut-region').value=layer().values[46];
 }
 let displayedSpec,displayedTrailMode;
 function syncParameters(name){
@@ -261,24 +263,31 @@ function syncParameters(name){
  $('source-controls').hidden=!!spec;
  $('blade-fields').replaceChildren();
  $('blade-controls').hidden=trailMode!==5;
- const primary=trailMode===5?[1,2,20,21,22,24,25,26,31,3,4,11,6]:
-  trailMode===2?[1,23,9,24,25,26,31,7,8,10,5,6]:
-  trailMode!==null?[1,2,24,25,26,31,3,4,5,6]:[];
+ const primary=trailMode===5?[1,2,20,21,22,38,39,44,24,31,25,33,53,6]:
+  trailMode===2?[1,23,9,24,31,25,26,38,39,44,33,53,6]:
+  trailMode!==null?[1,2,24,31,25,26,38,39,44,33,53,6]:[];
  const blade=trailMode===5?[27,28,29,30]:[];
- const order=spec?.map((_,i)=>i).filter(i=>!primary.includes(i)&&!blade.includes(i))??[];
+ const order=trailMode===null?spec?.map((_,i)=>i)??[]:
+  [54,55,56,57,58,59,46,40,41,42,43,45,32,34,35,36,37,61,47,48,49,50,51,52,60,3,4,5,7,8,9,10,26,11,12,13,14,15,16,17,18,19].filter(i=>!primary.includes(i));
  [...primary,...blade,...order].forEach(i=>{
   const [label,min,max,step]=spec[i];
-  if(isFlow&&i===0||i>=20&&kernel==='trail'&&!primary.includes(i)&&!blade.includes(i))return;
+  if(isFlow&&i===0)return;
   let container='procedural-controls';
   const fluid=M.fluid(layer());
   if(blade.includes(i))container='blade-fields';
   else if(fluid){
-   const start=primary.includes(i)?undefined:primary.length&&i<7?7:Object.keys(fluid.sections).filter(n=>Number(n)<=i).pop();
+   const trailSections={3:47,4:47,5:47,26:7,60:47,61:32};
+   const start=primary.includes(i)?undefined:(kernel==='trail'?trailSections[i]:undefined)??Object.keys(fluid.sections).filter(n=>Number(n)<=i).pop();
    if(start!==undefined){
     container='fluid-'+start;
     if(!$(container)){
      const d=document.createElement('details');
      d.innerHTML='<summary>'+fluid.sections[start]+'</summary><div class="fields" id="'+container+'"></div>';
+     if(kernel==='trail'&&Number(start)===53){
+      const hint=document.createElement('small');
+      hint.textContent='가로 빛결 1은 빛결만 표시합니다. 원래 잔상과 섞으려면 값을 낮추세요.';
+      d.querySelector('.fields').append(hint);
+     }
      $('wave-groups').append(d);
     }
    }
@@ -315,6 +324,19 @@ function syncParameters(name){
     d.innerHTML='<summary>'+(i===8?(spec.length>16?'피크 · 감쇠 · 번짐':'피크 · 감쇠'):'디테일 · 움직임')+'</summary><div class="fields" id="'+container+'"></div>';
     $('wave-groups').append(d);
    }
+  }
+  if(kernel==='trail'&&i===46){
+   const row=document.createElement('label');
+   row.className='tc-field mode-field';row.textContent=label;
+   const region=document.createElement('select');
+   region.id='cut-region';region.setAttribute('aria-label',label);
+   EmberTrailShape.regions.forEach((name,index)=>region.add(new Option(name,index)));
+   region.onchange=()=>change(()=>layer().values[i]=Number(region.value));
+   const reset=document.createElement('button');
+   reset.type='button';reset.textContent='↺';reset.title=label+' 초기화';
+   reset.onclick=e=>{e.preventDefault();change(()=>layer().values[i]=spec[i][4]);};
+   row.append(region,reset);$(container).append(row);
+   return;
   }
   const title=trailMode!==null&&i===2&&trailMode!==5?'중심 위치':label;
   range(container,'slot-'+i,title,min,max,step,'parameter');
@@ -426,7 +448,7 @@ function stop(redraw=true){playing=false;cancelAnimationFrame(raf);$('play').tex
 function tick(now){if(!playing)return;if(document.hidden){last=now;raf=requestAnimationFrame(tick);return;}elapsed+=Math.min(.15,(now-last)/1000);last=now;if(elapsed>=1/state.fps){state.time+=elapsed/duration();elapsed=0;if(state.time>=1){if(state.loop)state.time%=1;else{state.time=1;stop();persist();return;}}draw();}raf=requestAnimationFrame(tick);}
 $('play').onclick=()=>{if(playing){stop();persist();return;}if(state.time>=1)state.time=0;playing=true;elapsed=0;last=performance.now();$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','애니메이션 일시정지');raf=requestAnimationFrame(tick);};$('rewind').onclick=()=>{stop(false);state.time=0;draw();persist();};$('timeline').oninput=e=>{const time=Number(e.target.value);stop(false);state.time=time;requestDraw();};$('timeline').onchange=persist;
 $('layer-name').onchange=e=>change(()=>layer().name=e.target.value.trim()||'Layer');$('blend').onchange=e=>change(()=>layer().blend=e.target.value);for(const key of ['polar','invert'])$(key).onchange=e=>change(()=>layer()[key]=e.target.checked);$('seed').onchange=e=>change(()=>layer().seed=Math.round(Math.max(0,Math.min(99999,Number(e.target.value)||0))));$('random-seed').onclick=()=>change(()=>layer().seed=Math.floor(Math.random()*100000));
-$('reset-layer').onclick=()=>change(()=>{const l=layer();if(l.values){l.values=M.procedural(l.type).values;delete l.profile;delete l.rayProfile;delete l.widthCurve;delete l.fadeCurve;return;}state.layers[state.selected]={...M.procedural(l.type),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...clone(layer()),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>change(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
+$('reset-layer').onclick=()=>change(()=>{const l=layer();if(l.values){l.values=M.procedural(l.type).values;delete l.profile;delete l.rayProfile;delete l.widthCurve;delete l.fadeCurve;delete l.headCurve;delete l.lengthCurve;return;}state.layers[state.selected]={...M.procedural(l.type),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...clone(layer()),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>change(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
 for(const [id,delta]of [['move-up',-1],['move-down',1]])$(id).onclick=()=>change(()=>{const from=state.selected,to=from+delta;if(to<0||to>=state.layers.length)return;[state.layers[from],state.layers[to]]=[state.layers[to],state.layers[from]];state.selected=to;});
 const outputSelect=$('resolution');
 for(const ratio of [2,4,8,.5,.25,.125]){

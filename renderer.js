@@ -175,12 +175,12 @@ class Renderer {
  bindProfile(program,layer){
   const gl=this.gl;
   if(program.loc('lengthMap')!==null){
-   const curves=['widthCurve','fadeCurve'].map(k=>EmberModel.lengthPoints(layer,k));
+   const curves=['widthCurve','fadeCurve','headCurve','lengthCurve'].map(k=>EmberModel.lengthPoints(layer,k));
    const id=JSON.stringify(curves);
    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.lengthMap);
    if(this.lastLength!==id){
-    const bytes=new Uint8Array(1024),[width,fade]=curves.map(p=>EmberWave.curve(p));
-    for(let i=0;i<256;i++){bytes[4*i]=width[i];bytes[4*i+1]=fade[i];}
+    const bytes=new Uint8Array(1024),[width,fade,head,length]=curves.map(p=>EmberWave.curve(p));
+    for(let i=0;i<256;i++){bytes[4*i]=width[i];bytes[4*i+1]=fade[i];bytes[4*i+2]=head[i];bytes[4*i+3]=length[i];}
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
     this.lastLength=id;
    }
@@ -225,7 +225,7 @@ class Renderer {
    gl.uniform1f(program.loc('flowSamples'),flowSamples);
   }
   gl.uniform1f(program.loc('sheetPixel'),1/(size*Math.min(layer.scaleX,layer.scaleY)));
-  const parameters=new Float32Array(32);
+  const parameters=new Float32Array(62);
   parameters.set(layer.values);
   EmberGeneratorShader.upload(gl,program,layer);
   gl.uniform1fv(program.loc('P[0]'),parameters);
