@@ -41,7 +41,7 @@ function range(container,key,label,min,max,step,scope='layer'){
   if(scope==='mod')setModifier(key.slice(4),value);
   else if(scope==='parameter'){
    layer().values[slot]=value;
-   if(slot===24)syncSplit();
+   if(slot===24||slot===54)syncTrailControls();
   }
   else if(scope==='layer')layer()[key]=value;
   else if(scope==='state'){
@@ -243,9 +243,10 @@ function syncModifiers(){
    !!modifierValue('fill')&&['Outline Width','Ring Width','Glow Power'].includes(label);
  });
 }
-function syncSplit(){
+function syncTrailControls(){
  if(M.fluid(layer())?.kernel!=='trail')return;
  $('control-slot-31').parentElement.hidden=layer().values[24]<2;
+ $('control-slot-59').parentElement.hidden=layer().values[54]===1;
  $('cut-region').value=layer().values[46];
 }
 let displayedSpec,displayedTrailMode;
@@ -263,9 +264,9 @@ function syncParameters(name){
  $('source-controls').hidden=!!spec;
  $('blade-fields').replaceChildren();
  $('blade-controls').hidden=trailMode!==5;
- const primary=trailMode===5?[1,2,20,21,22,38,39,44,24,31,25,33,53,6]:
-  trailMode===2?[1,23,9,24,31,25,26,38,39,44,33,53,6]:
-  trailMode!==null?[1,2,24,31,25,26,38,39,44,33,53,6]:[];
+ const primary=trailMode===5?[1,2,20,21,22,53,38,39,44,24,31,25,33,6]:
+  trailMode===2?[1,23,9,53,24,31,25,26,38,39,44,33,6]:
+  trailMode!==null?[1,2,53,24,31,25,26,38,39,44,33,6]:[];
  const blade=trailMode===5?[27,28,29,30]:[];
  const order=trailMode===null?spec?.map((_,i)=>i)??[]:
   [54,55,56,57,58,59,46,40,41,42,43,45,32,34,35,36,37,61,47,48,49,50,51,52,60,3,4,5,7,8,9,10,26,11,12,13,14,15,16,17,18,19].filter(i=>!primary.includes(i));
@@ -284,8 +285,9 @@ function syncParameters(name){
      const d=document.createElement('details');
      d.innerHTML='<summary>'+fluid.sections[start]+'</summary><div class="fields" id="'+container+'"></div>';
      if(kernel==='trail'&&Number(start)===53){
+      d.open=spec[53][4]>0;
       const hint=document.createElement('small');
-      hint.textContent='가로 빛결 1은 빛결만 표시합니다. 원래 잔상과 섞으려면 값을 낮추세요.';
+      hint.textContent='변형점마다 다른 폭으로 윤곽과 내부 결을 좌우로 밀어냅니다. 양끝 이동을 0으로 두면 좌우 끝을 고정합니다.';
       d.querySelector('.fields').append(hint);
      }
      $('wave-groups').append(d);
@@ -399,7 +401,7 @@ function sync(){
 
  const [name,label,category]=M.materials[layer().type];
  syncParameters(name);
- syncSplit();
+ syncTrailControls();
  syncProfile();
  const disk=layer().type===2&&layer().softness!==undefined;
  $('circle-controls').hidden=!disk;

@@ -59,3 +59,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T10:50:58.185Z — Unify mode and preset selection, add branching trails, independent blade and Delete shortcut
 
 - 2026-12-17T11:05:46.986Z — Add procedural trail surfaces, head and length curves, swept blade presets and Razor Echo
+
+- 2026-12-17T11:20:14.073Z — Deform trail geometry by row instead of compositing a separate glow

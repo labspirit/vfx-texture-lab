@@ -8,13 +8,16 @@ globalThis.EmberTrailShape=(()=>{
   unit('파임 랜덤',.6),unit('내부 구멍'),unit('찢어짐'),unit('경계 부드러움',.25),['파임 위치',0,4,1,0],
   unit('면 불투명도',1),['경계 밝기',0,2,.01,0],['경계 폭',.001,.12,.001,.016],
   unit('안쪽 그림자'),unit('접힘 하이라이트'),unit('방향 번짐'),
-  unit('가로 빛결'),['빛결 수',1,4,1,2],unit('꺾임 폭',.65),unit('번짐 길이',.67),
-  unit('미세 결',.55),unit('빛결 위치',.5),unit('빛결 간격',.5),
+  unit('가로 꺾임'),['변형점 수',1,4,1,2],unit('꺾임 폭',.65),unit('양끝 이동',.78),
+  unit('미세 굴곡',.55),unit('중심 X',.5),unit('변형점 간격',.5),
   unit('면 채움'),unit('끝 늘림')
  ];
  const regions=['시작점','꼬리','내부','외곽','전체'];
- const sections={32:'Distortion · 형태 변형',38:'Erosion · 파임과 찢어짐',47:'Shading · 면과 경계',53:'Streaks · 가로 빛결'};
+ const sections={32:'Distortion · 형태 변형',38:'Erosion · 파임과 찢어짐',47:'Shading · 면과 경계',53:'가로 꺾임 · 세부 설정'};
  const curves={
+  // Two asymmetric peaks, editable in Fade just like any other envelope.
+  Twin:[[0,.18],[.1,.3],[.2,.59],[.25,1],[.276,.33],[.32,.08],[.385,.012],
+        [.49,.075],[.61,.19],[.71,.54],[.75,1],[.78,.29],[.83,.04],[.91,0],[1,0]],
   Straight:[[0,0],[1,0]],
   Scoop:[[0,.007],[.05,.028],[.21,.054],[.39,.046],[.54,.004],[.6,.032],[.78,.15],[1,.21]],
   Scallop:[[0,.008],[.1,.055],[.24,.062],[.33,.018],[.39,.044],[.49,.038],[.6,.114],[.76,.065],[1,.019]],
@@ -44,13 +47,13 @@ globalThis.EmberTrailShape=(()=>{
    44:.59,45:.27,47:.55,48:.95,49:.015,51:.48,53:.38,54:3,55:.55,56:.48,57:.79,60:.84,61:.83
   }],
   ['Razor Echo','가로로 번지는 빛결','Straight','Flat',1,{
-   0:1,1:1,2:.5,3:.5,4:.5,5:.69,13:86,19:.46,53:1,54:2,55:.73,56:.64,57:.64,58:.51,59:.51
+   0:1,1:1,2:.5,3:1,4:1,5:.23,13:86,19:.46,53:1,54:2,55:.73,56:0,57:.64,58:.51,59:.51,60:1
   }]
  ];
  function register(insert,byName){
   for(const [name,label,head,length,seed,changes] of presets){
    const v=[5,1,.972,.95,.03,.58,seed,0,4,1,0,0,.55,25,.96,0,.04,0,0,.48];
-   insert('trail',name,label,'Gaussian','Flat',changes[0]===1?'Flat':'Tail',v);
+   insert('trail',name,label,changes[0]===1?'Plateau':'Gaussian','Flat',changes[0]===1?'Twin':'Tail',v);
    const spec=EmberParameters[name];
    const settings={27:.58,28:.012,29:.94,...changes};
    for(const [index,value] of Object.entries(settings))spec[index][4]=value;
@@ -58,36 +61,44 @@ globalThis.EmberTrailShape=(()=>{
   }
  }
  const shader=`
- // A row-wise displacement field, with a sharp advancing front and a much
- // longer falloff on the other side. All detail is indexed by height.
- float echoLight(vec2 pos,vec2 t){
-  float y=pos.y,seed=P[6],result=0.;
+ // Displace ordered control columns, then recover the original UV for a
+ // single material evaluation. The head, tail, holes and grain share this map.
+ float shearRow(vec2 pos,vec2 t){
+  float strength=P[53],count=P[54],seed=P[6],y=pos.y;
+  if(strength<=0.)return pos.x;
   float fine=.58*pathNoise(y,P[13],seed+93.,t,.91)+.42*pathNoise(y,P[13]*2.4,seed+77.,t,.98);
+  float stepX=1./count;
+  float spacing=P[59];
+  float prev=0.,source=0.;
   for(int i=0;i<4;i++){
-   float k=float(i);if(k>=P[54])break;
+   float k=float(i);if(k>=count)break;
    float id=seed+k*49.;
    float a=pathNoise(y,5.,id,t,.81);
    float b=pathNoise(y,11.,id+19.,t,.96);
    float c=pathNoise(y,23.,id+51.,t,.88);
    float d=pathNoise(y,43.,id+67.,t,.84);
-   float peaks=.181*a+.129*b+.061*c+.043*d;
-   float front=P[58]+P[59]*(k-.5*(P[54]-1.))+P[55]*(peaks+.076*fine*P[57]);
-   float s=pos.x-front;
-   float tail=.012+.31*P[56]*(.83+.27*b);
-   float tip=.005+.114*(1.-P[5]);
-   float distanceAlong=s/(s>0.?tip:tail);
-   float intensity=exp(-abs(distanceAlong))*profileAt(.5+.085*clamp(distanceAlong,-5.,5.));
-   float sheen=.32+.35*a+.23*c+.25*P[57]*fine;
-   sheen+=.23*pathNoise(y,7.,id+17.,t,.5);
-   result+=intensity*(.26+1.19*max(0.,sheen))*(.65+.35*exp(-abs(s)/.052));
+   float delta=P[55]*(.181*a+.129*b+.061*c+.043*d+.076*P[57]*fine);
+   float origin=(k+.5)*stepX;
+   float target=P[58]+(k-.5*(count-1.))*spacing*min(1.,stepX*2.)+delta*min(1.,stepX*2.);
+   float dest=mix(origin,target,strength);
+   // Keep the inverse continuous even when two neighbouring peaks meet.
+   float gap=.08*stepX;
+   if(i==0)prev=min(P[56]*(dest-origin),origin-gap);
+   dest=clamp(dest,prev+gap,1.+P[56]-(count-k)*gap);
+   if(pos.x<=dest){
+    float s=(pos.x-prev)/(dest-prev);
+    return mix(source,origin,s);
+   }
+   prev=dest;source=origin;
   }
-  return result;
+  float endX=max(prev+.08*stepX,1.+P[56]*(prev-source));
+  return mix(source,1.,(pos.x-prev)/(endX-prev));
  }
  // Head and Length run from the top of the image to the bottom.
  // Inverse mapping keeps the interior texture attached to the changing edge.
  float surfaceAt(vec2 xy,float secondsLocal,vec2 t){
   float seed=P[6];
-  vec2 p=xy;
+  vec2 p=vec2(shearRow(xy,t),xy.y);
   vec2 dir=vec2(cos(radians(P[37])),sin(radians(P[37])));
   float a=dot(p,dir),b=dot(p,vec2(-dir.y,dir.x));
   float fold=0.,fibre=0.;
@@ -148,12 +159,13 @@ globalThis.EmberTrailShape=(()=>{
   float hollow=(P[46]==3.||P[46]==4.)?1.:holes;
   float mask=mix(1.,smoothstep(-soft,soft,sdf),hollow);
   if(front>0.||P[32]+P[44]+P[48]>0.)mask*=smoothstep(-soft,soft,lead);
+  else if(P[53]>0.)mask*=smoothstep(-soft,0.,lead);
   if(back<1.||P[32]+P[44]>0.)mask*=1.-smoothstep(-soft,soft,p.x-back);
+  else if(P[53]>0.)mask*=1.-smoothstep(0.,soft,p.x-back);
   if(mask<=0.)return 0.;
   float u=clamp(local,0.,1.);
   u-=.57*P[33]*u*(1.-u);
-  float base=0.;
-  if(P[53]<1.)base=trailCore(vec2(u,1.-p.y),secondsLocal);
+  float base=trailCore(vec2(u,1.-p.y),secondsLocal);
   float rim=abs(lead);
   float inner=abs(sdf);
   float shade=1.-P[50]*.86*exp(-abs(rim-P[49]*3.)/(P[49]*2.));
@@ -178,13 +190,6 @@ globalThis.EmberTrailShape=(()=>{
   float gleam=P[51]*(.47*glint*(.55+.42*fibre)+.23*hollow*exp(-abs(sdf-.014)/.019)+1.18*lips);
   line+=P[48]*hollow*.61*exp(-inner/P[49]);
   float surface=base*max(0.,shade*P[47]+line+gleam);
-  if(P[53]>0.){
-   vec2 wf=lengthAt(u);
-   float across=abs(1.-p.y-P[2])*(P[0]==5.?.53:1.)/max(.001,P[1]*wf.x);
-   float band=(1.-smoothstep(.48,.53,across))*smoothstep(0.,.002,wf.x);
-   float echo=echoLight(vec2(u,p.y),t)*wf.y*band;
-   surface=mix(surface,echo,P[53]);
-  }
   return mask*surface;
  }
  float energyWave(vec2 pos,float secondsLocal){

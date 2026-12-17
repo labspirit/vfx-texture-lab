@@ -199,6 +199,43 @@
   }
   row(name+' restore',difference(initial,sample()).changed===0,'deterministic');
  }
+ // A coordinate transform cannot create light on a transparent source.
+ for(const name of ['Soft Light','Thin Energy','Silk Ribbon','Sharp Slash','Bullet Trail','Torn Sheet']){
+  const scene=M.newScene(),l=makeLayer(name);
+  scene.layers=[l];scene.resolution=192;
+  const frame=()=>render(scene,192,{time:.23});
+  l.values[53]=0;
+  const original=frame();
+  l.values[53]=1;
+  const bent=frame();
+  const changed=difference(original,bent).changed;
+  row(name+' shear',changed>50,changed+' pixels');
+  l.values[47]=l.values[48]=l.values[51]=l.values[27]=0;
+  row(name+' no overlay',frame().data.every((v,i)=>i%4!==3||v===0),'empty surface stays empty');
+ }
+ // Track the edges of a single user-drawn peak in the horizontal fade curve.
+ {
+  const scene=M.newScene(),l=makeLayer('Razor Echo');
+  scene.layers=[l];scene.resolution=192;
+  l.fadeCurve=[[0,0],[.18,0],[.25,1],[.32,0],[1,0]];
+  const spans=strength=>{
+   l.values[53]=strength;
+   const image=render(scene,192,{time:.23});
+   let maxRuns=0,lo=192,hi=0;
+   for(let y=8;y<184;y++){
+    let runs=0,inside=false;
+    for(let x=0;x<192;x++){
+     const lit=image.data[(y*192+x)*4+3]>28;
+     if(lit&&!inside){runs++;lo=Math.min(lo,x);hi=Math.max(hi,x);}
+     inside=lit;
+    }
+    maxRuns=Math.max(maxRuns,runs);
+   }
+   return {runs:maxRuns,motion:hi-lo};
+  };
+  const straight=spans(0),bent=spans(1);
+  row('Razor Echo single crest',straight.runs===1&&bent.runs===1&&straight.motion<=1&&bent.motion>24,JSON.stringify({straight,bent}));
+ }
  // Check endpoint positions in output pixels, independent of the DOM overlay.
  for(const name of ['Lightning Bolt','Silk Ribbon','Torn Blade']){
   const scene=M.newScene(),l=M.procedural(M.materials.findIndex(m=>m[0]===name));

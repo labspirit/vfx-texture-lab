@@ -154,7 +154,7 @@ globalThis.EmberPaths=(()=>{
   float center=P[2]+P[10]*offset*w+drift;
   float width=w*(.5-.22*abs(offset))*(1.+jitter*(.49*skew+.26*wave+.12*detail));
   float d=v-center;
-  if(mode==1.)width*=.33+.95*broad;
+  if(mode==1.)width*=mix(.33+.95*broad,1.64,P[60]);
   if(mode==2.){
    // Project a twisting sheet. The fold gets narrower and brighter as it turns.
    float phase=TAU*pathRand(k,seed);
@@ -196,7 +196,7 @@ globalThis.EmberPaths=(()=>{
   float line=pow(max(0.,core),.58+1.8*P[5]);
   if(P[60]>0.){
    float z=abs(d)/max(.0001,width);
-   float sheet=pow(max(0.,profileAt(.5+.5*sign(d)*pow(z,.6))),.63)*max(0.,1.-.38*z)*(1.-smoothstep(.92,1.,z));
+   float sheet=pow(max(0.,profileAt(.5+.5*sign(d)*pow(z,mode==1.?1.:.6))),.63)*max(0.,1.-.38*z)*(1.-smoothstep(.92,1.,z));
    line=mix(line,sheet,P[60]);
   }
   if(mode==0.)line*=.94+.06*cos(TAU*u-4.*t.x);

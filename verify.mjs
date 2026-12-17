@@ -67,6 +67,12 @@ for(const layer of trailGroup.modes.map(mode=>M.procedural(mode.types[0]))){
 }
 assert.equal(M.materials[205][0],'Lightning Bolt');
 assert.equal(M.materials[218][0],'Razor Echo');
+const razor=M.procedural(218);
+assert.deepEqual(M.lengthPoints(razor,'fadeCurve'),EmberTrailShape.curves.Twin);
+assert.equal(razor.values.length,62);
+razor.values.splice(53,7,.7,3,.24,.44,.78,.62,.31);
+razor.fadeCurve=[[0,.6],[.28,1],[1,.2]];
+assert.deepEqual(M.validate({...M.newScene(),layers:[razor]}).layers[0],razor);
 assert.deepEqual(EmberModel.lengthPoints(M.procedural(216),'headCurve'),EmberTrailShape.curves.Torn);
 assert.deepEqual(EmberModel.lengthPoints(M.procedural(213),'lengthCurve'),EmberTrailShape.curves.Sweep);
 assert.ok(trailGroup.types.filter(i=>i<=204).every(i=>M.procedural(i).values[53]===0));
