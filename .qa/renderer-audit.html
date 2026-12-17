@@ -10,7 +10,7 @@
  for(const [key,label,min,max,,def]of M.effects){const scene=M.clone(s);scene.effects[key]={enabled:true,value:key==='blur'?3:key==='sharp'?1:key==='toon'?3:key==='pixel'?9:key==='swirl'?1.1:key==='rgb'?4:key==='kaleido'?5:def||max};const diff=difference(base,render(scene));row(label,diff.changed>20,diff.changed+' pixels · MAD '+diff.mean.toFixed(3));await new Promise(r=>setTimeout(r,0));}
  const mono=M.clone(s);mono.gradient=false;const monoBase=render(mono);mono.effects.rgb={enabled:true,value:5};const monoDiff=difference(monoBase,render(mono));row('흑백 모드 색수차',monoDiff.changed>100,monoDiff.changed+' pixels');
  for(const size of [64,128,256]){const scan=M.clone(s),a=render(scan,size);scan.effects.scan={enabled:true,value:.7};const diff=difference(a,render(scan,size));const fraction=diff.changed/(size*size);row('스캔라인 '+size+'px',fraction>.2&&fraction<.45,(fraction*100).toFixed(2)+'% of pixels');}
- const tiled=M.clone(s);tiled.layers=[{...M.layer(1),opacity:1,offsetX:.11,seed:189}];tiled.tiling=true;tiled.tileBlend=.2;
+ const tiled=M.clone(s);tiled.layers=[{...M.layer(1),opacity:1,offsetX:.11,seed:189}];tiled.tiling=true;tiled.tileLock=false;tiled.tileBlend=.2;
  for(const key of ['none',...M.effects.map(e=>e[0])]){const scene=M.clone(tiled);if(key!=='none')scene.effects[key]={enabled:true,value:M.effects.find(e=>e[0]===key)[5]||1};const edge=edges(render(scene));row('심리스 경계 · '+key,edge.max<=3,'max '+edge.max+' · mean '+edge.mean.toFixed(4));await new Promise(r=>setTimeout(r,0));}
  const combo=M.clone(tiled);combo.effects.swirl={enabled:true,value:1.1};combo.effects.rgb={enabled:true,value:4};combo.effects.bloom={enabled:true,value:1};const edge=edges(render(combo));row('복합 후처리 + 타일링',edge.max<=3,'max '+edge.max);
  const before=render(s),all=M.clone(s);for(const fx of Object.values(all.effects))fx.enabled=true;const bypass=difference(before,render(all,128,{bypass:true}));row('전체 후처리 우회',bypass.mean<.5,'MAD '+bypass.mean.toFixed(4));
@@ -34,7 +34,7 @@
   const scene=M.newScene();
   scene.layers=[M.procedural(index)];
   scene.temporal=true;
-  scene.tiling=true;
+  scene.tiling=true;scene.tileLock=false;
   const first=render(scene,64,{time:0});
   const last=render(scene,64,{time:1});
   const middle=render(scene,64,{time:.37});
@@ -45,7 +45,7 @@
  }
  for(const method of Object.keys(M.tileMethods)){
   const scene=M.newScene();
-  scene.tiling=true;
+  scene.tiling=true;scene.tileLock=false;
   scene.layers=[{...M.procedural(8),tileMethod:method,offsetX:.22,rotation:20}];
   scene.repeatX=scene.repeatY=3;
   const seam=edges(render(scene,128));
@@ -59,7 +59,7 @@
  const middleFrame=difference(startFrame,render(motion,128,{time:.5}));
  row('시간 단독 · Fire',nearEnd.mean<1&&middleFrame.mean>1,'near '+nearEnd.mean+' · mid '+middleFrame.mean);
  const disc=M.newScene();
- disc.tiling=true;
+ disc.tiling=true;disc.tileLock=false;
  disc.layers[0].offsetX=.42;
  const wrapped=render(disc,128).data;
  disc.wrapTransform=false;
@@ -130,12 +130,54 @@
  }
  const advanced=M.newScene();
  advanced.temporal=true;
- advanced.tiling=true;
+ advanced.tiling=true;advanced.tileLock=false;
  advanced.layers=[makeLayer('PerlinNoise')];
  for(const mods of [{rate:-.5,phase:.25},{algorithm:1,fractal:2,scaleX:1.7,scaleY:2.2},{warp:.4,evolution:1},{algorithm:2}]){
   advanced.layers[0].mods=mods;
   const a=render(advanced,96,{time:0}),b=render(advanced,96,{time:.9999}),c=render(advanced,96,{time:.5});
   row('고급 노이즈 · '+JSON.stringify(mods),difference(a,b).mean<1&&difference(a,c).changed>20&&edges(c).max<=2,'loop '+difference(a,b).mean+' edge '+edges(c).max);
+ }
+ // Legacy tests above verify endpoint duplication with Tile Lock off.
+ // A locked texture samples texel centers. Compare its seam to the same
+ // neighborhood shifted into the interior, including the first differences.
+ const lock=M.newScene();
+ lock.tiling=true;lock.time=.29;
+ const n=128;
+ const alpha=(image,x,y)=>image.data[((y+n)%n*n+(x+n)%n)*4+3];
+ function seamShift(a,b){
+  let value=0,slope=0;
+  for(let i=0;i<n;i++)for(const horizontal of [true,false]){
+   const sample=(img,j,offset)=>alpha(img,(horizontal?j:i)+offset,(horizontal?i:j)+offset);
+   const error=j=>sample(a,j,0)-sample(b,j,32);
+   value=Math.max(value,Math.abs(error(-1)),Math.abs(error(0)));
+   slope=Math.max(slope,Math.abs(error(0)-error(-1)),Math.abs(error(1)-error(0)));
+  }
+  return [value,slope];
+ }
+ for(const name of 'PerlinNoise FbmNoise SimplexNoise Wrinkle AbsNoise Smoke Cloud ToxicCloud StripeNoise DistortionWave CyberBlock GlitchBlock Halftone Grain FractalCamo Lava VoronoiNoise VoronoiCell CellularEdge Crystal VoronoiFluid Checker RoundChecker GradientChecker DiamondChecker SquareGrid CrossGrid SquareGridDash TriGrid Dots SquareGridPolka DotMatrix RandomTiles PyramidPattern Bricks Fabric Weave Scanline Zigzag Crosshatch PixelNoise FlowLines'.split(' ')){
+  const l=makeLayer(name);
+  if(name==='StripeNoise')l.values=[12.3,3.5,32,1];
+  if(name==='Bricks'||name==='Weave')l.values[name==='Bricks'?1:0]=7;
+  if(name.endsWith('Checker'))l.values=[7,9,...l.values.slice(2)];
+  if(name==='PerlinNoise')l.mods={warp:.13,evolution:.4,iterations:2,frequency:3.7};
+  l.rotation=82;l.scaleX=.46;l.scaleY=1.1;
+  lock.layers=[l];
+  const a=render(lock,n);
+  l.offsetX=.25;l.offsetY=-.25;
+  const b=render(lock,n);
+  const [v,d]=seamShift(a,b);
+  row('Tile Lock · '+name,v<=1&&d<=2,'pixel '+v+' slope '+d);
+ }
+ for(const name of ['PerlinNoise','FbmNoise','SimplexNoise','Wrinkle','Smoke','VoronoiNoise']){
+  lock.layers=[makeLayer(name)];
+  const image=render(lock,n);
+  let inside=0,edge=0;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+   const diff=Math.abs(alpha(image,j,i)-alpha(image,j-1,i))+Math.abs(alpha(image,i,j)-alpha(image,i,j-1));
+   if(j===0)edge+=diff;else inside+=diff;
+  }
+  const ratio=edge*(n-1)/Math.max(1,inside);
+  row('경계 기울기 · '+name,ratio>.1&&ratio<3,'ratio '+ratio.toFixed(3));
  }
  for(const scene of [s,combo]){const out=document.createElement('canvas');renderer.render(out,scene,{size:256});document.getElementById('pictures').append(out);}
  document.getElementById('summary').textContent=(failures?'FAIL':'PASS')+' · '+(total-failures)+' / '+total+' 검사 통과';document.getElementById('summary').className=failures?'fail':'pass';

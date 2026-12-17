@@ -46,7 +46,7 @@
  for(int i=0;i<10;i++){
   if(float(i)>=gen_octaves)break;
   vec2 point=coord+.1*t;
-  if(smoothNoise>.5){
+  if(smoothNoise>.5||lockedGrid>.5){
    gridPeriod=max(vec2(1.),floor(span+.5));
    point*=mix(vec2(1.),gridPeriod/max(span,vec2(.0001)),periodAxes);
    span*=gen_lacunarity;

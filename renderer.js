@@ -85,9 +85,14 @@ function fieldProgram(names){
   vec2 local=uv-.5-placement.xy;
   local-=floor(local+.5)*wrapAxes;
   float c=cos(angle),s=sin(angle);
+  if(lockedGrid>.5){c=floor(c+.5);s=floor(s+.5);}
   vec2 pivot=vec2(gen_pivotX,gen_pivotY);
   vec2 p=2.*(mat2(c,-s,s,c)*(local-pivot)/placement.zw+pivot);
-  p=modifyPoint(p,seconds);
+  if(lockedGrid>.5){
+   p-=2.*floor(.5*p+.5)*periodAxes;
+   p=tileWarp(p,seconds);
+   p-=2.*floor(.5*p+.5)*periodAxes;
+  }else p=modifyPoint(p,seconds);
   float value=0.;
   ${dispatch.join('\n')}
   value=clamp(adjustOutput(value),0.,1.);
@@ -132,12 +137,13 @@ class Renderer {
  }
  makeTexture(){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v]of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t;}
  use(prog){const gl=this.gl;gl.useProgram(prog.p);const a=gl.getAttribLocation(prog.p,'a');gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);}
- drawField(layer,seconds,wrap,period,loopGrid){
+ drawField(layer,seconds,wrap,period,loopGrid,locked){
   const gl=this.gl;
   const {program,index}=this.getField(EmberModel.materials[layer.type][0]);
   this.use(program);
   gl.uniform2fv(program.loc('wrapAxes'),wrap);
   gl.uniform2fv(program.loc('periodAxes'),period);
+  gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
   const parameters=new Float32Array(16);
   parameters.set(layer.values);
   EmberGeneratorShader.upload(gl,program,layer);
@@ -156,10 +162,11 @@ class Renderer {
   const name=EmberModel.materials[layer.type][0];
   const method=state.tiling?EmberModel.tileMethod(layer):'off';
   const axes=[Number(state.tiling&&state.tileX),Number(state.tiling&&state.tileY)];
-  const wrap=method==='wrap'&&state.wrapTransform?axes:[0,0];
+  const direct=EmberModel.nativeTile(layer,state);
+  const wrap=!direct&&(EmberModel.locked(state)||method==='wrap'&&state.wrapTransform)?axes:[0,0];
   const nativeNoise=method==='periodic'&&['PerlinNoise','FbmNoise'].includes(name);
   const nativeCells=method==='cellular'&&['VoronoiNoise','VoronoiCell','Cell','CellularEdge','Crystal'].includes(name);
-  const period=nativeNoise||nativeCells?axes:[0,0];
+  const period=direct?(Math.abs(layer.rotation)===90?axes.slice().reverse():axes):nativeNoise||nativeCells?axes:[0,0];
   const phase=state.temporal?time-Math.floor(time):time;
   const mods=layer.mods||{};
   const moving=animated(layer);
@@ -176,7 +183,7 @@ class Renderer {
    loopGrid=[z+(mods.phase??0),span];
   }
   const weight=state.temporal&&moving&&!periodicTime?phase*phase*(3-2*phase):0;
-  const resolve=state.tiling||weight>0;
+  const resolve=(state.tiling&&!direct)||weight>0;
   for(let pass=0;pass<(weight>0?2:1);pass++){
    let texture=output;
    if(resolve){
@@ -188,7 +195,7 @@ class Renderer {
     }
    }
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
-   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid);
+   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct);
    else{
     this.use(this.source);
     EmberGeneratorShader.upload(gl,this.source,layer);
@@ -210,7 +217,7 @@ class Renderer {
   gl.uniform1i(program.loc('currentFrame'),0);
   const modes={off:0,mirror:1,uv:2,wrap:3,torus:4,periodic:5,cellular:6,blend:7,beam:8};
   const native=layer.values&&(nativeNoise||nativeCells)&&layer.rotation===0&&layer.scaleX===1&&layer.scaleY===1;
-  gl.uniform1f(program.loc('method'),native?2:modes[method]);
+  gl.uniform1f(program.loc('method'),direct?0:native?2:modes[method]);
   gl.uniform2fv(program.loc('axes'),axes);
   const beam=method==='beam';
   gl.uniform2f(program.loc('beamFade'),beam&&name!=='LaserBeam'?1:0,beam&&name==='LaserBeam'?1:0);
@@ -238,7 +245,10 @@ class Renderer {
    bank.composite=null;
   }
   gl.viewport(0,0,size,size);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);
-  const layers=options.material===undefined?state.layers:[EmberModel.procedural(options.material)];
+  const sourceLayers=options.material===undefined?state.layers:[EmberModel.procedural(options.material)];
+  const layers=sourceLayers.map(l=>EmberModel.tileLayer(l,state));
+  const locked=EmberModel.locked(state)&&options.material===undefined;
+  const direct=locked&&layers.every(l=>!l.visible||EmberModel.nativeTile(l,state));
   const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
   p.push(...(l?[l.radius,disk?-l.power:l.noise,disk?l.softness:l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[0,0,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
   if(layers.some(l=>l.visible&&!l.values)){
@@ -250,7 +260,7 @@ class Renderer {
    const l=layers[i];
    if(!l.visible)continue;
    const {name,opacity,blend,polar,visible,scrollX,scrollY,...field}=l;
-   const key=JSON.stringify([size,field,state.tiling&&[state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
+   const key=JSON.stringify([size,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
     animated(l)?[time,state.temporal,state.duration,state.loop]:l.smoothNoise?[state.temporal]:null]);
    composition.push([i,key,opacity,blend,polar]);
    if(bank.keys[i]===key)continue;
@@ -276,7 +286,7 @@ class Renderer {
    bank.composite=compositeKey;
    this.stats.composites++;
   }
-  const postKey=JSON.stringify([size,compositeKey,state.gradient,state.stops,state.effects,state.directionalAngle,
+  const postKey=JSON.stringify([locked,direct,size,compositeKey,state.gradient,state.stops,state.effects,state.directionalAngle,
    state.tiling,state.tileX,state.tileY,state.repeatX,state.repeatY,state.edgeFade,state.tileBlend,
    channel,!!options.opaque,!!options.bypass,options.material!==undefined]);
   if(this.lastTarget===target&&this.lastPost===postKey&&target.width===size&&target.height===size){
@@ -285,6 +295,11 @@ class Renderer {
   }
   this.stats.posts++;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);const output=this.getPost(state,options);this.use(output);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bank.texture);gl.uniform1i(output.loc('src'),0);
+  const pot=(size&(size-1))===0;
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,locked&&pot&&state.tileX?gl.REPEAT:gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,locked&&pot&&state.tileY?gl.REPEAT:gl.CLAMP_TO_EDGE);
+  const distortPost=!options.bypass&&['swirl','kaleido','pixel','scan','mirror'].some(k=>state.effects[k]?.enabled);
+  gl.uniform1f(output.loc('tileLock'),locked?(direct&&!distortPost?2:1):0);
   const stops=[];for(let i=0;i<8;i++){const s=state.stops[Math.min(i,state.stops.length-1)];stops.push(...[1,3,5].map(j=>parseInt(s.color.slice(j,j+2),16)/255),s.position);}gl.uniform4fv(output.loc('stops[0]'),new Float32Array(stops));gl.uniform1f(output.loc('stopCount'),state.stops.length);
   gl.uniform2f(output.loc('tileAxes'),Number(state.tileX),Number(state.tileY));
   gl.uniform2f(output.loc('repetitions'),state.repeatX,state.repeatY);

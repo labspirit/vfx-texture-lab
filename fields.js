@@ -3,9 +3,35 @@ globalThis.EmberFieldMath = `
 uniform float P[16], kind, seconds;
 uniform vec4 placement;
 uniform vec2 periodAxes, loopGrid;
-uniform float smoothNoise;
+uniform float smoothNoise,lockedGrid;
+vec2 tileWarp(vec2 p,float clockTime){
+ // Displacements repeat every two local units, even with a moving domain.
+ if(gen_twist!=0.){
+  vec2 radial=sin(PI*p);
+  p+=.1*gen_twist*vec2(-radial.y,radial.x);
+ }
+ if(gen_warp>0.){
+  float cells=max(1.,floor(2.*gen_frequency+.5));
+  for(int j=0;j<5;j++){
+   if(float(j)>=gen_iterations)break;
+   vec2 q=.5*p*cells+clockTime*gen_evolution;
+   vec2 a=floor(q),f=fract(q);
+   vec2 w=f*f*f*(10.+f*(6.*f-15.));
+   vec2 disp=vec2(0.);
+   for(int i=0;i<4;i++){
+    vec2 offset=vec2(mod(float(i),2.),floor(float(i)*.5));
+    vec2 id=mod(a+offset,cells);
+    vec2 weight=mix(1.-w,w,offset);
+    disp+=weight.x*weight.y*vec2(hash(id,gen_randomSeed),hash(id,gen_randomSeed+3.));
+   }
+   p+=gen_warp*(disp-.5)*2./(1.+float(j));
+  }
+ }
+ return p;
+}
 vec3 fade5(vec3 f){return f*f*f*(10.+f*(6.*f-15.));}
 vec2 gridPeriod=vec2(1.);
+vec2 fieldSpan=vec2(0.);
 vec2 periodicId(vec2 id){
  return mix(id,mod(id,gridPeriod),periodAxes);
 }
@@ -29,7 +55,7 @@ float lattice(vec2 corner,vec2 delta,bool gradient){
 }
 float interpolateGrid(vec2 point,bool gradient){
  vec2 origin=floor(point), pos=fract(point), w=smoothstep(0.,1.,pos);
- if(smoothNoise>.5)w=fade5(vec3(pos,0.)).xy;
+ if(smoothNoise>.5||lockedGrid>.5)w=fade5(vec3(pos,0.)).xy;
  vec2 X=vec2(1.,0.),Y=X.yx;
  float lower=mix(lattice(origin,pos,gradient),lattice(origin+X,pos-X,gradient),w.x);
  float upper=mix(lattice(origin+Y,pos-Y,gradient),lattice(origin+1.,pos-1.,gradient),w.x);
@@ -64,7 +90,8 @@ float fractal(vec2 q,float count,float ratio,float gain){
  for(int j=0;j<10;j++){
   if(float(j)>=count)break;
   float span=max(.0001,P[0]*frequency);
-  vec2 extent=span*(smoothNoise>.5?vec2(gen_scaleX,gen_scaleY):vec2(1.));
+  vec2 extent=span*((smoothNoise>.5||lockedGrid>.5)?vec2(gen_scaleX,gen_scaleY):vec2(1.));
+  if(lockedGrid>.5&&fieldSpan.x>0.)extent=fieldSpan*frequency;
   gridPeriod=max(vec2(1.),floor(extent+.5));
   result+=weight*evolvingNoise(frequency*q*mix(vec2(1.),gridPeriod/extent,periodAxes),float(j));
   norm+=weight;
@@ -76,6 +103,7 @@ float fractal(vec2 q,float count,float ratio,float gain){
 float octave(vec2 q,float count){return fractal(q,count,2.,.5);}
 float perm(float n){return mod(n*(34.*n+10.),289.);}
 float cornerWeight(vec2 cell,vec2 v){
+ if(lockedGrid>.5)cell=periodicId(cell);
  float index=perm(perm(cell.y)+cell.x);
  float x=2.*fract(index/41.)-1.;
  vec2 g=vec2(x-floor(x+.5),abs(x)-.5);
@@ -85,10 +113,11 @@ float cornerWeight(vec2 cell,vec2 v){
 }
 float simplex(vec2 q){
  const float skew=.366025403784439, unskew=.211324865405187;
+ if(lockedGrid>.5){q+=vec2(.317,.213);q-=unskew*(q.x+q.y);}
  vec2 cell=floor(q+skew*(q.x+q.y));
  vec2 d=q-cell+unskew*(cell.x+cell.y);
  vec2 side=d.x>d.y?vec2(1,0):vec2(0,1);
- cell=mod(cell,289.);
+ if(lockedGrid<.5)cell=mod(cell,289.);
  float sum=cornerWeight(cell,d)+cornerWeight(cell+side,d-side+unskew);
  return .5+65.*(sum+cornerWeight(cell+1.,d-.57735026919));
 }
@@ -106,6 +135,12 @@ vec2 cellDistances(vec2 point,float jitter,bool square){
  }
  return best;
 }
+vec2 tilePoint(vec2 q,float freq){
+ if(lockedGrid<.5)return q;
+ vec2 span=P[0]*freq*vec2(gen_scaleX,gen_scaleY);
+ gridPeriod=max(vec2(1.),floor(span+.5));
+ return q*mix(vec2(1.),gridPeriod/span,periodAxes);
+}
 float terrain(vec2 q,float exponent){
  float height=0.;
  for(int j=0;j<5;j++){
@@ -122,12 +157,20 @@ globalThis.EmberFields = {
  PerlinNoise: 'return P[3]*fractal(q*P[0]+.1*t,P[1],2.,P[2]);',
  FbmNoise: 'return fractal(q*P[0]+.1*t,P[1],P[2],P[3]);',
  DistortionWave: `
+  fieldSpan=vec2(P[2]);
   q.x+=P[1]*sin(P[0]*q.y+2.*t);
   q.y+=P[1]*cos(P[0]*q.x+2.*t);
   return octave(q*P[2],5.);`,
  StripeNoise: `
   vec2 axis=ray(radians(P[2]));
   vec2 coord=mat2(axis,vec2(-axis.y,axis.x))*q*vec2(P[0],P[1]);
+  if(lockedGrid>.5){
+   // Each unit translation advances by an integer number of lattice periods.
+   float den=max(.001,min(P[0],P[1]));
+   vec2 dir=floor(axis*clamp(den,1.,5.)+.5);
+   fieldSpan=vec2(P[0],P[1])/max(1.,length(dir));
+   coord=mat2(dir,vec2(-dir.y,dir.x))*q*fieldSpan;
+  }
   return .5+P[3]*(octave(coord+.1*t,4.)-.5);`,
  ToxicCloud: `
   q*=P[0];
@@ -153,7 +196,7 @@ globalThis.EmberFields = {
   for(int j=0;j<8;j++){
    if(float(j)>=P[1])break;
    float freq=exp2(float(j));
-   sum+=simplex(q*(P[0]*freq)+.05*t)*(.5/freq);
+   sum+=simplex(tilePoint(q*(P[0]*freq)+.05*t,freq))*(.5/freq);
   }
   return sum;`,
  Lava: 'return pow(smoothstep(-.05,.05,octave(q*P[0]+.05*t,6.)-P[1]),P[2]);',
@@ -162,7 +205,7 @@ globalThis.EmberFields = {
   q*=P[0];
   for(int j=0;j<10;j++){
    if(float(j)>=P[1])break;
-   level-=weight*abs(2.*perlin(q)-1.);
+   level-=weight*abs(2.*perlin(tilePoint(q,exp2(float(j))))-1.);
    q*=2.;
    weight*=P[2];
   }
@@ -180,7 +223,7 @@ globalThis.EmberFields = {
   for(int j=0;j<8;j++){
    if(float(j)>=P[2])break;
    float freq=exp2(float(j));
-   sum+=abs(simplex((q*P[0]+.5*t)*freq))/freq;
+   sum+=abs(simplex(tilePoint((q*P[0]+.5*t)*freq,freq)))/freq;
   }
   return pow(sum,P[1]);`,
  FractalCamo: `
@@ -229,6 +272,7 @@ globalThis.EmberFields = {
   vec2 flow=vec2(.5*p.x*P[3]/P[4],q.y)*3.-vec2(0.,2.*t);
   return pow(max(0.,(1.-q.y)*P[0]*P[1]*octave(flow,6.)),P[2]);`,
  Cloud: `
+  fieldSpan=3./vec2(P[0],P[1]);
   vec2 cloud=p*1.5/vec2(P[0],P[1])+.05*t;
   return P[3]+P[2]*smoothstep(1.-P[4],1.,octave(cloud,6.));`,
  Caustics: `

@@ -1,6 +1,6 @@
 /* Viewport controls stay outside the render targets used for export. */
 'use strict';
-globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, refresh, repetitions}) {
+globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, refresh, locked, effective, repetitions}) {
   const {stage} = viewer;
   const tools = document.createElement('div');
   tools.id = 'transform-tools';
@@ -39,7 +39,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
 
   function update() {
     if (!mode) return;
-    const current = layer();
+    const current = effective();
     const side = viewer.resolution * viewer.view.zoom;
     const [nx,ny]=repetitions();
     widget.style.left = viewer.width / 2 + viewer.view.x + current.offsetX * side / nx - 88 + 'px';
@@ -118,6 +118,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     begin();
     drag = {
       id:event.pointerId, axis:handle.dataset.axis, target,
+      applied:{...effective()},
       start:Object.fromEntries(Object.keys(initial).map(key => [key, target[key]])),
       x:event.clientX, y:event.clientY, cx:box.left + box.width/2, cy:box.top + box.height/2,
       counts:repetitions(), side:viewer.resolution * viewer.view.zoom
@@ -125,12 +126,14 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     widget.setPointerCapture(drag.id);
   });
   function clamp(key, value) {
+    if(locked()&&key.startsWith('offset'))return value-Math.floor(value+.5);
     const [min, max] = EmberModel.bounds[key];
     return Math.max(min, Math.min(max, value));
   }
   widget.addEventListener('pointermove', event => {
     if (!drag || event.pointerId !== drag.id) return;
-    const {axis, start, target, side, cx, cy} = drag;
+    const {axis, target, side, cx, cy} = drag;
+    const start=drag.applied;
     const dx = event.clientX - drag.x;
     const dy = drag.y - event.clientY;
     if (mode === 'w') {
@@ -139,7 +142,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     } else if (mode === 'e') {
       const delta = Math.atan2(cy-event.clientY, event.clientX-cx) - Math.atan2(cy-drag.y, drag.x-cx);
       const angle = start.rotation + delta * 180 / Math.PI;
-      const snapped = event.shiftKey ? Math.round(angle / 15) * 15 : angle;
+      const snapped = locked()?Math.round(angle/90)*90:event.shiftKey ? Math.round(angle / 15) * 15 : angle;
       target.rotation = (snapped + 540) % 360 - 180;
     } else if (axis === 'both') {
       const [min, max] = EmberModel.bounds.scaleX;

@@ -150,3 +150,5 @@
 #layer-preset-form button[type=submit] {background:#2566cb}
 #preset-error {color:#ffb3ac}
 @media(max-height:690px){#studio #library .browser-filters {position:static}}
+
+#studio #lock-info {display:block;color:#eca955;line-height:1.5;font-size:11px;margin:2px 0 6px}

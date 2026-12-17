@@ -21,7 +21,8 @@
     float nearest=9.;
     for(int k=0;k<9;k++){
       vec2 id=floor(samplePos)+vec2(mod(float(k),3.),floor(float(k)/3.))-1.;
-      vec2 jitter=${hashPair('id')};
+      gridPeriod=vec2(max(1.,P[0]));
+      vec2 jitter=${hashPair('(lockedGrid>.5?periodicId(id):id)')};
       ${adjust}
       vec2 delta=(id-floor(samplePos))+jitter-fract(samplePos);
       nearest=min(nearest,dot(delta,delta));

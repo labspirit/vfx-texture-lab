@@ -66,11 +66,17 @@
     `,
     Crosshatch: cell + `
       vec2 angles = radians(vec2(P[1],P[3]));
-      vec2 distanceToLine = abs(2.*fract(q.x*cos(angles)+q.y*sin(angles))-1.);
+      vec2 direction=q.x*cos(angles)+q.y*sin(angles);
+      if(lockedGrid>.5)direction=(q.x*floor(P[0]*cos(angles)+.5)+q.y*floor(P[0]*sin(angles)+.5))/P[0];
+      vec2 distanceToLine = abs(2.*fract(direction)-1.);
       return step(min(distanceToLine.x,distanceToLine.y), P[2]);
     `,
     TriGrid: cell + `
       vec3 phase = vec3(q.y, .5*q.y + .8660254*q.x, .5*q.y - .8660254*q.x);
+      if(lockedGrid>.5){
+       float dx=floor(.8660254*P[0]+.5)*q.x/P[0];
+       phase.yz=.5*q.y+vec2(dx,-dx);
+      }
       vec3 dist = abs(2.*fract(phase)-1.);
       return 1.-smoothstep(P[1],P[1]+.05,min(dist.x,min(dist.y,dist.z)));
     `,
@@ -104,7 +110,13 @@
       return d.y<P[1] ? .5-d.y*P[2] : 0.;
     `,
     Halftone: spin + `
-      float value = .5*sin(q.x)*sin(q.y)-.25*(p.x+p.y);
+      float ramp=.25*(p.x+p.y);
+      if(lockedGrid>.5){
+       vec2 cycles=floor(vec2(cos(angle),sin(angle))*P[0]/(2.*PI)+.5);
+       q=PI*mat2(cycles,vec2(-cycles.y,cycles.x))*(p+1.);
+       ramp=.125*dot(sin(PI*p),vec2(1.));
+      }
+      float value = .5*sin(q.x)*sin(q.y)-ramp;
       return smoothstep(-.1*P[2],.1*P[2],value);
     `,
     SweepGradient: 'return fract(P[0]*(.5+a/(2.*PI)+P[1]/360.));',

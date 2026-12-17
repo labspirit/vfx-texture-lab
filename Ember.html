@@ -151,6 +151,8 @@
 #layer-preset-form button[type=submit] {background:#2566cb}
 #preset-error {color:#ffb3ac}
 @media(max-height:690px){#studio #library .browser-filters {position:static}}
+
+#studio #lock-info {display:block;color:#eca955;line-height:1.5;font-size:11px;margin:2px 0 6px}
 </style></head><body>
 <div id="tc-layout-proposals"><div id="studio" class="tc-app tc-classic">
 <header class="tc-header"><strong class="tc-brand">TextureCreate</strong><span class="tc-badge">EMBER</span><div class="ui-controls"><label for="ui-scale">UI 크기</label><input id="ui-scale" type="range" min="80" max="140" step="5" value="100" aria-label="UI 크기"><output id="ui-scale-value" for="ui-scale">100%</output><button id="reset-ui">UI 초기화</button></div><div class="tc-header-actions"><button id="undo" title="실행 취소 (Ctrl+Z)" disabled>↶</button><button id="redo" title="다시 실행 (Ctrl+Shift+Z)" disabled>↷</button><button id="save-preset">프리셋 저장</button><button id="load-preset">불러오기</button></div></header>
@@ -172,6 +174,8 @@
   <label class="tc-check"><span>시간 심리스</span><input id="temporal" type="checkbox"></label>
   <label class="tc-check" id="noise-mode" title="선택 레이어에 5차 보간과 정규화를 적용합니다. 시간 심리스를 켜면 지원 모드에서 주기적 3D 노이즈를 사용합니다."><span>고급 노이즈</span><input id="smooth-noise" type="checkbox"></label>
   <div id="spatial-options">
+   <label class="tc-check"><span>Tile Lock</span><input id="tileLock" type="checkbox" checked></label>
+   <small id="lock-info"></small>
    <label class="tc-field">선택 레이어 방식<select id="tile-method"></select></label>
    <output id="resolved-method"></output>
    <div class="axis-options">반복 축 <button id="tileX">X</button><button id="tileY">Y</button></div>
@@ -444,9 +448,35 @@ globalThis.EmberFieldMath = `
 uniform float P[16], kind, seconds;
 uniform vec4 placement;
 uniform vec2 periodAxes, loopGrid;
-uniform float smoothNoise;
+uniform float smoothNoise,lockedGrid;
+vec2 tileWarp(vec2 p,float clockTime){
+ // Displacements repeat every two local units, even with a moving domain.
+ if(gen_twist!=0.){
+  vec2 radial=sin(PI*p);
+  p+=.1*gen_twist*vec2(-radial.y,radial.x);
+ }
+ if(gen_warp>0.){
+  float cells=max(1.,floor(2.*gen_frequency+.5));
+  for(int j=0;j<5;j++){
+   if(float(j)>=gen_iterations)break;
+   vec2 q=.5*p*cells+clockTime*gen_evolution;
+   vec2 a=floor(q),f=fract(q);
+   vec2 w=f*f*f*(10.+f*(6.*f-15.));
+   vec2 disp=vec2(0.);
+   for(int i=0;i<4;i++){
+    vec2 offset=vec2(mod(float(i),2.),floor(float(i)*.5));
+    vec2 id=mod(a+offset,cells);
+    vec2 weight=mix(1.-w,w,offset);
+    disp+=weight.x*weight.y*vec2(hash(id,gen_randomSeed),hash(id,gen_randomSeed+3.));
+   }
+   p+=gen_warp*(disp-.5)*2./(1.+float(j));
+  }
+ }
+ return p;
+}
 vec3 fade5(vec3 f){return f*f*f*(10.+f*(6.*f-15.));}
 vec2 gridPeriod=vec2(1.);
+vec2 fieldSpan=vec2(0.);
 vec2 periodicId(vec2 id){
  return mix(id,mod(id,gridPeriod),periodAxes);
 }
@@ -470,7 +500,7 @@ float lattice(vec2 corner,vec2 delta,bool gradient){
 }
 float interpolateGrid(vec2 point,bool gradient){
  vec2 origin=floor(point), pos=fract(point), w=smoothstep(0.,1.,pos);
- if(smoothNoise>.5)w=fade5(vec3(pos,0.)).xy;
+ if(smoothNoise>.5||lockedGrid>.5)w=fade5(vec3(pos,0.)).xy;
  vec2 X=vec2(1.,0.),Y=X.yx;
  float lower=mix(lattice(origin,pos,gradient),lattice(origin+X,pos-X,gradient),w.x);
  float upper=mix(lattice(origin+Y,pos-Y,gradient),lattice(origin+1.,pos-1.,gradient),w.x);
@@ -505,7 +535,8 @@ float fractal(vec2 q,float count,float ratio,float gain){
  for(int j=0;j<10;j++){
   if(float(j)>=count)break;
   float span=max(.0001,P[0]*frequency);
-  vec2 extent=span*(smoothNoise>.5?vec2(gen_scaleX,gen_scaleY):vec2(1.));
+  vec2 extent=span*((smoothNoise>.5||lockedGrid>.5)?vec2(gen_scaleX,gen_scaleY):vec2(1.));
+  if(lockedGrid>.5&&fieldSpan.x>0.)extent=fieldSpan*frequency;
   gridPeriod=max(vec2(1.),floor(extent+.5));
   result+=weight*evolvingNoise(frequency*q*mix(vec2(1.),gridPeriod/extent,periodAxes),float(j));
   norm+=weight;
@@ -517,6 +548,7 @@ float fractal(vec2 q,float count,float ratio,float gain){
 float octave(vec2 q,float count){return fractal(q,count,2.,.5);}
 float perm(float n){return mod(n*(34.*n+10.),289.);}
 float cornerWeight(vec2 cell,vec2 v){
+ if(lockedGrid>.5)cell=periodicId(cell);
  float index=perm(perm(cell.y)+cell.x);
  float x=2.*fract(index/41.)-1.;
  vec2 g=vec2(x-floor(x+.5),abs(x)-.5);
@@ -526,10 +558,11 @@ float cornerWeight(vec2 cell,vec2 v){
 }
 float simplex(vec2 q){
  const float skew=.366025403784439, unskew=.211324865405187;
+ if(lockedGrid>.5){q+=vec2(.317,.213);q-=unskew*(q.x+q.y);}
  vec2 cell=floor(q+skew*(q.x+q.y));
  vec2 d=q-cell+unskew*(cell.x+cell.y);
  vec2 side=d.x>d.y?vec2(1,0):vec2(0,1);
- cell=mod(cell,289.);
+ if(lockedGrid<.5)cell=mod(cell,289.);
  float sum=cornerWeight(cell,d)+cornerWeight(cell+side,d-side+unskew);
  return .5+65.*(sum+cornerWeight(cell+1.,d-.57735026919));
 }
@@ -547,6 +580,12 @@ vec2 cellDistances(vec2 point,float jitter,bool square){
  }
  return best;
 }
+vec2 tilePoint(vec2 q,float freq){
+ if(lockedGrid<.5)return q;
+ vec2 span=P[0]*freq*vec2(gen_scaleX,gen_scaleY);
+ gridPeriod=max(vec2(1.),floor(span+.5));
+ return q*mix(vec2(1.),gridPeriod/span,periodAxes);
+}
 float terrain(vec2 q,float exponent){
  float height=0.;
  for(int j=0;j<5;j++){
@@ -563,12 +602,20 @@ globalThis.EmberFields = {
  PerlinNoise: 'return P[3]*fractal(q*P[0]+.1*t,P[1],2.,P[2]);',
  FbmNoise: 'return fractal(q*P[0]+.1*t,P[1],P[2],P[3]);',
  DistortionWave: `
+  fieldSpan=vec2(P[2]);
   q.x+=P[1]*sin(P[0]*q.y+2.*t);
   q.y+=P[1]*cos(P[0]*q.x+2.*t);
   return octave(q*P[2],5.);`,
  StripeNoise: `
   vec2 axis=ray(radians(P[2]));
   vec2 coord=mat2(axis,vec2(-axis.y,axis.x))*q*vec2(P[0],P[1]);
+  if(lockedGrid>.5){
+   // Each unit translation advances by an integer number of lattice periods.
+   float den=max(.001,min(P[0],P[1]));
+   vec2 dir=floor(axis*clamp(den,1.,5.)+.5);
+   fieldSpan=vec2(P[0],P[1])/max(1.,length(dir));
+   coord=mat2(dir,vec2(-dir.y,dir.x))*q*fieldSpan;
+  }
   return .5+P[3]*(octave(coord+.1*t,4.)-.5);`,
  ToxicCloud: `
   q*=P[0];
@@ -594,7 +641,7 @@ globalThis.EmberFields = {
   for(int j=0;j<8;j++){
    if(float(j)>=P[1])break;
    float freq=exp2(float(j));
-   sum+=simplex(q*(P[0]*freq)+.05*t)*(.5/freq);
+   sum+=simplex(tilePoint(q*(P[0]*freq)+.05*t,freq))*(.5/freq);
   }
   return sum;`,
  Lava: 'return pow(smoothstep(-.05,.05,octave(q*P[0]+.05*t,6.)-P[1]),P[2]);',
@@ -603,7 +650,7 @@ globalThis.EmberFields = {
   q*=P[0];
   for(int j=0;j<10;j++){
    if(float(j)>=P[1])break;
-   level-=weight*abs(2.*perlin(q)-1.);
+   level-=weight*abs(2.*perlin(tilePoint(q,exp2(float(j))))-1.);
    q*=2.;
    weight*=P[2];
   }
@@ -621,7 +668,7 @@ globalThis.EmberFields = {
   for(int j=0;j<8;j++){
    if(float(j)>=P[2])break;
    float freq=exp2(float(j));
-   sum+=abs(simplex((q*P[0]+.5*t)*freq))/freq;
+   sum+=abs(simplex(tilePoint((q*P[0]+.5*t)*freq,freq)))/freq;
   }
   return pow(sum,P[1]);`,
  FractalCamo: `
@@ -670,6 +717,7 @@ globalThis.EmberFields = {
   vec2 flow=vec2(.5*p.x*P[3]/P[4],q.y)*3.-vec2(0.,2.*t);
   return pow(max(0.,(1.-q.y)*P[0]*P[1]*octave(flow,6.)),P[2]);`,
  Cloud: `
+  fieldSpan=3./vec2(P[0],P[1]);
   vec2 cloud=p*1.5/vec2(P[0],P[1])+.05*t;
   return P[3]+P[2]*smoothstep(1.-P[4],1.,octave(cloud,6.));`,
  Caustics: `
@@ -716,7 +764,8 @@ globalThis.EmberFields = {
     float nearest=9.;
     for(int k=0;k<9;k++){
       vec2 id=floor(samplePos)+vec2(mod(float(k),3.),floor(float(k)/3.))-1.;
-      vec2 jitter=${hashPair('id')};
+      gridPeriod=vec2(max(1.,P[0]));
+      vec2 jitter=${hashPair('(lockedGrid>.5?periodicId(id):id)')};
       ${adjust}
       vec2 delta=(id-floor(samplePos))+jitter-fract(samplePos);
       nearest=min(nearest,dot(delta,delta));
@@ -963,11 +1012,17 @@ globalThis.EmberFields = {
     `,
     Crosshatch: cell + `
       vec2 angles = radians(vec2(P[1],P[3]));
-      vec2 distanceToLine = abs(2.*fract(q.x*cos(angles)+q.y*sin(angles))-1.);
+      vec2 direction=q.x*cos(angles)+q.y*sin(angles);
+      if(lockedGrid>.5)direction=(q.x*floor(P[0]*cos(angles)+.5)+q.y*floor(P[0]*sin(angles)+.5))/P[0];
+      vec2 distanceToLine = abs(2.*fract(direction)-1.);
       return step(min(distanceToLine.x,distanceToLine.y), P[2]);
     `,
     TriGrid: cell + `
       vec3 phase = vec3(q.y, .5*q.y + .8660254*q.x, .5*q.y - .8660254*q.x);
+      if(lockedGrid>.5){
+       float dx=floor(.8660254*P[0]+.5)*q.x/P[0];
+       phase.yz=.5*q.y+vec2(dx,-dx);
+      }
       vec3 dist = abs(2.*fract(phase)-1.);
       return 1.-smoothstep(P[1],P[1]+.05,min(dist.x,min(dist.y,dist.z)));
     `,
@@ -1001,7 +1056,13 @@ globalThis.EmberFields = {
       return d.y<P[1] ? .5-d.y*P[2] : 0.;
     `,
     Halftone: spin + `
-      float value = .5*sin(q.x)*sin(q.y)-.25*(p.x+p.y);
+      float ramp=.25*(p.x+p.y);
+      if(lockedGrid>.5){
+       vec2 cycles=floor(vec2(cos(angle),sin(angle))*P[0]/(2.*PI)+.5);
+       q=PI*mat2(cycles,vec2(-cycles.y,cycles.x))*(p+1.);
+       ramp=.125*dot(sin(PI*p),vec2(1.));
+      }
+      float value = .5*sin(q.x)*sin(q.y)-ramp;
       return smoothstep(-.1*P[2],.1*P[2],value);
     `,
     SweepGradient: 'return fract(P[0]*(.5+a/(2.*PI)+P[1]/360.));',
@@ -1116,7 +1177,41 @@ function tileMethod(layer){
  if(category==='noise'||category==='digital')return 'periodic';
  return 'blend';
 }
-const tileDefaults={temporal:false,tileX:true,tileY:true,repeatX:1,repeatY:1,linkRepeat:true,wrapTransform:true,edgeFade:0};
+const periodicFields=new Set((
+ 'PerlinNoise FbmNoise SimplexNoise Wrinkle AbsNoise Smoke FlowLines FractalCamo Lava Cloud ToxicCloud StripeNoise DistortionWave CyberBlock GlitchBlock Halftone Grain '+
+ 'VoronoiNoise VoronoiCell Cell CellularEdge Crystal VoronoiFluid '+
+ 'Checker RoundChecker GradientChecker DiamondChecker SquareGrid CrossGrid SquareGridDash TriGrid '+
+ 'Dots SquareGridPolka DotMatrix RandomTiles PyramidPattern Bricks Fabric Weave Scanline Zigzag Crosshatch PixelNoise'
+).split(' '));
+function nativeTile(l,state){
+ if(!locked(state)||!l.values||l.polar)return false;
+ const name=materials[l.type][0];
+ return periodicFields.has(name)&&(['auto','uv'].includes(l.tileMethod)||['periodic','cellular'].includes(l.tileMethod)&&l.tileMethod===tileMethod({...l,tileMethod:'auto'}));
+}
+// Derive constraints without overwriting free transforms in saved projects.
+function locked(state){return state.tiling&&state.tileLock!==false;}
+function tileLayer(l,state){
+ if(!locked(state))return l;
+ const rotation=90*Math.round(l.rotation/90);
+ const swap=Math.abs(rotation)===90;
+ const axes=swap?[state.tileY,state.tileX]:[state.tileX,state.tileY];
+ const snap=v=>1/Math.max(1,Math.round(1/v));
+ const out={...l,rotation,scaleX:axes[0]?snap(l.scaleX):l.scaleX,scaleY:axes[1]?snap(l.scaleY):l.scaleY};
+ if(!l.values)return out;
+ const name=materials[l.type][0],p=out.values=l.values.slice();
+ const even=i=>p[i]=Math.max(2,2*Math.round(p[i]/2));
+ if(name.endsWith('Checker')){
+  if(axes[0])even(0);
+  if(axes[1])even(1);
+ }
+ if(name==='Weave'||name==='TriGrid')even(0);
+ if(name==='Bricks'&&axes[1])even(1);
+ if(name==='DistortionWave'||name==='Scanline'&&axes[1])p[0]=2*Math.PI*Math.max(1,Math.round(p[0]/(2*Math.PI)));
+ if(name==='Zigzag')p[1]=90*Math.round(p[1]/90);
+ if(name==='FlowLines'||name==='VoronoiFluid')p[0]=Math.round(p[0]);
+ return out;
+}
+const tileDefaults={tileLock:true,temporal:false,tileX:true,tileY:true,repeatX:1,repeatY:1,linkRepeat:true,wrapTransform:true,edgeFade:0};
 function layer(type=0){return{tileMethod:'auto',name:materials[type][0],type,opacity:1,radius:.62,noise:4,distort:.3,rotation:0,offsetX:0,offsetY:0,scaleX:1,scaleY:1,scrollX:0,scrollY:0,seed:42,polar:false,invert:false,visible:true,blend:'add'};}
 function stops(colors){return colors.map((color,i)=>({position:i/(colors.length-1),color}));}
 function defaults(){return{selected:0,layers:[layer(0),{...layer(1),opacity:.58,blend:'multiply'},{...layer(2),opacity:.3,radius:.7}],stops:stops(palettes.Water),gradient:true,effects:Object.fromEntries(effects.map(([key,,min,max,step,value])=>[key,{enabled:key==='bloom',value}])),resolution:512,time:.15,speed:1,duration:2,fps:16,loop:true,...tileDefaults,tiling:false,tileBlend:.2,directionalAngle:0};}
@@ -1179,9 +1274,9 @@ function parse(data){
  if(data?.format==='ember-texture'&&data.version===1&&data.state){const old=data.state,s=defaults(),map=[4,1,0,3,9,2];if(!Number.isInteger(old.type)||map[old.type]===undefined)throw Error('이전 프리셋의 소재가 올바르지 않습니다.');s.layers=[layer(map[old.type])];const l=s.layers[0];for(const [to,from]of [['noise','scale'],['distort','distortion'],['seed','seed']])if(typeof old[from]==='number')l[to]=old[from];l.scaleX=Math.max(.1,Math.min(3,(old.width||.55)/.55));s.stops=stops(palettes[['Fire','Ice','Plasma','Toxic','B/W'][old.palette]||'Fire']);s.resolution=data.resolution||512;s.time=data.phase||0;return validate(s);}
  throw Error('Ember 프리셋 JSON 파일을 선택해주세요.');
 }
-function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size,axis)=>(tileable===true||tileable?.[axis])?((n%(size-1)+(size-1))%(size-1)):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h,'tileY')*w+coord(x,w,'tileX'))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
+function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size,axis)=>(tileable===true||tileable?.[axis])?(tileable?.tileLock===false?((n%(size-1)+(size-1))%(size-1)):(n+size)%size):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h,'tileY')*w+coord(x,w,'tileX'))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
 function pack(image,normal,channels){const result=new Uint8ClampedArray(image.data.length),source={r:0,g:1,b:2,a:3};for(let i=0;i<result.length;i+=4)for(let c=0;c<4;c++){const key=channels[c];result[i+c]=key==='one'?255:key==='zero'?0:key==='nx'?normal.data[i]:key==='ny'?normal.data[i+1]:key==='nz'?normal.data[i+2]:image.data[i+source[key]];}return{data:result,width:image.width,height:image.height};}
-globalThis.EmberModel={supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
+globalThis.EmberModel={nativeTile,locked,tileLayer,supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
 })();
 </script><script>// Family membership uses stable preset names. Numeric IDs in saved files stay intact.
 (() => {
@@ -1335,7 +1430,7 @@ globalThis.EmberModel={supportsNoise,tileMethods,tileMethod,tileDefaults,materia
  for(int i=0;i<10;i++){
   if(float(i)>=gen_octaves)break;
   vec2 point=coord+.1*t;
-  if(smoothNoise>.5){
+  if(smoothNoise>.5||lockedGrid>.5){
    gridPeriod=max(vec2(1.),floor(span+.5));
    point*=mix(vec2(1.),gridPeriod/max(span,vec2(.0001)),periodAxes);
    span*=gen_lacunarity;
@@ -1445,7 +1540,7 @@ varying vec2 uv;uniform sampler2D src;
 uniform vec4 stops[8];uniform float stopCount,resolution;
 uniform vec4 fx1,fx2,fx3;
 uniform vec2 directional,tileAxes,repetitions;
-uniform float edgeFade;
+uniform float edgeFade,tileLock;
 uniform float blur,bloom,sharp,mask,gradient,channel,bypass,opaque,seamless,blendWidth;
 float val(vec2 p){if(seamless>.5)p=mix(p,fract(p),tileAxes);return texture2D(src,clamp(p,.0001,.9999)).r;}
 vec3 color(float v){if(gradient<.5)return vec3(1.);vec3 result=stops[0].rgb;for(int i=1;i<8;i++){if(float(i)<stopCount){float t=clamp((v-stops[i-1].w)/max(.0001,stops[i].w-stops[i-1].w),0.,1.);result=mix(result,stops[i].rgb,t);}}return result;}
@@ -1467,12 +1562,13 @@ void main(){
  vec4 result;
  if(seamless>.5){
   // Use exact pixel indices so both edge samples coincide even at thumbnail sizes.
-  vec2 domain=mod(floor(gl_FragCoord.xy),resolution-1.)/(resolution-1.);
+  vec2 domain=tileLock>.5?gl_FragCoord.xy/resolution:mod(floor(gl_FragCoord.xy),resolution-1.)/(resolution-1.);
   vec2 p=mix(uv,fract((domain-.5)*repetitions+.5),tileAxes);
   vec2 distanceToEdge=min(p,1.-p);
   vec2 other=1.-p;
   vec2 seamWidth=min(vec2(blendWidth),2.*repetitions/resolution);
   vec2 w=tileAxes*.5*(1.-smoothstep(vec2(0.),seamWidth,distanceToEdge));
+  if(tileLock>1.5)w=vec2(0.);
   result=samplePost(p);
   if(w.x>0.)result=mix(result,samplePost(vec2(other.x,p.y)),w.x);
   if(w.y>0.){
@@ -1652,9 +1748,14 @@ function fieldProgram(names){
   vec2 local=uv-.5-placement.xy;
   local-=floor(local+.5)*wrapAxes;
   float c=cos(angle),s=sin(angle);
+  if(lockedGrid>.5){c=floor(c+.5);s=floor(s+.5);}
   vec2 pivot=vec2(gen_pivotX,gen_pivotY);
   vec2 p=2.*(mat2(c,-s,s,c)*(local-pivot)/placement.zw+pivot);
-  p=modifyPoint(p,seconds);
+  if(lockedGrid>.5){
+   p-=2.*floor(.5*p+.5)*periodAxes;
+   p=tileWarp(p,seconds);
+   p-=2.*floor(.5*p+.5)*periodAxes;
+  }else p=modifyPoint(p,seconds);
   float value=0.;
   ${dispatch.join('\n')}
   value=clamp(adjustOutput(value),0.,1.);
@@ -1699,12 +1800,13 @@ class Renderer {
  }
  makeTexture(){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v]of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t;}
  use(prog){const gl=this.gl;gl.useProgram(prog.p);const a=gl.getAttribLocation(prog.p,'a');gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);}
- drawField(layer,seconds,wrap,period,loopGrid){
+ drawField(layer,seconds,wrap,period,loopGrid,locked){
   const gl=this.gl;
   const {program,index}=this.getField(EmberModel.materials[layer.type][0]);
   this.use(program);
   gl.uniform2fv(program.loc('wrapAxes'),wrap);
   gl.uniform2fv(program.loc('periodAxes'),period);
+  gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
   const parameters=new Float32Array(16);
   parameters.set(layer.values);
   EmberGeneratorShader.upload(gl,program,layer);
@@ -1723,10 +1825,11 @@ class Renderer {
   const name=EmberModel.materials[layer.type][0];
   const method=state.tiling?EmberModel.tileMethod(layer):'off';
   const axes=[Number(state.tiling&&state.tileX),Number(state.tiling&&state.tileY)];
-  const wrap=method==='wrap'&&state.wrapTransform?axes:[0,0];
+  const direct=EmberModel.nativeTile(layer,state);
+  const wrap=!direct&&(EmberModel.locked(state)||method==='wrap'&&state.wrapTransform)?axes:[0,0];
   const nativeNoise=method==='periodic'&&['PerlinNoise','FbmNoise'].includes(name);
   const nativeCells=method==='cellular'&&['VoronoiNoise','VoronoiCell','Cell','CellularEdge','Crystal'].includes(name);
-  const period=nativeNoise||nativeCells?axes:[0,0];
+  const period=direct?(Math.abs(layer.rotation)===90?axes.slice().reverse():axes):nativeNoise||nativeCells?axes:[0,0];
   const phase=state.temporal?time-Math.floor(time):time;
   const mods=layer.mods||{};
   const moving=animated(layer);
@@ -1743,7 +1846,7 @@ class Renderer {
    loopGrid=[z+(mods.phase??0),span];
   }
   const weight=state.temporal&&moving&&!periodicTime?phase*phase*(3-2*phase):0;
-  const resolve=state.tiling||weight>0;
+  const resolve=(state.tiling&&!direct)||weight>0;
   for(let pass=0;pass<(weight>0?2:1);pass++){
    let texture=output;
    if(resolve){
@@ -1755,7 +1858,7 @@ class Renderer {
     }
    }
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
-   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid);
+   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct);
    else{
     this.use(this.source);
     EmberGeneratorShader.upload(gl,this.source,layer);
@@ -1777,7 +1880,7 @@ class Renderer {
   gl.uniform1i(program.loc('currentFrame'),0);
   const modes={off:0,mirror:1,uv:2,wrap:3,torus:4,periodic:5,cellular:6,blend:7,beam:8};
   const native=layer.values&&(nativeNoise||nativeCells)&&layer.rotation===0&&layer.scaleX===1&&layer.scaleY===1;
-  gl.uniform1f(program.loc('method'),native?2:modes[method]);
+  gl.uniform1f(program.loc('method'),direct?0:native?2:modes[method]);
   gl.uniform2fv(program.loc('axes'),axes);
   const beam=method==='beam';
   gl.uniform2f(program.loc('beamFade'),beam&&name!=='LaserBeam'?1:0,beam&&name==='LaserBeam'?1:0);
@@ -1805,7 +1908,10 @@ class Renderer {
    bank.composite=null;
   }
   gl.viewport(0,0,size,size);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);
-  const layers=options.material===undefined?state.layers:[EmberModel.procedural(options.material)];
+  const sourceLayers=options.material===undefined?state.layers:[EmberModel.procedural(options.material)];
+  const layers=sourceLayers.map(l=>EmberModel.tileLayer(l,state));
+  const locked=EmberModel.locked(state)&&options.material===undefined;
+  const direct=locked&&layers.every(l=>!l.visible||EmberModel.nativeTile(l,state));
   const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
   p.push(...(l?[l.radius,disk?-l.power:l.noise,disk?l.softness:l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[0,0,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
   if(layers.some(l=>l.visible&&!l.values)){
@@ -1817,7 +1923,7 @@ class Renderer {
    const l=layers[i];
    if(!l.visible)continue;
    const {name,opacity,blend,polar,visible,scrollX,scrollY,...field}=l;
-   const key=JSON.stringify([size,field,state.tiling&&[state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
+   const key=JSON.stringify([size,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
     animated(l)?[time,state.temporal,state.duration,state.loop]:l.smoothNoise?[state.temporal]:null]);
    composition.push([i,key,opacity,blend,polar]);
    if(bank.keys[i]===key)continue;
@@ -1843,7 +1949,7 @@ class Renderer {
    bank.composite=compositeKey;
    this.stats.composites++;
   }
-  const postKey=JSON.stringify([size,compositeKey,state.gradient,state.stops,state.effects,state.directionalAngle,
+  const postKey=JSON.stringify([locked,direct,size,compositeKey,state.gradient,state.stops,state.effects,state.directionalAngle,
    state.tiling,state.tileX,state.tileY,state.repeatX,state.repeatY,state.edgeFade,state.tileBlend,
    channel,!!options.opaque,!!options.bypass,options.material!==undefined]);
   if(this.lastTarget===target&&this.lastPost===postKey&&target.width===size&&target.height===size){
@@ -1852,6 +1958,11 @@ class Renderer {
   }
   this.stats.posts++;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);const output=this.getPost(state,options);this.use(output);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bank.texture);gl.uniform1i(output.loc('src'),0);
+  const pot=(size&(size-1))===0;
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,locked&&pot&&state.tileX?gl.REPEAT:gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,locked&&pot&&state.tileY?gl.REPEAT:gl.CLAMP_TO_EDGE);
+  const distortPost=!options.bypass&&['swirl','kaleido','pixel','scan','mirror'].some(k=>state.effects[k]?.enabled);
+  gl.uniform1f(output.loc('tileLock'),locked?(direct&&!distortPost?2:1):0);
   const stops=[];for(let i=0;i<8;i++){const s=state.stops[Math.min(i,state.stops.length-1)];stops.push(...[1,3,5].map(j=>parseInt(s.color.slice(j,j+2),16)/255),s.position);}gl.uniform4fv(output.loc('stops[0]'),new Float32Array(stops));gl.uniform1f(output.loc('stopCount'),state.stops.length);
   gl.uniform2f(output.loc('tileAxes'),Number(state.tileX),Number(state.tileY));
   gl.uniform2f(output.loc('repetitions'),state.repeatX,state.repeatY);
@@ -1941,7 +2052,30 @@ class Viewport {
  paint(){
   const ctx=this.ctx,w=this.width,h=this.height;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#101010';ctx.fillRect(0,0,w,h);
   const size=this.resolution*this.view.zoom,cx=w/2+this.view.x,cy=h/2+this.view.y,left=cx-size/2,top=cy-size/2;const count=(this.count-1)/2;ctx.imageSmoothingEnabled=this.view.zoom<2;
-  for(let y=-count;y<=count;y++)for(let x=-count;x<=count;x++){const px=left+x*size,py=top+y*size;if(px>w||py>h||px+size<0||py+size<0)continue;ctx.save();ctx.translate(px,py);ctx.fillStyle=this.checker?this.pattern:'#07090d';ctx.fillRect(0,0,size,size);if(this.source.width&&this.source.height)ctx.drawImage(this.source,0,0,size,size);if(this.boundary||this.highlight){ctx.strokeStyle=this.highlight?'#ff963e':x===0&&y===0?'#363636':'#626777';ctx.lineWidth=this.highlight?2:x===0&&y===0?1.6:1;ctx.strokeRect(.5,.5,Math.max(0,size-1),Math.max(0,size-1));}ctx.restore();}
+  // One continuous fill avoids fractional-pixel gaps and restarts of the checkerboard.
+  const x0=left-count*size,y0=top-count*size,span=this.count*size;
+  ctx.save();
+  ctx.fillStyle=this.checker?this.pattern:'#07090d';
+  ctx.fillRect(x0,y0,span,span);
+  if(this.source.width&&this.source.height){
+   if(count){
+    ctx.save();
+    ctx.translate(left,top);
+    ctx.scale(size/this.source.width,size/this.source.height);
+    ctx.fillStyle=ctx.createPattern(this.source,'repeat');
+    ctx.fillRect(-count*this.source.width,-count*this.source.height,this.count*this.source.width,this.count*this.source.height);
+    ctx.restore();
+   }else ctx.drawImage(this.source,left,top,size,size);
+  }
+  if(this.boundary){
+   ctx.strokeStyle='#363636';ctx.lineWidth=1.5;
+   ctx.strokeRect(x0-.75,y0-.75,span+1.5,span+1.5);
+  }
+  if(this.highlight){
+   ctx.strokeStyle='#ff963e';ctx.lineWidth=2;
+   for(let y=-count;y<=count;y++)for(let x=-count;x<=count;x++)ctx.strokeRect(left+x*size,top+y*size,size,size);
+  }
+  ctx.restore();
   this.onChange?.({...this.view,repeat:this.repeat});
  }
 }
@@ -1949,7 +2083,7 @@ Viewport.zoomAt=zoomAt;globalThis.EmberViewport=Viewport;
 })();
 </script><script>/* Viewport controls stay outside the render targets used for export. */
 'use strict';
-globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, refresh, repetitions}) {
+globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, refresh, locked, effective, repetitions}) {
   const {stage} = viewer;
   const tools = document.createElement('div');
   tools.id = 'transform-tools';
@@ -1988,7 +2122,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
 
   function update() {
     if (!mode) return;
-    const current = layer();
+    const current = effective();
     const side = viewer.resolution * viewer.view.zoom;
     const [nx,ny]=repetitions();
     widget.style.left = viewer.width / 2 + viewer.view.x + current.offsetX * side / nx - 88 + 'px';
@@ -2067,6 +2201,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     begin();
     drag = {
       id:event.pointerId, axis:handle.dataset.axis, target,
+      applied:{...effective()},
       start:Object.fromEntries(Object.keys(initial).map(key => [key, target[key]])),
       x:event.clientX, y:event.clientY, cx:box.left + box.width/2, cy:box.top + box.height/2,
       counts:repetitions(), side:viewer.resolution * viewer.view.zoom
@@ -2074,12 +2209,14 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     widget.setPointerCapture(drag.id);
   });
   function clamp(key, value) {
+    if(locked()&&key.startsWith('offset'))return value-Math.floor(value+.5);
     const [min, max] = EmberModel.bounds[key];
     return Math.max(min, Math.min(max, value));
   }
   widget.addEventListener('pointermove', event => {
     if (!drag || event.pointerId !== drag.id) return;
-    const {axis, start, target, side, cx, cy} = drag;
+    const {axis, target, side, cx, cy} = drag;
+    const start=drag.applied;
     const dx = event.clientX - drag.x;
     const dy = drag.y - event.clientY;
     if (mode === 'w') {
@@ -2088,7 +2225,7 @@ globalThis.installGizmo = function installGizmo({viewer, layer, begin, finish, r
     } else if (mode === 'e') {
       const delta = Math.atan2(cy-event.clientY, event.clientX-cx) - Math.atan2(cy-drag.y, drag.x-cx);
       const angle = start.rotation + delta * 180 / Math.PI;
-      const snapped = event.shiftKey ? Math.round(angle / 15) * 15 : angle;
+      const snapped = locked()?Math.round(angle/90)*90:event.shiftKey ? Math.round(angle / 15) * 15 : angle;
       target.rotation = (snapped + 540) % 360 - 180;
     } else if (axis === 'both') {
       const [min, max] = EmberModel.bounds.scaleX;
@@ -2415,14 +2552,22 @@ function range(container,key,label,min,max,step,scope='layer'){
  });
  wrap.append(reset);
  const begin=()=>{if(!pending)pending=clone(state);};
- const input=el=>{if(!Number.isFinite(el.valueAsNumber))return;begin();const value=Math.max(min,Math.min(max,el.valueAsNumber));assign(step===1?Math.round(value):value);const other=el===slider?number:slider;other.value=value;requestDraw();};
+ const input=el=>{if(!Number.isFinite(el.valueAsNumber))return;begin();const value=Math.max(min,Math.min(max,el.valueAsNumber));assign(step===1?Math.round(value):value);const other=el===slider?number:slider;other.value=value;if(M.locked(state)&&el===slider&&scope==="layer")syncRange(key);if(key==='rotation'){syncRange('scaleX');syncRange('scaleY');}requestDraw();};
  for(const el of [slider,number]){el.addEventListener('pointerdown',begin);el.addEventListener('focus',begin);el.addEventListener('input',()=>input(el));el.addEventListener('change',()=>{if(pending){history(pending);syncLayers();}syncRange(key);});el.addEventListener('blur',()=>{if(!el.isConnected||!ranges.has(key))return;if(pending)history(pending);syncRange(key);});}
 }
 function syncRange(key){
  if((key==='softness'||key==='power')&&layer().softness===undefined)return;
  const r=ranges.get(key);
  if(!r)return;
- const value=r.scope==='mod'?modifierValue(key.slice(4)):r.scope==='parameter'?layer().values[Number(key.slice(5))]:r.scope==='layer'?layer()[key]:r.scope==='state'?state[key]:state.effects[r.scope].value;r.slider.value=value;r.number.value=value;}
+ const value=r.scope==='mod'?modifierValue(key.slice(4)):r.scope==='parameter'?layer().values[Number(key.slice(5))]:r.scope==='layer'?layer()[key]:r.scope==='state'?state[key]:state.effects[r.scope].value;const display=M.locked(state)&&['scaleX','scaleY','rotation'].includes(key)?M.tileLayer(layer(),state)[key]:value;
+ if(key==='rotation')r.slider.step=r.number.step=M.locked(state)?90:1;
+ if(key==='scaleX'||key==='scaleY'){
+  const flip=Math.abs(M.tileLayer(layer(),state).rotation)===90;
+  const constrained=M.locked(state)&&state[(key==='scaleX')!==flip?'tileX':'tileY'];
+  r.slider.max=r.number.max=constrained?1:3;
+  r.number.step=constrained?'any':.01;
+ }
+ r.slider.value=display;r.number.value=typeof display==="number"?Number(display.toFixed(5)):display;}
 range('opacity-control','opacity','불투명도',0,1,.01);
 for(const item of [['rotation','회전',-180,180,1],['offsetX','오프셋 X',-.5,.5,.01],['offsetY','오프셋 Y',-.5,.5,.01],['scaleX','스케일 X',.1,3,.01],['scaleY','스케일 Y',.1,3,.01]])range('transform-controls',...item);
 range('repeat-controls','repeatX','반복 X',1,12,1,'state');
@@ -2469,7 +2614,7 @@ function selectType(index,carry=false,reset=false){
 }
 const layerThumbs=new Map();
 function syncLayers(){const list=$('layers');list.replaceChildren();state.layers.forEach((l,i)=>{const row=document.createElement('div');row.className='tc-layer'+(state.selected===i?' selected':'');row.innerHTML=`<label class="tc-layer-check"><input type="checkbox" aria-label="레이어 ${i+1} 표시"></label><button aria-label="레이어 ${i+1} 선택"><canvas width="48" height="48" aria-hidden="true"></canvas><span class="tc-layer-name"></span></button>`;row.querySelector('input').checked=l.visible;row.querySelector('input').onchange=e=>change(()=>l.visible=e.target.checked);row.querySelector('span.tc-layer-name').textContent=l.name;row.querySelector('button').setAttribute('aria-pressed',String(state.selected===i));row.querySelector('button').onclick=()=>{if(pending)history(pending);state.selected=i;sync();persist();};list.append(row);if(renderer){const scene=clone(state);scene.layers=[{...l,visible:true,blend:'add',opacity:1}];const thumb=row.querySelector('canvas');
- const key=JSON.stringify([scene.layers[0],state.gradient&&state.stops,state.tiling,state.tileX,state.tileY,state.tileBlend,state.wrapTransform,state.temporal,state.time,state.duration,state.loop,state.repeatX,state.repeatY,state.edgeFade]);
+ const key=JSON.stringify([scene.layers[0],state.gradient&&state.stops,state.tileLock,state.tiling,state.tileX,state.tileY,state.tileBlend,state.wrapTransform,state.temporal,state.time,state.duration,state.loop,state.repeatX,state.repeatY,state.edgeFade]);
  const previous=layerThumbs.get(i);
  if(previous?.key===key)thumb.replaceWith(previous.thumb);
  else{
@@ -2569,7 +2714,7 @@ function syncParameters(name){
 }
 for(const [id,label] of Object.entries(M.tileMethods))$('tile-method').add(new Option(label,id));
 $('tile-method').onchange=e=>change(()=>layer().tileMethod=e.target.value);
-for(const key of ['temporal','linkRepeat','wrapTransform']){
+for(const key of ['temporal','tileLock','linkRepeat','wrapTransform']){
  $(key).onchange=e=>change(()=>{
   state[key]=e.target.checked;
   if(key==='linkRepeat'&&state.linkRepeat)state.repeatY=state.repeatX;
@@ -2600,11 +2745,11 @@ $('smooth-noise').onchange=e=>change(()=>layer().smoothNoise=e.target.checked);
 function sync(){
  $('noise-mode').hidden=!layer().values||!M.supportsNoise(layer().type);
  $('smooth-noise').checked=!!layer().smoothNoise;
- for(const key of ['temporal','linkRepeat','wrapTransform'])$(key).checked=state[key];
+ for(const key of ['temporal','tileLock','linkRepeat','wrapTransform'])$(key).checked=state[key];
  for(const key of ['tileX','tileY'])$(key).setAttribute('aria-pressed',String(state[key]));
  $('tile-method').value=layer().tileMethod;
- $('wrapTransform').closest('label').hidden=M.tileMethod(layer())!=='wrap';
- $('resolved-method').textContent=layer().tileMethod==='auto'?'Auto → '+M.tileMethods[M.tileMethod(layer())]:'';
+ $('wrapTransform').closest('label').hidden=M.locked(state)||M.tileMethod(layer())!=='wrap';
+ $('resolved-method').textContent=layer().tileMethod==='auto'?'Auto → '+(M.nativeTile(layer(),state)?'주기 생성':M.tileMethods[M.tileMethod(layer())]):'';
  $('spatial-options').hidden=!state.tiling;
  for(const axis of ['X','Y'])ranges.get('repeat'+axis).slider.parentElement.hidden=!state['tile'+axis];
 
@@ -2627,6 +2772,12 @@ previewLimit.onchange=()=>{
  requestDraw();
 };
 function draw(){if(!renderer)return;try{
+ const lock=M.locked(state),effective=M.tileLayer(layer(),state);
+ $('lock-info').hidden=!lock;
+ if(lock){
+  const adjusted=effective.values?.flatMap((v,i)=>v===layer().values[i]?[]:[EmberParameters[M.materials[effective.type][0]][i][0]+' '+Number(v.toFixed(2))])||[];
+  $('lock-info').textContent='순환 이동 · '+effective.rotation+'° · 반복 '+Number((1/effective.scaleX).toFixed(2))+' × '+Number((1/effective.scaleY).toFixed(2))+(adjusted.length?' · '+adjusted.join(' / '):'');
+ }
  const size=Math.min(state.resolution,Number(previewLimit.value)||state.resolution);
  renderer.render($('preview'),state,{size,channel:viewChannel,bypass});
  $('resolution-label').textContent=size===state.resolution?size+' × '+size+' px':'미리보기 '+size+'px · 출력 '+state.resolution+'px';
@@ -2687,7 +2838,7 @@ function put(canvas,image){canvas.width=image.width;canvas.height=image.height;c
 $('start-export').onclick=async()=>{
  if(busy||!exportUI())return;clearResults();const e=exportSettings(),scene=clone(state),savedView=viewChannel,name='ember-'+filename();busy=true;abortExport=false;$('export-options').hidden=true;$('export-progress').hidden=false;$('cancel-export').hidden=false;$('start-export').disabled=true;$('close-export').disabled=true;const cell=document.createElement('canvas'),out=document.createElement('canvas');let gif,metadata;
  try{
-  if(e.format==='sheet'){out.width=e.columns*e.size;out.height=e.rows*e.size;metadata={format:'ember-spritesheet',version:1,width:out.width,height:out.height,cellWidth:e.size,cellHeight:e.size,columns:e.columns,rows:e.rows,frameCount:e.frames,duration:duration(),fps:e.frames/duration(),loop:scene.loop,tileable:scene.tiling,tileBlend:scene.tileBlend,temporal:scene.temporal,tilingSettings:Object.fromEntries(Object.keys(M.tileDefaults).map(key=>[key,scene[key]])),methods:scene.layers.map(M.tileMethod),channel:e.channel,frames:[]};}
+  if(e.format==='sheet'){out.width=e.columns*e.size;out.height=e.rows*e.size;metadata={format:'ember-spritesheet',version:1,width:out.width,height:out.height,cellWidth:e.size,cellHeight:e.size,columns:e.columns,rows:e.rows,frameCount:e.frames,duration:duration(),fps:e.frames/duration(),loop:scene.loop,tileable:scene.tiling,tileBlend:scene.tileBlend,temporal:scene.temporal,tilingSettings:Object.fromEntries(Object.keys(M.tileDefaults).map(key=>[key,scene[key]])),methods:scene.layers.map(l=>M.nativeTile(l,scene)?"native":M.tileMethod(l)),channel:e.channel,frames:[]};}
   if(e.format==='gif')gif=new EmberGifEncoder(e.size,e.size,e.transparent&&e.channel==='rgba',scene.loop);
   for(let i=0;i<e.frames;i++){
    if(abortExport)throw Error('EXPORT_CANCELLED');$('progress-label').textContent=`생성 중 ${i+1} / ${e.frames}`;$('progress').value=i/e.frames;await pause();
@@ -2746,7 +2897,7 @@ for(const panel of document.querySelectorAll('.tc-right .tc-panel:not(:last-chil
  setOpen(!!panel.querySelector('#resolution, #tileable'));
 }
 try{renderer=new EmberRenderer();new EmberLayout($('studio'));viewer=new EmberViewport($('stage'),$('preview'),v=>{$('zoom-label').textContent=(v.zoom*100).toFixed(0)+'%';$('view-position').textContent='X '+Math.round(v.x)+' · Y '+Math.round(v.y);});installGizmo({
- viewer,layer,
+ viewer,layer,locked:()=>M.locked(state),effective:()=>M.tileLayer(layer(),state),
  repetitions:()=>[state.tiling&&state.tileX?state.repeatX:1,state.tiling&&state.tileY?state.repeatY:1],
  begin(){pending=clone(state);},
  finish(){if(pending)history(pending);syncLayers();},

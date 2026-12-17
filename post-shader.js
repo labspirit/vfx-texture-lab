@@ -4,7 +4,7 @@ varying vec2 uv;uniform sampler2D src;
 uniform vec4 stops[8];uniform float stopCount,resolution;
 uniform vec4 fx1,fx2,fx3;
 uniform vec2 directional,tileAxes,repetitions;
-uniform float edgeFade;
+uniform float edgeFade,tileLock;
 uniform float blur,bloom,sharp,mask,gradient,channel,bypass,opaque,seamless,blendWidth;
 float val(vec2 p){if(seamless>.5)p=mix(p,fract(p),tileAxes);return texture2D(src,clamp(p,.0001,.9999)).r;}
 vec3 color(float v){if(gradient<.5)return vec3(1.);vec3 result=stops[0].rgb;for(int i=1;i<8;i++){if(float(i)<stopCount){float t=clamp((v-stops[i-1].w)/max(.0001,stops[i].w-stops[i-1].w),0.,1.);result=mix(result,stops[i].rgb,t);}}return result;}
@@ -26,12 +26,13 @@ void main(){
  vec4 result;
  if(seamless>.5){
   // Use exact pixel indices so both edge samples coincide even at thumbnail sizes.
-  vec2 domain=mod(floor(gl_FragCoord.xy),resolution-1.)/(resolution-1.);
+  vec2 domain=tileLock>.5?gl_FragCoord.xy/resolution:mod(floor(gl_FragCoord.xy),resolution-1.)/(resolution-1.);
   vec2 p=mix(uv,fract((domain-.5)*repetitions+.5),tileAxes);
   vec2 distanceToEdge=min(p,1.-p);
   vec2 other=1.-p;
   vec2 seamWidth=min(vec2(blendWidth),2.*repetitions/resolution);
   vec2 w=tileAxes*.5*(1.-smoothstep(vec2(0.),seamWidth,distanceToEdge));
+  if(tileLock>1.5)w=vec2(0.);
   result=samplePost(p);
   if(w.x>0.)result=mix(result,samplePost(vec2(other.x,p.y)),w.x);
   if(w.y>0.){

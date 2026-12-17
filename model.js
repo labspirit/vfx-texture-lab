@@ -22,7 +22,41 @@ function tileMethod(layer){
  if(category==='noise'||category==='digital')return 'periodic';
  return 'blend';
 }
-const tileDefaults={temporal:false,tileX:true,tileY:true,repeatX:1,repeatY:1,linkRepeat:true,wrapTransform:true,edgeFade:0};
+const periodicFields=new Set((
+ 'PerlinNoise FbmNoise SimplexNoise Wrinkle AbsNoise Smoke FlowLines FractalCamo Lava Cloud ToxicCloud StripeNoise DistortionWave CyberBlock GlitchBlock Halftone Grain '+
+ 'VoronoiNoise VoronoiCell Cell CellularEdge Crystal VoronoiFluid '+
+ 'Checker RoundChecker GradientChecker DiamondChecker SquareGrid CrossGrid SquareGridDash TriGrid '+
+ 'Dots SquareGridPolka DotMatrix RandomTiles PyramidPattern Bricks Fabric Weave Scanline Zigzag Crosshatch PixelNoise'
+).split(' '));
+function nativeTile(l,state){
+ if(!locked(state)||!l.values||l.polar)return false;
+ const name=materials[l.type][0];
+ return periodicFields.has(name)&&(['auto','uv'].includes(l.tileMethod)||['periodic','cellular'].includes(l.tileMethod)&&l.tileMethod===tileMethod({...l,tileMethod:'auto'}));
+}
+// Derive constraints without overwriting free transforms in saved projects.
+function locked(state){return state.tiling&&state.tileLock!==false;}
+function tileLayer(l,state){
+ if(!locked(state))return l;
+ const rotation=90*Math.round(l.rotation/90);
+ const swap=Math.abs(rotation)===90;
+ const axes=swap?[state.tileY,state.tileX]:[state.tileX,state.tileY];
+ const snap=v=>1/Math.max(1,Math.round(1/v));
+ const out={...l,rotation,scaleX:axes[0]?snap(l.scaleX):l.scaleX,scaleY:axes[1]?snap(l.scaleY):l.scaleY};
+ if(!l.values)return out;
+ const name=materials[l.type][0],p=out.values=l.values.slice();
+ const even=i=>p[i]=Math.max(2,2*Math.round(p[i]/2));
+ if(name.endsWith('Checker')){
+  if(axes[0])even(0);
+  if(axes[1])even(1);
+ }
+ if(name==='Weave'||name==='TriGrid')even(0);
+ if(name==='Bricks'&&axes[1])even(1);
+ if(name==='DistortionWave'||name==='Scanline'&&axes[1])p[0]=2*Math.PI*Math.max(1,Math.round(p[0]/(2*Math.PI)));
+ if(name==='Zigzag')p[1]=90*Math.round(p[1]/90);
+ if(name==='FlowLines'||name==='VoronoiFluid')p[0]=Math.round(p[0]);
+ return out;
+}
+const tileDefaults={tileLock:true,temporal:false,tileX:true,tileY:true,repeatX:1,repeatY:1,linkRepeat:true,wrapTransform:true,edgeFade:0};
 function layer(type=0){return{tileMethod:'auto',name:materials[type][0],type,opacity:1,radius:.62,noise:4,distort:.3,rotation:0,offsetX:0,offsetY:0,scaleX:1,scaleY:1,scrollX:0,scrollY:0,seed:42,polar:false,invert:false,visible:true,blend:'add'};}
 function stops(colors){return colors.map((color,i)=>({position:i/(colors.length-1),color}));}
 function defaults(){return{selected:0,layers:[layer(0),{...layer(1),opacity:.58,blend:'multiply'},{...layer(2),opacity:.3,radius:.7}],stops:stops(palettes.Water),gradient:true,effects:Object.fromEntries(effects.map(([key,,min,max,step,value])=>[key,{enabled:key==='bloom',value}])),resolution:512,time:.15,speed:1,duration:2,fps:16,loop:true,...tileDefaults,tiling:false,tileBlend:.2,directionalAngle:0};}
@@ -85,7 +119,7 @@ function parse(data){
  if(data?.format==='ember-texture'&&data.version===1&&data.state){const old=data.state,s=defaults(),map=[4,1,0,3,9,2];if(!Number.isInteger(old.type)||map[old.type]===undefined)throw Error('이전 프리셋의 소재가 올바르지 않습니다.');s.layers=[layer(map[old.type])];const l=s.layers[0];for(const [to,from]of [['noise','scale'],['distort','distortion'],['seed','seed']])if(typeof old[from]==='number')l[to]=old[from];l.scaleX=Math.max(.1,Math.min(3,(old.width||.55)/.55));s.stops=stops(palettes[['Fire','Ice','Plasma','Toxic','B/W'][old.palette]||'Fire']);s.resolution=data.resolution||512;s.time=data.phase||0;return validate(s);}
  throw Error('Ember 프리셋 JSON 파일을 선택해주세요.');
 }
-function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size,axis)=>(tileable===true||tileable?.[axis])?((n%(size-1)+(size-1))%(size-1)):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h,'tileY')*w+coord(x,w,'tileX'))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
+function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size,axis)=>(tileable===true||tileable?.[axis])?(tileable?.tileLock===false?((n%(size-1)+(size-1))%(size-1)):(n+size)%size):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h,'tileY')*w+coord(x,w,'tileX'))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
 function pack(image,normal,channels){const result=new Uint8ClampedArray(image.data.length),source={r:0,g:1,b:2,a:3};for(let i=0;i<result.length;i+=4)for(let c=0;c<4;c++){const key=channels[c];result[i+c]=key==='one'?255:key==='zero'?0:key==='nx'?normal.data[i]:key==='ny'?normal.data[i+1]:key==='nz'?normal.data[i+2]:image.data[i+source[key]];}return{data:result,width:image.width,height:image.height};}
-globalThis.EmberModel={supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
+globalThis.EmberModel={nativeTile,locked,tileLayer,supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
 })();

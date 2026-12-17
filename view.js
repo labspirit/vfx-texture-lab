@@ -23,7 +23,30 @@ class Viewport {
  paint(){
   const ctx=this.ctx,w=this.width,h=this.height;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#101010';ctx.fillRect(0,0,w,h);
   const size=this.resolution*this.view.zoom,cx=w/2+this.view.x,cy=h/2+this.view.y,left=cx-size/2,top=cy-size/2;const count=(this.count-1)/2;ctx.imageSmoothingEnabled=this.view.zoom<2;
-  for(let y=-count;y<=count;y++)for(let x=-count;x<=count;x++){const px=left+x*size,py=top+y*size;if(px>w||py>h||px+size<0||py+size<0)continue;ctx.save();ctx.translate(px,py);ctx.fillStyle=this.checker?this.pattern:'#07090d';ctx.fillRect(0,0,size,size);if(this.source.width&&this.source.height)ctx.drawImage(this.source,0,0,size,size);if(this.boundary||this.highlight){ctx.strokeStyle=this.highlight?'#ff963e':x===0&&y===0?'#363636':'#626777';ctx.lineWidth=this.highlight?2:x===0&&y===0?1.6:1;ctx.strokeRect(.5,.5,Math.max(0,size-1),Math.max(0,size-1));}ctx.restore();}
+  // One continuous fill avoids fractional-pixel gaps and restarts of the checkerboard.
+  const x0=left-count*size,y0=top-count*size,span=this.count*size;
+  ctx.save();
+  ctx.fillStyle=this.checker?this.pattern:'#07090d';
+  ctx.fillRect(x0,y0,span,span);
+  if(this.source.width&&this.source.height){
+   if(count){
+    ctx.save();
+    ctx.translate(left,top);
+    ctx.scale(size/this.source.width,size/this.source.height);
+    ctx.fillStyle=ctx.createPattern(this.source,'repeat');
+    ctx.fillRect(-count*this.source.width,-count*this.source.height,this.count*this.source.width,this.count*this.source.height);
+    ctx.restore();
+   }else ctx.drawImage(this.source,left,top,size,size);
+  }
+  if(this.boundary){
+   ctx.strokeStyle='#363636';ctx.lineWidth=1.5;
+   ctx.strokeRect(x0-.75,y0-.75,span+1.5,span+1.5);
+  }
+  if(this.highlight){
+   ctx.strokeStyle='#ff963e';ctx.lineWidth=2;
+   for(let y=-count;y<=count;y++)for(let x=-count;x<=count;x++)ctx.strokeRect(left+x*size,top+y*size,size,size);
+  }
+  ctx.restore();
   this.onChange?.({...this.view,repeat:this.repeat});
  }
 }

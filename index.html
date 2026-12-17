@@ -20,6 +20,8 @@
   <label class="tc-check"><span>시간 심리스</span><input id="temporal" type="checkbox"></label>
   <label class="tc-check" id="noise-mode" title="선택 레이어에 5차 보간과 정규화를 적용합니다. 시간 심리스를 켜면 지원 모드에서 주기적 3D 노이즈를 사용합니다."><span>고급 노이즈</span><input id="smooth-noise" type="checkbox"></label>
   <div id="spatial-options">
+   <label class="tc-check"><span>Tile Lock</span><input id="tileLock" type="checkbox" checked></label>
+   <small id="lock-info"></small>
    <label class="tc-field">선택 레이어 방식<select id="tile-method"></select></label>
    <output id="resolved-method"></output>
    <div class="axis-options">반복 축 <button id="tileX">X</button><button id="tileY">Y</button></div>
