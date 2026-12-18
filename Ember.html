@@ -194,6 +194,17 @@ small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 [data-prop="6"]{color:#78b5ff;font-weight:bold;font-size:11px}
 #status{flex:1;overflow:hidden;text-overflow:ellipsis}
 dialog{border:1px solid #525252;background:#303030;color:#eee;border-radius:8px;min-width:min(380px,90vw);max-width:min(520px,95vw);max-height:90vh;padding:16px;box-shadow:0 10px 55px #0009}
+.sheet-border{background:#252525;border:1px solid #444;border-radius:5px;padding:10px;margin-bottom:6px}
+.sheet-inset{display:grid;grid-template-columns:1fr auto 48px;gap:6px;align-items:center;margin-bottom:5px}
+.sheet-inset div{display:flex;gap:2px}
+.sheet-inset button{min-width:26px}
+#sheet-padding{width:100%;text-align:center}
+.sheet-border label:has(:disabled){color:#999}
+#sheet-info{font-size:12px;font-variant-numeric:tabular-nums;white-space:pre-line;color:#c2d9f3;line-height:1.6;user-select:text}
+#sheet-info:not(:empty){margin-top:6px;padding-top:6px;border-top:1px solid #444}
+#sheet-hint{display:block;line-height:1.45;word-break:keep-all}
+#export-dialog:has(#sheet-options:not([hidden])){width:min(415px,95vw)}
+#export-summary{font-variant-numeric:tabular-nums;line-height:1.45}
 dialog::backdrop{background:#0009}
 .dialog-head,.dialog-field,#layer-preset-form label{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .dialog-field,.dialog-head{margin-bottom:10px}.dialog-field select,.dialog-field input{width:56%}
@@ -326,7 +337,19 @@ progress{width:100%}
  <div class="dialog-content"><label class="dialog-field">가로 px<input type="number" required id="output-width" min="16" max="2048"></label>
  <label class="dialog-field">세로 px<input type="number" required id="output-height" min="16" max="2048"></label>
  <p class="hint">각 변 16~2048px · 긴 변 64px 이상</p><button type="submit" class="accent-button">적용</button></div></form></dialog>
-<dialog id="export-dialog"><form method="dialog" class="dialog-head"><strong>내보내기</strong><button id="close-export" aria-label="내보내기 닫기">✕</button></form><div class="dialog-content"><div id="export-options"><label class="dialog-field">형식<select id="export-format"><option value="png">현재 프레임 PNG</option><option value="sheet">애니메이션 시트 PNG</option><option value="gif">애니메이션 GIF</option><option value="normal">노멀맵 PNG</option><option value="pack">채널 패킹 PNG</option><option value="mask">원본 농도 PNG</option><option value="dissolve">디졸브 잔여 PNG</option><option value="edge">디졸브 경계 PNG</option><option value="flow">Flow Map RG · PNG</option><option value="pma">선곱 알파 PNG</option></select></label><label class="dialog-field">긴 변 (px)<select id="export-size"><option>64</option><option>128</option><option>256</option><option selected>512</option><option>1024</option><option>2048</option></select></label><label id="export-channel-row" class="dialog-field">채널<select id="export-channel"><option value="rgba">RGBA · 컬러</option><option value="alpha">A · 흑백 마스크</option><option value="rgb">RGB · 검정 배경</option></select></label><label id="transparent-row" class="tc-check"><span>투명 배경</span><input id="export-transparent" type="checkbox" checked></label><div id="sheet-options" hidden><label class="dialog-field">프레임 수<select id="sheet-frames"><option>4</option><option>8</option><option selected>16</option><option>32</option><option>64</option></select></label><label class="dialog-field">열 수<select id="sheet-columns"><option>2</option><option selected>4</option><option>8</option></select></label><label class="tc-check"><span>재생 정보 JSON 함께 저장</span><input id="sheet-json" type="checkbox" checked></label></div><div id="gif-options" hidden><p class="hint">GIF는 최대 512px · 128프레임입니다. 색상은 256색이며 투명도는 켜짐/꺼짐으로 저장됩니다.</p></div><div id="normal-options" hidden><label class="dialog-field">노멀 강도<input id="normal-strength" type="number" min=".1" max="20" step=".1" value="3"></label><label class="tc-check"><span>Y 채널 반전</span><input id="normal-flip" type="checkbox"></label></div><div id="pack-options" hidden></div><p id="export-summary" class="export-summary"></p></div><div id="export-progress" hidden><label id="progress-label" for="progress">준비 중</label><progress id="progress" max="1" value="0"></progress></div><div class="dialog-buttons"><button id="cancel-export" type="button" hidden>생성 취소</button><button id="start-export" class="accent-button" type="button">파일 만들기</button></div></div></dialog>
+<dialog id="export-dialog"><form method="dialog" class="dialog-head"><strong>내보내기</strong><button id="close-export" aria-label="내보내기 닫기">✕</button></form><div class="dialog-content"><div id="export-options"><label class="dialog-field">형식<select id="export-format"><option value="png">현재 프레임 PNG</option><option value="sheet">Flipbook · 애니메이션 시트 PNG</option><option value="gif">애니메이션 GIF</option><option value="normal">노멀맵 PNG</option><option value="pack">채널 패킹 PNG</option><option value="mask">원본 농도 PNG</option><option value="dissolve">디졸브 잔여 PNG</option><option value="edge">디졸브 경계 PNG</option><option value="flow">Flow Map RG · PNG</option><option value="pma">선곱 알파 PNG</option></select></label><label class="dialog-field">긴 변 (px)<select id="export-size"><option>64</option><option>128</option><option>256</option><option selected>512</option><option>1024</option><option>2048</option></select></label><label id="export-channel-row" class="dialog-field">채널<select id="export-channel"><option value="rgba">RGBA · 컬러</option><option value="alpha">A · 흑백 마스크</option><option value="rgb">RGB · 검정 배경</option></select></label><label id="transparent-row" class="tc-check"><span>투명 배경</span><input id="export-transparent" type="checkbox" checked></label><div id="sheet-options" hidden><label class="dialog-field">프레임 수<select id="sheet-frames"><option>4</option><option>8</option><option selected>16</option><option>32</option><option>64</option></select></label><label class="dialog-field">열 수<select id="sheet-columns"><option>2</option><option selected>4</option><option>8</option></select></label>
+ <section class="sheet-border">
+  <div class="sheet-inset">
+   <label for="sheet-padding">한쪽 여백 (px)</label>
+   <div><button type="button" data-padding="0">0</button><button type="button" data-padding="2">2</button><button type="button" data-padding="4">4</button><button type="button" data-padding="8">8</button></div>
+   <input id="sheet-padding" type="number" min="0" max="32" step="1" value="0" required>
+  </div>
+  <label class="tc-check"><span>여백에 가장자리 픽셀 확장</span><input type="checkbox" id="sheet-expand" checked></label>
+  <label class="tc-check"><span>UV 경계 보호 · 안쪽 0.5px</span><input type="checkbox" id="sheet-protect" checked></label>
+  <div id="sheet-info" aria-live="polite"></div>
+ </section>
+ <label class="tc-check"><span>재생 정보와 UV 저장 (JSON)</span><input id="sheet-json" type="checkbox" checked></label>
+ <small id="sheet-hint"></small></div><div id="gif-options" hidden><p class="hint">GIF는 최대 512px · 128프레임입니다. 색상은 256색이며 투명도는 켜짐/꺼짐으로 저장됩니다.</p></div><div id="normal-options" hidden><label class="dialog-field">노멀 강도<input id="normal-strength" type="number" min=".1" max="20" step=".1" value="3"></label><label class="tc-check"><span>Y 채널 반전</span><input id="normal-flip" type="checkbox"></label></div><div id="pack-options" hidden></div><p id="export-summary" class="export-summary" aria-live="polite"></p></div><div id="export-progress" hidden><label id="progress-label" for="progress">준비 중</label><progress id="progress" max="1" value="0"></progress></div><div class="dialog-buttons"><button id="cancel-export" type="button" hidden>생성 취소</button><button id="start-export" class="accent-button" type="button">파일 만들기</button></div></div></dialog>
 <script>/* Reference names/categories; procedural formulas are independently authored. */
 (() => {
 'use strict';
@@ -5293,6 +5316,55 @@ globalThis.EmberVFX=(()=>{
  view('base');
  return {view,sync,get mode(){return mode;}};
 };
+</script><script>// One layout drives the export summary, pixel placement and playback metadata.
+globalThis.EmberFlipbook=(()=>{
+ const maxPadding=32,maxSide=4096;
+ function layout({width:w,height:h,frames,columns,padding,expand,protect}){
+  if(!Number.isInteger(padding)||padding<0||padding>maxPadding)
+   throw Error('한쪽 여백에 0~'+maxPadding+' 사이의 정수를 입력하세요.');
+  const rows=Math.ceil(frames/columns);
+  const cellWidth=w+2*padding,cellHeight=h+2*padding;
+  const width=columns*cellWidth,height=rows*cellHeight;
+  if(width>maxSide||height>maxSide){
+   const max=Math.floor(Math.min(maxSide/columns-w,maxSide/rows-h)/2);
+   const hint=max>=0?'한쪽 여백을 '+max+'px 이하로 줄이세요.':'프레임 크기나 수를 줄이거나 열 수를 바꾸세요.';
+   throw Error(width+' × '+height+'px · 시트는 각 변이 '+maxSide+'px 이하여야 합니다. '+hint);
+  }
+  const inset=protect ? .5 : 0;
+  const left=padding+inset;
+  return {
+   width,height,cellWidth,cellHeight,columns,rows,frameCount:frames,
+   frameWidth:w,frameHeight:h,padding,extrude:expand?padding:0,
+   uvOrigin:'top-left',uvInset:inset,
+   // Apply to local 0..1 UVs before adding the cell index and dividing by the grid.
+   cellUV:{offset:[left/cellWidth,left/cellHeight],
+    scale:[(w-2*inset)/cellWidth,(h-2*inset)/cellHeight]}
+  };
+ }
+ function frame(sheet,index,duration){
+  const {columns,cellWidth,cellHeight,padding,width,height,frameWidth:w,frameHeight:h,uvInset:d}=sheet;
+  const x=index%columns*cellWidth+padding,y=Math.floor(index/columns)*cellHeight+padding;
+  return {index,x,y,time:index/sheet.frameCount*duration,
+   uvMin:[(x+d)/width,(y+d)/height],uvMax:[(x+w-d)/width,(y+h-d)/height]};
+ }
+ function draw(ctx,source,sheet,{x,y}){
+  const {frameWidth:w,frameHeight:h,extrude:p}=sheet;
+  ctx.drawImage(source,x,y);
+  if(!p)return;
+  // Sample only this frame. Stretch each outer texel into its own gutter.
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  for(const [sx,dx] of [[0,x-p],[w-1,x+w]]){
+   ctx.drawImage(source,sx,0,1,h,dx,y,p,h);
+   ctx.drawImage(source,sx,0,1,1,dx,y-p,p,p);
+   ctx.drawImage(source,sx,h-1,1,1,dx,y+h,p,p);
+  }
+  ctx.drawImage(source,0,0,w,1,x,y-p,w,p);
+  ctx.drawImage(source,0,h-1,w,1,x,y+h,w,p);
+  ctx.restore();
+ }
+ return {layout,frame,draw};
+})();
 </script><script>(() => {
 'use strict';
 const M=globalThis.EmberModel,$=id=>document.getElementById(id),clone=M.clone;
@@ -5918,8 +5990,67 @@ $('save-preset').onclick=()=>{stop();showResults([{blob:jsonBlob(project()),name
 // Export settings and bounded, cancellable offline image generation.
 const gamePanel=installGamePanel({state:()=>state,change,requestDraw,range,syncRange});
 const gameFormats=['pack','mask','dissolve','edge','flow','pma'];
-function exportSettings(){const size=Number($('export-size').value),format=$('export-format').value,frames=format==='gif'?Math.max(1,Math.round(duration()*state.fps)):format==='sheet'?Number($('sheet-frames').value):1,columns=format==='sheet'?Math.min(frames,Number($('sheet-columns').value)):1,rows=Math.ceil(frames/columns);const [width,height]=M.dimensions(state,size);return{format,width,height,size,frames,columns,rows,channel:$('export-channel').value,transparent:$('export-transparent').checked};}
-function exportUI(){const e=exportSettings(),raw=e.format==='normal'||gameFormats.includes(e.format);$('sheet-options').hidden=e.format!=='sheet';$('gif-options').hidden=e.format!=='gif';$('normal-options').hidden=!(e.format==='normal'||e.format==='pack'&&(state.game??EmberVFX.defaults).pack.some(k=>k.startsWith('n')));$('pack-options').hidden=e.format!=='pack';$('export-channel-row').hidden=raw;$('transparent-row').hidden=raw||e.channel!=='rgba';let error='';if(e.size>renderer.maxSize)error='이 기기의 최대 출력 크기를 초과했습니다.';if(e.format==='sheet'&&(e.columns*e.width>4096||e.rows*e.height>4096))error='시트는 가로·세로 최대 4096px입니다. 크기나 프레임 수를 줄여주세요.';if(e.format==='gif'&&(e.size>512||e.frames>128))error='GIF는 최대 512px · 128프레임입니다. 크기나 재생 길이를 줄여주세요.';const summary=error||(e.format==='sheet'?`${e.width*e.columns} × ${e.height*e.rows}px · ${e.columns}열 × ${e.rows}행 · ${e.frames}프레임 · ${(e.frames/duration()).toFixed(2)} FPS`:(e.format==='gif'?`${e.width} × ${e.height}px · ${e.frames}프레임 · ${duration().toFixed(2)}초`:`${e.width} × ${e.height}px · ${e.format==='normal'?'RGB 노멀맵':gameFormats.includes(e.format)?$('export-format').selectedOptions[0].textContent:e.channel==='alpha'?'흑백 농도 마스크':e.transparent?'투명 RGBA':'검정 배경 RGB'}`));$('export-summary').textContent=summary;$('export-summary').classList.toggle('error',!!error);$('start-export').disabled=!!error;return !error;}
+function exportSettings(){
+ const size=Number($('export-size').value),format=$('export-format').value;
+ const frames=format==='gif'?Math.max(1,Math.round(duration()*state.fps)):format==='sheet'?Number($('sheet-frames').value):1;
+ const [width,height]=M.dimensions(state,size);
+ const settings={format,width,height,size,frames,channel:$('export-channel').value,transparent:$('export-transparent').checked};
+ if(format==='sheet'){
+  const columns=Math.min(frames,Number($('sheet-columns').value));
+  settings.sheet=EmberFlipbook.layout({width,height,frames,columns,padding:$('sheet-padding').valueAsNumber,
+   expand:$('sheet-expand').checked,protect:$('sheet-protect').checked});
+  settings.saveJSON=$('sheet-json').checked;
+ }
+ return settings;
+}
+function sheetInfo(s){
+ const pair=a=>a.map(n=>Number(n.toFixed(8))).join(', ');
+ $('sheet-info').textContent='프레임 간격 '+2*s.padding+'px  ·  셀 '+s.cellWidth+' × '+s.cellHeight+'px\n'+
+  '셀 UV 배율  '+pair(s.cellUV.scale)+'\n셀 UV 오프셋  '+pair(s.cellUV.offset);
+ const hint=s.padding||s.uvInset?
+  ($('sheet-json').checked?'재생 시 JSON의 uvMin과 uvMax를 사용하세요.':'재생 시 셀 UV에 배율을 곱하고 오프셋을 더하세요.'):
+  '전체 셀을 사용합니다. 여백을 늘리면 픽셀 확장을 사용할 수 있습니다.';
+ $('sheet-hint').textContent=hint;
+ return s.width+' × '+s.height+'px · '+s.columns+'열 × '+s.rows+'행 · '+s.frameCount+'프레임 · '+(s.frameCount/duration()).toFixed(2)+' FPS';
+}
+function exportUI(){
+ const format=$('export-format').value,raw=format==='normal'||gameFormats.includes(format);
+ $('sheet-options').hidden=format!=='sheet';
+ $('gif-options').hidden=format!=='gif';
+ $('normal-options').hidden=!(format==='normal'||format==='pack'&&(state.game??EmberVFX.defaults).pack.some(k=>k.startsWith('n')));
+ $('pack-options').hidden=format!=='pack';
+ $('export-channel-row').hidden=raw;
+ $('transparent-row').hidden=raw||$('export-channel').value!=='rgba';
+ if(format==='sheet'){
+  const padding=$('sheet-padding').valueAsNumber;
+  $('sheet-expand').disabled=!(padding>0);
+  for(const b of document.querySelectorAll('[data-padding]'))b.setAttribute('aria-pressed',String(padding===Number(b.dataset.padding)));
+  $('sheet-info').textContent=$('sheet-hint').textContent='';
+ }
+ const summary=$('export-summary');
+ try{
+  const e=exportSettings();
+  if(e.size>renderer.maxSize)throw Error('이 기기의 최대 출력 크기를 초과했습니다.');
+  if(format==='gif'&&(e.size>512||e.frames>128))throw Error('GIF는 최대 512px · 128프레임입니다. 크기나 재생 길이를 줄여주세요.');
+  const label=format==='gif'?e.frames+'프레임 · '+duration().toFixed(2)+'초':format==='normal'?'RGB 노멀맵':
+   gameFormats.includes(format)?$('export-format').selectedOptions[0].textContent:e.channel==='alpha'?'흑백 농도 마스크':
+   e.transparent?'투명 RGBA':'검정 배경 RGB';
+  summary.textContent=e.sheet?sheetInfo(e.sheet):e.width+' × '+e.height+'px · '+label;
+  summary.classList.remove('error');
+  $('start-export').disabled=false;
+  return e;
+ }catch(error){
+  summary.textContent=error.message;
+  summary.classList.add('error');
+  $('start-export').disabled=true;
+  return null;
+ }
+}
+$('sheet-padding').oninput=exportUI;
+for(const b of document.querySelectorAll('[data-padding]'))b.onclick=()=>{
+ $('sheet-padding').value=b.dataset.padding;
+ exportUI();
+};
 $('open-export').onclick=()=>{stop();clearResults();gamePanel.sync();
  const previewMode=gamePanel.mode;
  if(previewMode!=='base')$('export-format').value=previewMode==='game'?(state.game?.blend==='premul'&&state.game.premultiply?'pma':'png'):previewMode==='warp'?'flow':gameFormats.includes(previewMode)?previewMode:'pack';
@@ -5929,9 +6060,27 @@ const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
 async function png(canvas){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG 변환에 실패했습니다.');return blob;}
 function put(canvas,image){if(canvas.width!==image.width||canvas.height!==image.height){canvas.width=image.width;canvas.height=image.height;}canvas.getContext('2d').putImageData(new ImageData(image.data,image.width,image.height),0,0);}
 $('start-export').onclick=async()=>{
- if(busy||!exportUI())return;clearResults();const e=exportSettings(),scene=clone(state),savedView=viewChannel,name='ember-'+filename();busy=true;abortExport=false;$('export-options').hidden=true;$('export-progress').hidden=false;$('cancel-export').hidden=false;$('start-export').disabled=true;$('close-export').disabled=true;const cell=document.createElement('canvas'),out=document.createElement('canvas');let gif,metadata,dataMap;
+ if(busy)return;
+ const e=exportUI();
+ if(!e)return;
+ clearResults();
+ const scene=clone(state),savedView=viewChannel,name='ember-'+filename();busy=true;abortExport=false;$('export-options').hidden=true;$('export-progress').hidden=false;$('cancel-export').hidden=false;$('start-export').disabled=true;$('close-export').disabled=true;const cell=document.createElement('canvas'),out=document.createElement('canvas');let gif,metadata,dataMap;
  try{
-  if(e.format==='sheet'){out.width=e.columns*e.width;out.height=e.rows*e.height;metadata={format:'ember-spritesheet',version:1,width:out.width,height:out.height,cellWidth:e.width,cellHeight:e.height,columns:e.columns,rows:e.rows,frameCount:e.frames,duration:duration(),fps:e.frames/duration(),loop:scene.loop,tileable:scene.tiling,tileBlend:scene.tileBlend,temporal:scene.temporal,tilingSettings:Object.fromEntries(Object.keys(M.tileDefaults).map(key=>[key,scene[key]])),methods:scene.layers.map(l=>M.nativeTile(l,scene)?"native":M.tileMethod(l)),channel:e.channel,frames:[]};}
+  let sheetContext;
+  if(e.sheet){
+   const s=e.sheet;
+   out.width=s.width;out.height=s.height;
+   sheetContext=out.getContext('2d');
+   if(!e.transparent||e.channel!=='rgba'){
+    sheetContext.fillStyle='#000';
+    sheetContext.fillRect(0,0,s.width,s.height);
+   }
+   metadata={format:'ember-spritesheet',version:s.padding?2:1,...s,
+    duration:duration(),fps:e.frames/duration(),loop:scene.loop,tileable:scene.tiling,
+    tileBlend:scene.tileBlend,temporal:scene.temporal,
+    tilingSettings:Object.fromEntries(Object.keys(M.tileDefaults).map(key=>[key,scene[key]])),
+    methods:scene.layers.map(l=>M.nativeTile(l,scene)?'native':M.tileMethod(l)),channel:e.channel,frames:[]};
+  }
   if(e.format==='gif')gif=new EmberGifEncoder(e.width,e.height,e.transparent&&e.channel==='rgba',scene.loop);
   for(let i=0;i<e.frames;i++){
    if(abortExport)throw Error('EXPORT_CANCELLED');$('progress-label').textContent=`생성 중 ${i+1} / ${e.frames}`;$('progress').value=i/e.frames;await pause();
@@ -5940,14 +6089,18 @@ $('start-export').onclick=async()=>{
     continue;
    }
    const raw=e.format==='normal';renderer.render(cell,scene,{finalQuality:true,size:e.size,time:t,channel:raw?'rgba':e.channel,bypass,opaque:!raw&&e.format!=='gif'&&(!e.transparent||e.channel==='rgb')});
-   if(e.format==='sheet'){out.getContext('2d').drawImage(cell,(i%e.columns)*e.width,Math.floor(i/e.columns)*e.height);metadata.frames.push({index:i,x:(i%e.columns)*e.width,y:Math.floor(i/e.columns)*e.height,time:i/e.frames*duration()});}
+   if(e.sheet){
+    const f=EmberFlipbook.frame(e.sheet,i,metadata.duration);
+    EmberFlipbook.draw(sheetContext,cell,e.sheet,f);
+    metadata.frames.push(f);
+   }
    else if(e.format==='gif'){const bytes=cell.getContext('2d').getImageData(0,0,e.width,e.height).data;const delay=Math.max(1,Math.round((i+1)*duration()*100/e.frames)-Math.round(i*duration()*100/e.frames));gif.addFrame(bytes,delay);}
    else if(raw){const image=cell.getContext('2d').getImageData(0,0,e.width,e.height),strength=Number($('normal-strength').value);if(!Number.isFinite(strength)||strength<.1||strength>20)throw Error('노멀 강도는 0.1~20 사이여야 합니다.');const normal=M.normalMap(image,strength,$('normal-flip').checked,scene.tiling?scene:false);put(out,normal);}
   }
   if(abortExport)throw Error('EXPORT_CANCELLED');$('progress-label').textContent='파일 변환 중…';await pause();let blob,outputName;
   if(e.format==='gif'){blob=gif.finish();outputName=`${name}-${e.frames}frames.gif`;}
-  else{blob=dataMap?await EmberVFX.png(dataMap):await png(['sheet','normal'].includes(e.format)?out:cell);outputName=e.format==='sheet'?`${name}-${e.columns}x${e.rows}-${e.frames}frames.png`:`${name}-${e.format==='png'?e.channel:e.format}-${e.width}x${e.height}.png`;}
-  if(abortExport)throw Error('EXPORT_CANCELLED');const files=[{blob,name:outputName}];if(metadata&&$('sheet-json').checked)files.push({blob:jsonBlob(metadata),name:outputName.replace(/\.png$/,'.json')});showResults(files);$('progress').value=1;$('progress-label').textContent='생성 완료 · 아래 링크로 저장하세요';status(outputName+' 생성 완료');
+  else{blob=dataMap?await EmberVFX.png(dataMap):await png(['sheet','normal'].includes(e.format)?out:cell);outputName=e.format==='sheet'?`${name}-${e.sheet.columns}x${e.sheet.rows}-${e.frames}frames${e.sheet.padding?'-pad'+e.sheet.padding:''}.png`:`${name}-${e.format==='png'?e.channel:e.format}-${e.width}x${e.height}.png`;}
+  if(abortExport)throw Error('EXPORT_CANCELLED');const files=[{blob,name:outputName}];if(metadata&&e.saveJSON)files.push({blob:jsonBlob(metadata),name:outputName.replace(/\.png$/,'.json')});showResults(files);$('progress').value=1;$('progress-label').textContent='생성 완료 · 아래 링크로 저장하세요';status(outputName+' 생성 완료');
  }catch(err){if(err.message==='EXPORT_CANCELLED'){status('파일 생성을 취소했습니다.');$('progress-label').textContent='생성을 취소했습니다.';}else{status('내보내기 실패: '+err.message);$('progress-label').textContent=err.message;}}
  finally{busy=false;cell.width=cell.height=1;out.width=out.height=1;gif=null;$('start-export').disabled=false;$('close-export').disabled=false;$('cancel-export').hidden=true;$('export-options').hidden=false;viewChannel=savedView;draw();}
 };

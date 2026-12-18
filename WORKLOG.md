@@ -71,3 +71,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-18T00:38:52.105Z — Group VFX presets by use, simplify dependent controls and reuse static layers and GPU curves
 
 - 2026-12-18T01:16:39.425Z — Add layer packing, dissolve, flow maps and blend previews with shader optimizations
+
+- 2026-12-18T01:49:33.940Z — Add flipbook padding, edge extrusion and protected frame UVs

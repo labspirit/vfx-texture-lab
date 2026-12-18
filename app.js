@@ -623,8 +623,67 @@ $('save-preset').onclick=()=>{stop();showResults([{blob:jsonBlob(project()),name
 // Export settings and bounded, cancellable offline image generation.
 const gamePanel=installGamePanel({state:()=>state,change,requestDraw,range,syncRange});
 const gameFormats=['pack','mask','dissolve','edge','flow','pma'];
-function exportSettings(){const size=Number($('export-size').value),format=$('export-format').value,frames=format==='gif'?Math.max(1,Math.round(duration()*state.fps)):format==='sheet'?Number($('sheet-frames').value):1,columns=format==='sheet'?Math.min(frames,Number($('sheet-columns').value)):1,rows=Math.ceil(frames/columns);const [width,height]=M.dimensions(state,size);return{format,width,height,size,frames,columns,rows,channel:$('export-channel').value,transparent:$('export-transparent').checked};}
-function exportUI(){const e=exportSettings(),raw=e.format==='normal'||gameFormats.includes(e.format);$('sheet-options').hidden=e.format!=='sheet';$('gif-options').hidden=e.format!=='gif';$('normal-options').hidden=!(e.format==='normal'||e.format==='pack'&&(state.game??EmberVFX.defaults).pack.some(k=>k.startsWith('n')));$('pack-options').hidden=e.format!=='pack';$('export-channel-row').hidden=raw;$('transparent-row').hidden=raw||e.channel!=='rgba';let error='';if(e.size>renderer.maxSize)error='이 기기의 최대 출력 크기를 초과했습니다.';if(e.format==='sheet'&&(e.columns*e.width>4096||e.rows*e.height>4096))error='시트는 가로·세로 최대 4096px입니다. 크기나 프레임 수를 줄여주세요.';if(e.format==='gif'&&(e.size>512||e.frames>128))error='GIF는 최대 512px · 128프레임입니다. 크기나 재생 길이를 줄여주세요.';const summary=error||(e.format==='sheet'?`${e.width*e.columns} × ${e.height*e.rows}px · ${e.columns}열 × ${e.rows}행 · ${e.frames}프레임 · ${(e.frames/duration()).toFixed(2)} FPS`:(e.format==='gif'?`${e.width} × ${e.height}px · ${e.frames}프레임 · ${duration().toFixed(2)}초`:`${e.width} × ${e.height}px · ${e.format==='normal'?'RGB 노멀맵':gameFormats.includes(e.format)?$('export-format').selectedOptions[0].textContent:e.channel==='alpha'?'흑백 농도 마스크':e.transparent?'투명 RGBA':'검정 배경 RGB'}`));$('export-summary').textContent=summary;$('export-summary').classList.toggle('error',!!error);$('start-export').disabled=!!error;return !error;}
+function exportSettings(){
+ const size=Number($('export-size').value),format=$('export-format').value;
+ const frames=format==='gif'?Math.max(1,Math.round(duration()*state.fps)):format==='sheet'?Number($('sheet-frames').value):1;
+ const [width,height]=M.dimensions(state,size);
+ const settings={format,width,height,size,frames,channel:$('export-channel').value,transparent:$('export-transparent').checked};
+ if(format==='sheet'){
+  const columns=Math.min(frames,Number($('sheet-columns').value));
+  settings.sheet=EmberFlipbook.layout({width,height,frames,columns,padding:$('sheet-padding').valueAsNumber,
+   expand:$('sheet-expand').checked,protect:$('sheet-protect').checked});
+  settings.saveJSON=$('sheet-json').checked;
+ }
+ return settings;
+}
+function sheetInfo(s){
+ const pair=a=>a.map(n=>Number(n.toFixed(8))).join(', ');
+ $('sheet-info').textContent='프레임 간격 '+2*s.padding+'px  ·  셀 '+s.cellWidth+' × '+s.cellHeight+'px\n'+
+  '셀 UV 배율  '+pair(s.cellUV.scale)+'\n셀 UV 오프셋  '+pair(s.cellUV.offset);
+ const hint=s.padding||s.uvInset?
+  ($('sheet-json').checked?'재생 시 JSON의 uvMin과 uvMax를 사용하세요.':'재생 시 셀 UV에 배율을 곱하고 오프셋을 더하세요.'):
+  '전체 셀을 사용합니다. 여백을 늘리면 픽셀 확장을 사용할 수 있습니다.';
+ $('sheet-hint').textContent=hint;
+ return s.width+' × '+s.height+'px · '+s.columns+'열 × '+s.rows+'행 · '+s.frameCount+'프레임 · '+(s.frameCount/duration()).toFixed(2)+' FPS';
+}
+function exportUI(){
+ const format=$('export-format').value,raw=format==='normal'||gameFormats.includes(format);
+ $('sheet-options').hidden=format!=='sheet';
+ $('gif-options').hidden=format!=='gif';
+ $('normal-options').hidden=!(format==='normal'||format==='pack'&&(state.game??EmberVFX.defaults).pack.some(k=>k.startsWith('n')));
+ $('pack-options').hidden=format!=='pack';
+ $('export-channel-row').hidden=raw;
+ $('transparent-row').hidden=raw||$('export-channel').value!=='rgba';
+ if(format==='sheet'){
+  const padding=$('sheet-padding').valueAsNumber;
+  $('sheet-expand').disabled=!(padding>0);
+  for(const b of document.querySelectorAll('[data-padding]'))b.setAttribute('aria-pressed',String(padding===Number(b.dataset.padding)));
+  $('sheet-info').textContent=$('sheet-hint').textContent='';
+ }
+ const summary=$('export-summary');
+ try{
+  const e=exportSettings();
+  if(e.size>renderer.maxSize)throw Error('이 기기의 최대 출력 크기를 초과했습니다.');
+  if(format==='gif'&&(e.size>512||e.frames>128))throw Error('GIF는 최대 512px · 128프레임입니다. 크기나 재생 길이를 줄여주세요.');
+  const label=format==='gif'?e.frames+'프레임 · '+duration().toFixed(2)+'초':format==='normal'?'RGB 노멀맵':
+   gameFormats.includes(format)?$('export-format').selectedOptions[0].textContent:e.channel==='alpha'?'흑백 농도 마스크':
+   e.transparent?'투명 RGBA':'검정 배경 RGB';
+  summary.textContent=e.sheet?sheetInfo(e.sheet):e.width+' × '+e.height+'px · '+label;
+  summary.classList.remove('error');
+  $('start-export').disabled=false;
+  return e;
+ }catch(error){
+  summary.textContent=error.message;
+  summary.classList.add('error');
+  $('start-export').disabled=true;
+  return null;
+ }
+}
+$('sheet-padding').oninput=exportUI;
+for(const b of document.querySelectorAll('[data-padding]'))b.onclick=()=>{
+ $('sheet-padding').value=b.dataset.padding;
+ exportUI();
+};
 $('open-export').onclick=()=>{stop();clearResults();gamePanel.sync();
  const previewMode=gamePanel.mode;
  if(previewMode!=='base')$('export-format').value=previewMode==='game'?(state.game?.blend==='premul'&&state.game.premultiply?'pma':'png'):previewMode==='warp'?'flow':gameFormats.includes(previewMode)?previewMode:'pack';
@@ -634,9 +693,27 @@ const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
 async function png(canvas){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG 변환에 실패했습니다.');return blob;}
 function put(canvas,image){if(canvas.width!==image.width||canvas.height!==image.height){canvas.width=image.width;canvas.height=image.height;}canvas.getContext('2d').putImageData(new ImageData(image.data,image.width,image.height),0,0);}
 $('start-export').onclick=async()=>{
- if(busy||!exportUI())return;clearResults();const e=exportSettings(),scene=clone(state),savedView=viewChannel,name='ember-'+filename();busy=true;abortExport=false;$('export-options').hidden=true;$('export-progress').hidden=false;$('cancel-export').hidden=false;$('start-export').disabled=true;$('close-export').disabled=true;const cell=document.createElement('canvas'),out=document.createElement('canvas');let gif,metadata,dataMap;
+ if(busy)return;
+ const e=exportUI();
+ if(!e)return;
+ clearResults();
+ const scene=clone(state),savedView=viewChannel,name='ember-'+filename();busy=true;abortExport=false;$('export-options').hidden=true;$('export-progress').hidden=false;$('cancel-export').hidden=false;$('start-export').disabled=true;$('close-export').disabled=true;const cell=document.createElement('canvas'),out=document.createElement('canvas');let gif,metadata,dataMap;
  try{
-  if(e.format==='sheet'){out.width=e.columns*e.width;out.height=e.rows*e.height;metadata={format:'ember-spritesheet',version:1,width:out.width,height:out.height,cellWidth:e.width,cellHeight:e.height,columns:e.columns,rows:e.rows,frameCount:e.frames,duration:duration(),fps:e.frames/duration(),loop:scene.loop,tileable:scene.tiling,tileBlend:scene.tileBlend,temporal:scene.temporal,tilingSettings:Object.fromEntries(Object.keys(M.tileDefaults).map(key=>[key,scene[key]])),methods:scene.layers.map(l=>M.nativeTile(l,scene)?"native":M.tileMethod(l)),channel:e.channel,frames:[]};}
+  let sheetContext;
+  if(e.sheet){
+   const s=e.sheet;
+   out.width=s.width;out.height=s.height;
+   sheetContext=out.getContext('2d');
+   if(!e.transparent||e.channel!=='rgba'){
+    sheetContext.fillStyle='#000';
+    sheetContext.fillRect(0,0,s.width,s.height);
+   }
+   metadata={format:'ember-spritesheet',version:s.padding?2:1,...s,
+    duration:duration(),fps:e.frames/duration(),loop:scene.loop,tileable:scene.tiling,
+    tileBlend:scene.tileBlend,temporal:scene.temporal,
+    tilingSettings:Object.fromEntries(Object.keys(M.tileDefaults).map(key=>[key,scene[key]])),
+    methods:scene.layers.map(l=>M.nativeTile(l,scene)?'native':M.tileMethod(l)),channel:e.channel,frames:[]};
+  }
   if(e.format==='gif')gif=new EmberGifEncoder(e.width,e.height,e.transparent&&e.channel==='rgba',scene.loop);
   for(let i=0;i<e.frames;i++){
    if(abortExport)throw Error('EXPORT_CANCELLED');$('progress-label').textContent=`생성 중 ${i+1} / ${e.frames}`;$('progress').value=i/e.frames;await pause();
@@ -645,14 +722,18 @@ $('start-export').onclick=async()=>{
     continue;
    }
    const raw=e.format==='normal';renderer.render(cell,scene,{finalQuality:true,size:e.size,time:t,channel:raw?'rgba':e.channel,bypass,opaque:!raw&&e.format!=='gif'&&(!e.transparent||e.channel==='rgb')});
-   if(e.format==='sheet'){out.getContext('2d').drawImage(cell,(i%e.columns)*e.width,Math.floor(i/e.columns)*e.height);metadata.frames.push({index:i,x:(i%e.columns)*e.width,y:Math.floor(i/e.columns)*e.height,time:i/e.frames*duration()});}
+   if(e.sheet){
+    const f=EmberFlipbook.frame(e.sheet,i,metadata.duration);
+    EmberFlipbook.draw(sheetContext,cell,e.sheet,f);
+    metadata.frames.push(f);
+   }
    else if(e.format==='gif'){const bytes=cell.getContext('2d').getImageData(0,0,e.width,e.height).data;const delay=Math.max(1,Math.round((i+1)*duration()*100/e.frames)-Math.round(i*duration()*100/e.frames));gif.addFrame(bytes,delay);}
    else if(raw){const image=cell.getContext('2d').getImageData(0,0,e.width,e.height),strength=Number($('normal-strength').value);if(!Number.isFinite(strength)||strength<.1||strength>20)throw Error('노멀 강도는 0.1~20 사이여야 합니다.');const normal=M.normalMap(image,strength,$('normal-flip').checked,scene.tiling?scene:false);put(out,normal);}
   }
   if(abortExport)throw Error('EXPORT_CANCELLED');$('progress-label').textContent='파일 변환 중…';await pause();let blob,outputName;
   if(e.format==='gif'){blob=gif.finish();outputName=`${name}-${e.frames}frames.gif`;}
-  else{blob=dataMap?await EmberVFX.png(dataMap):await png(['sheet','normal'].includes(e.format)?out:cell);outputName=e.format==='sheet'?`${name}-${e.columns}x${e.rows}-${e.frames}frames.png`:`${name}-${e.format==='png'?e.channel:e.format}-${e.width}x${e.height}.png`;}
-  if(abortExport)throw Error('EXPORT_CANCELLED');const files=[{blob,name:outputName}];if(metadata&&$('sheet-json').checked)files.push({blob:jsonBlob(metadata),name:outputName.replace(/\.png$/,'.json')});showResults(files);$('progress').value=1;$('progress-label').textContent='생성 완료 · 아래 링크로 저장하세요';status(outputName+' 생성 완료');
+  else{blob=dataMap?await EmberVFX.png(dataMap):await png(['sheet','normal'].includes(e.format)?out:cell);outputName=e.format==='sheet'?`${name}-${e.sheet.columns}x${e.sheet.rows}-${e.frames}frames${e.sheet.padding?'-pad'+e.sheet.padding:''}.png`:`${name}-${e.format==='png'?e.channel:e.format}-${e.width}x${e.height}.png`;}
+  if(abortExport)throw Error('EXPORT_CANCELLED');const files=[{blob,name:outputName}];if(metadata&&e.saveJSON)files.push({blob:jsonBlob(metadata),name:outputName.replace(/\.png$/,'.json')});showResults(files);$('progress').value=1;$('progress-label').textContent='생성 완료 · 아래 링크로 저장하세요';status(outputName+' 생성 완료');
  }catch(err){if(err.message==='EXPORT_CANCELLED'){status('파일 생성을 취소했습니다.');$('progress-label').textContent='생성을 취소했습니다.';}else{status('내보내기 실패: '+err.message);$('progress-label').textContent=err.message;}}
  finally{busy=false;cell.width=cell.height=1;out.width=out.height=1;gif=null;$('start-export').disabled=false;$('close-export').disabled=false;$('cancel-export').hidden=true;$('export-options').hidden=false;viewChannel=savedView;draw();}
 };

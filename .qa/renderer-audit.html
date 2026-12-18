@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../energy-wave.js"></script><script src="../energy-effects.js"></script><script src="../flow.js"></script><script src="../trail-shape.js"></script><script src="../paths.js"></script><script src="../aquatic.js"></script><script src="../model.js"></script><script src="../generators.js"></script><script src="../generator-shader.js"></script><script src="../post-shader.js"></script><script src="../tiling.js"></script><script src="../renderer.js"></script><script src="../vfx.js"></script><script>
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../energy-wave.js"></script><script src="../energy-effects.js"></script><script src="../flow.js"></script><script src="../trail-shape.js"></script><script src="../paths.js"></script><script src="../aquatic.js"></script><script src="../model.js"></script><script src="../generators.js"></script><script src="../generator-shader.js"></script><script src="../post-shader.js"></script><script src="../tiling.js"></script><script src="../renderer.js"></script><script src="../vfx.js"></script><script src="../flipbook.js"></script><script>
 (async()=>{
  const M=EmberModel,renderer=new EmberRenderer(),canvas=document.createElement('canvas');let failures=0,total=0;const results=[];
  const s=M.defaults();s.layers=[{...M.layer(0),offsetX:.13,offsetY:-.08,radius:.57},{...M.layer(1),opacity:.32,seed:87},{...M.layer(3),opacity:.4,offsetY:.2,rotation:19}];for(const effect of Object.values(s.effects))effect.enabled=false;
@@ -493,6 +493,35 @@
   const filtered=render(t,256);blade.values[52]=0;
   const blur=difference(filtered,render(t,256));
   row('VFX trail filter',blur.changed>100&&blur.mean<10,'blur MAE '+blur.mean.toFixed(3));
+ }
+ {
+  // Off-size, asymmetric RGBA cells expose swapped axes and corner bleed.
+  const F=EmberFlipbook,source=document.createElement('canvas'),atlas=document.createElement('canvas');
+  source.width=11;source.height=7;
+  const src=source.getContext('2d',{willReadFrequently:true}),ctx=atlas.getContext('2d',{willReadFrequently:true});
+  for(const expand of [false,true]){
+   const sheet=F.layout({width:11,height:7,frames:4,columns:2,padding:3,expand,protect:true});
+   atlas.width=sheet.width;atlas.height=sheet.height;
+   const frames=[];
+   for(let i=0;i<4;i++){
+    const pixels=src.createImageData(11,7);
+    for(let y=0;y<7;y++)for(let x=0;x<11;x++)
+     pixels.data.set([i*60,21*x,39*y,48+11*x+15*y],4*(y*11+x));
+    src.putImageData(pixels,0,0);
+    frames.push(src.getImageData(0,0,11,7).data);
+    F.draw(ctx,source,sheet,F.frame(sheet,i,2));
+   }
+   const result=ctx.getImageData(0,0,atlas.width,atlas.height).data;
+   let errors=0;
+   for(let y=0;y<atlas.height;y++)for(let x=0;x<atlas.width;x++){
+    const frame=frames[Math.floor(y/13)*2+Math.floor(x/17)];
+    const a=x%17-3,b=y%13-3;
+    const p=4*(Math.max(0,Math.min(6,b))*11+Math.max(0,Math.min(10,a)));
+    const empty=!expand&&(a<0||b<0||a>=11||b>=7);
+    for(let c=0;c<4;c++)if(result[(y*atlas.width+x)*4+c]!== (empty?0:frame[p+c]))errors++;
+   }
+   row('Flipbook '+(expand?'extrusion':'transparent padding'),errors===0,errors+' channel errors');
+  }
  }
  for(const scene of [s,combo]){const out=document.createElement('canvas');renderer.render(out,scene,{size:256});document.getElementById('pictures').append(out);}
  document.getElementById('summary').textContent=(failures?'FAIL':'PASS')+' · '+(total-failures)+' / '+total+' 검사 통과';document.getElementById('summary').className=failures?'fail':'pass';

@@ -1,5 +1,5 @@
 {
-  "total": 1142,
+  "total": 1144,
   "failures": 0,
   "results": [
     {
@@ -5711,6 +5711,16 @@
       "name": "VFX trail filter",
       "pass": true,
       "detail": "blur MAE 4.738"
+    },
+    {
+      "name": "Flipbook transparent padding",
+      "pass": true,
+      "detail": "0 channel errors"
+    },
+    {
+      "name": "Flipbook extrusion",
+      "pass": true,
+      "detail": "0 channel errors"
     }
   ]
 }

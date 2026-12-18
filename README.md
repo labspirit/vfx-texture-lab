@@ -246,8 +246,8 @@ Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 �
 | 형식 | 내용 |
 | --- | --- |
 | PNG | 64~2048px. 투명 RGBA, 검정 배경 RGB, 흑백 알파 마스크. |
-| 시트 PNG | 4/8/16/32/64프레임, 2/4/8열. 가로·세로 최대 4096px. 행 우선 재생. |
-| 시트 JSON | 셀 크기, 열·행, 프레임 수, 각 프레임 좌표와 시간, FPS, 길이. PNG와 별도 링크로 저장. |
+| Flipbook · 시트 PNG | 4/8/16/32/64프레임, 2/4/8열. 한쪽 여백 0~32px와 픽셀 확장. 여백 포함 최대 4096×4096px. 행 우선 재생. |
+| 시트 JSON | 셀과 원본 크기, 열·행, 프레임 수, 각 프레임의 시작 좌표·유효 UV·시간, FPS, 길이. PNG와 별도 링크로 저장. |
 | GIF | 최대 512px·128프레임. 고정 256색 팔레트. 투명도는 켜짐/꺼짐이며 PNG의 부드러운 알파와 다릅니다. |
 | 노멀맵 | 최종 합성 농도의 높이 차에서 생성하는 근사 노멀맵. 강도와 Y 반전 지원. |
 | 채널 패킹 | 각 채널에 레이어 농도, 합성 RGB·알파, 노멀 성분, 디졸브, Flow 성분, 0, 1 배치. A가 0이어도 RGB 유지. |
@@ -256,6 +256,8 @@ Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 �
 | 선곱 알파 | RGB에 알파를 곱한 PNG. 게임 미리보기 배경은 제외. |
 
 게임 VFX 전용 형식은 현재 프레임 PNG입니다. GIF와 시트에는 기본 합성이 적용됩니다.
+
+**Flipbook 경계 보호**는 내보내기 → Flipbook · 애니메이션 시트 PNG에서 설정합니다. 기본 여백은 0px입니다. 게임용으로는 한쪽 여백 2~4px, 픽셀 확장과 UV 보호 켜기를 권장합니다. 원본 크기는 유지됩니다. 재생할 때 JSON의 `uvMin`과 `uvMax` 또는 화면에 표시된 셀 UV 배율과 오프셋을 사용하세요. [설정 화면](preview-flipbook.png) · [UV 계산 방법](docs/GAME-VFX.md#flipbook)
 
 GIF 시간은 1/100초 단위이며 프레임 지연을 분산해 총 재생 길이를 맞춥니다. 프레임이 많을수록 파일이 커질 수 있습니다. GIF(Graphics Interchange Format)는 CompuServe Incorporated가 정의한 형식입니다.
 
@@ -267,9 +269,9 @@ GIF 시간은 1/100초 단위이며 프레임 지연을 분산해 총 재생 길
 
 ## 개발과 확인
 
-`index.html`, `style.css`, `catalog.js`, `model.js`, `post-shader.js`, `renderer.js`, `gif.js`, `layout.js`, `view.js`, `vfx.js`, `game-panel.js`, `app.js`를 수정한 뒤 `node build.mjs`를 실행하면 단일 파일 `Ember.html`을 다시 만듭니다.
+`index.html`, `style.css`, `catalog.js`, `model.js`, `post-shader.js`, `renderer.js`, `gif.js`, `layout.js`, `view.js`, `vfx.js`, `game-panel.js`, `flipbook.js`, `app.js`를 수정한 뒤 `node build.mjs`를 실행하면 단일 파일 `Ember.html`을 다시 만듭니다.
 
-`node verify.mjs`는 프리셋 검증·잘못된 입력·노멀맵·채널 패킹·단일 파일 묶음을 검사하고 `.qa/encoder.gif`를 생성합니다. GIF 픽셀과 프레임은 별도 이미지 디코더로 검사했습니다. 실제 브라우저에서 레이어 복제·실행 취소·재생·샘플·PNG/GIF/시트/노멀맵/패킹/JSON 다운로드를 확인했습니다. Chrome에서 게임 VFX 설정이 포함된 프리셋 JSON을 다시 불러오고 레이어 연결을 확인했습니다.
+`node verify.mjs`는 프리셋 검증·잘못된 입력·노멀맵·채널 패킹·시트 배치와 UV·단일 파일 묶음을 검사하고 `.qa/encoder.gif`를 생성합니다. GIF 픽셀과 프레임은 별도 이미지 디코더로 검사했습니다. 실제 브라우저에서 레이어 복제·실행 취소·재생·샘플·PNG/GIF/시트/노멀맵/패킹/JSON 다운로드를 확인했습니다. Chrome에서 게임 VFX 설정이 포함된 프리셋 JSON을 다시 불러오고 레이어 연결을 확인했습니다.
 
 이전 구현은 `backup-v1/`에 보관했습니다.
 

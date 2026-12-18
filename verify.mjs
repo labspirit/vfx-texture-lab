@@ -6,6 +6,39 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./energy-effects.js');await import('./flow.js');await import('./trail-shape.js');await import('./paths.js');await import('./aquatic.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
 import {inflateSync} from 'node:zlib';
 await import('./vfx.js');
+await import('./flipbook.js');
+{
+ const F=EmberFlipbook;
+ const base={width:256,height:128,frames:16,columns:4,padding:0,expand:true,protect:false};
+ const plain=F.layout(base);
+ assert.deepEqual([plain.width,plain.height,plain.extrude],[1024,512,0]);
+ assert.deepEqual(F.frame(plain,5,2),{index:5,x:256,y:128,time:.625,uvMin:[.25,.25],uvMax:[.5,.5]});
+ const padded=F.layout({...base,padding:4,protect:true});
+ assert.deepEqual([padded.width,padded.height,padded.extrude],[1056,544,4]);
+ assert.equal(F.layout({...base,padding:4,expand:false}).extrude,0);
+ for(const [width,height] of [[256,128],[83,177],[64,2],[511,511]]){
+  for(const protect of [true,false]){
+   const s=F.layout({...base,width,height,frames:8,columns:2,padding:3,protect});
+   for(let i=0;i<s.frameCount;i++){
+    const f=F.frame(s,i,1);
+    assert.equal(f.time,i/8);
+    for(const axis of [0,1]){
+     const n=axis?s.height:s.width,pos=axis?f.y:f.x,extent=axis?height:width;
+     const count=axis?s.rows:s.columns,cell=axis?Math.floor(i/s.columns):i%s.columns;
+     const {offset,scale}=s.cellUV;
+     assert(Math.abs(f.uvMin[axis]*n-(pos+(protect ? .5 : 0)))<1e-9);
+     assert(Math.abs(f.uvMax[axis]*n-(pos+extent-(protect ? .5 : 0)))<1e-9);
+     assert(Math.abs((cell+offset[axis])/count-f.uvMin[axis])<1e-9);
+     assert(Math.abs((cell+offset[axis]+scale[axis])/count-f.uvMax[axis])<1e-9);
+    }
+   }
+  }
+ }
+ assert.equal(F.layout({...base,width:1020,padding:2}).width,4096);
+ assert.throws(()=>F.layout({...base,width:1020,padding:3}),/4096/);
+ assert.throws(()=>F.layout({...base,height:1024,padding:1}),/4096/);
+ for(const padding of [-1,.5,NaN,33])assert.throws(()=>F.layout({...base,padding}));
+}
 const M=globalThis.EmberModel;
 {
  const V=EmberVFX,s=M.newScene(),g=s.game=V.validate({pack:['layer0','fx','edge','zero'],source:'layer0'},1);
@@ -333,5 +366,5 @@ fs.writeFileSync(path.join(qa,'encoder.gif'),new Uint8Array(await gif.finish().a
 const bundle=fs.readFileSync(path.join(root,'Ember.html'),'utf8');assert(!/<script[^>]+src=|<link[^>]+href=/.test(bundle),'Standalone bundle must have no external files');
 const ids=Array.from(bundle.split('<script>')[0].matchAll(/\bid="([^"]+)"/g),m=>m[1]);
 assert.equal(ids.length,new Set(ids).size,'duplicate workspace control');
-for(const id of ['library','browse-types','collapse-library','layers','stage','timeline','prop-title','anim-mods','pivot-controls','open-export'])assert(ids.includes(id),id);
-console.log('Passed: preset roundtrip, invalid inputs, normal map, data PNG, layer routing, dissolve, flow vectors, channel pack, standalone bundle. Wrote GIF decoder fixture.');
+for(const id of ['library','browse-types','collapse-library','layers','stage','timeline','prop-title','anim-mods','pivot-controls','open-export','sheet-padding','sheet-expand','sheet-protect'])assert(ids.includes(id),id);
+console.log('Passed: preset roundtrip, invalid inputs, normal map, data PNG, layer routing, dissolve, flow vectors, channel pack, flipbook layout and UVs, standalone bundle. Wrote GIF decoder fixture.');
