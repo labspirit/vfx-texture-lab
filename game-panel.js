@@ -1,9 +1,10 @@
-globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange,baseChannel}){
+globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange}){
  const V=EmberVFX,$=id=>document.getElementById(id);
  const root=$('game-panel'),controls=[],letters='RGBA';
  const views={base:'원본',packedRGB:'패킹 · RGB',solo0:'패킹 · R',solo1:'패킹 · G',solo2:'패킹 · B',solo3:'패킹 · A',
   mask:'원본 농도',dissolve:'디졸브 잔여',edge:'디졸브 경계',flow:'Flow · RG',warp:'왜곡 체크',game:'게임 합성'};
- let mode='base';
+ let mode='base',channel='rgba',colorView='rgba';
+ const planes=V.planes;
  const settings=()=>state().game??V.defaults;
  const update=fn=>change(()=>{const g=state().game??=EmberModel.clone(V.defaults);fn(g);});
  function field(parent,title,input){
@@ -17,17 +18,26 @@ globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange,b
  }
  const preview=document.createElement('select');preview.id='game-view';options(preview,views);
  field($('game-head'),'미리보기',preview);
- function view(next){
-  mode=next;preview.value=mode;
-  $('vfx-open').textContent=mode==='base'?'VFX':views[mode]+' ×';
-  $('vfx-open').setAttribute('aria-pressed',String(mode!=='base'));
-  for(const b of document.querySelectorAll('[data-solo]'))b.setAttribute('aria-pressed',String(mode==='solo'+b.dataset.solo));
-  for(const b of document.querySelectorAll('[data-channel]')){
-   if(mode==='base')b.setAttribute('aria-pressed',String(b.dataset.channel===baseChannel()));
-   else b.setAttribute('aria-pressed','false');
+ function view(next,selection='rgba'){
+  // Select the source and its display channel independently. Only the packing
+  // panel changes the source to a packed image.
+  if(next.startsWith('solo')){
+   selection=planes[Number(next[4])];
+   next='packedRGB';
   }
-  for(const b of document.querySelectorAll('[data-vfx]'))b.setAttribute('aria-pressed',String(b.dataset.vfx===mode));
+  if(next!==mode)colorView='rgba';
+  mode=next;channel=selection;
+  if(!planes.includes(channel))colorView=channel;
+  const selected=mode==='packedRGB'&&planes.includes(channel)?'solo'+planes.indexOf(channel):mode;
+  preview.value=selected;
+  $('vfx-open').textContent=mode==='base'?'VFX':views[selected]+' ×';
+  $('vfx-open').setAttribute('aria-pressed',String(mode!=='base'));
+  for(const b of document.querySelectorAll('[data-channel]'))b.setAttribute('aria-pressed',String(b.dataset.channel===channel));
+  for(const b of document.querySelectorAll('[data-vfx]'))b.setAttribute('aria-pressed',String(b.dataset.vfx===selected));
   requestDraw();
+ }
+ function inspect(key){
+  view(mode,planes.includes(key)&&key===channel?colorView:key);
  }
  preview.onchange=()=>{
   view(preview.value);
@@ -49,7 +59,7 @@ globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange,b
   const row=document.createElement('div');row.className='vfx-buttons';
   for(const [key,label] of Object.entries(items)){
    const b=document.createElement('button');b.type='button';b.textContent=label;
-   b.onclick=()=>view(mode===key?'base':key);b.dataset.vfx=key;b.title=views[key];
+   b.onclick=()=>view(preview.value===key?'base':key);b.dataset.vfx=key;b.title=views[key];
    row.append(b);
   }
   parent.append(row);
@@ -83,7 +93,7 @@ globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange,b
  auto.onclick=()=>update(g=>g.pack=Array.from(letters,(_,i)=>state().layers[i]?'layer'+i:i===3?'one':'zero'));
  packed.append(auto);
  number(packed,'normal','노멀 강도',.1);choice(packed,'normalFlip','노멀 Y 반전');
- hint(packed,'1~4 채널 보기 · Ctrl 또는 Shift + 1~4 현재 프레임 고정. 컬러는 알파를 반영한 밝기로 저장됩니다.');
+ hint(packed,'위 RGB·R·G·B·A 버튼은 패킹 결과를 엽니다. 뷰포트 1~4는 현재 이미지의 채널 보기, Ctrl 또는 Shift + 1~4는 현재 값을 패킹합니다.');
  hint(packed,'레이어는 표시 여부와 관계없이 개별 농도를 사용합니다. 공통 후처리는 합성 결과에만 적용됩니다.');
  const src=$('vfx-source');
  const source=choice(src,'source','입력 마스크',{});
@@ -110,7 +120,7 @@ globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange,b
  function sync(){
   const g=settings(),s=state();
   const names=s.layers.map((l,i)=>[i+1,l.name,EmberModel.materials[l.type][0]].join(' · '));
-  for(const b of document.querySelectorAll('[data-solo]'))b.classList.toggle('captured',g.pack[Number(b.dataset.solo)].startsWith('capture'));
+  for(const b of packed.querySelectorAll('[data-vfx^="solo"]'))b.classList.toggle('captured',g.pack[Number(b.dataset.vfx[4])].startsWith('capture'));
   const shots=Object.fromEntries(Object.keys(g.captures??{}).map(k=>[k,'고정 이미지 · '+letters[k.slice(-1)]]));
   const next=JSON.stringify([names,shots]);
   if(signature!==next){
@@ -133,5 +143,5 @@ globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange,b
  $('normal-strength').onchange=e=>update(g=>g.normal=Math.min(20,Math.max(.1,Number(e.target.value)||3)));
  $('normal-flip').onchange=e=>update(g=>g.normalFlip=e.target.checked);
  view('base');
- return {view,sync,get mode(){return mode;}};
+ return {view,inspect,sync,get channel(){return channel;},get mode(){return mode;}};
 };

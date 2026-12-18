@@ -18,7 +18,7 @@ globalThis.EmberVFX=(()=>{
     check(/^capture[0-3]$/.test(id)&&Array.isArray(parts)&&parts.length>0&&parts.length<=32);
     captures[id]=parts.map(({scene,mode,bypass,weight})=>{
      check(scene&&!scene.game?.captures&&typeof bypass==='boolean'&&Number.isFinite(weight)&&weight>=0&&weight<=1);
-     check(['luma','a','mask','edge','dissolve','flow','warp','game','solo0','solo1','solo2','solo3'].includes(mode));
+     check(typeof mode==='string'&&(['luma','straight','r','g','b','a','mask','edge','dissolve','flow','warp','game','solo0','solo1','solo2','solo3'].includes(mode)||/^(flow|warp|game|mask|edge|dissolve)\.[rgba]$/.test(mode)));
      return {scene:EmberModel.validate(scene),mode,bypass,weight};
     });
    }
@@ -35,6 +35,18 @@ globalThis.EmberVFX=(()=>{
  // Store frozen procedural inputs, not viewport pixels. This keeps output resolution
  // independent of preview quality and keeps the preset portable. Flatten RGB mixes.
  const luma=[.2126,.7152,.0722];
+ // Preview and snapshot must use the same source. Only explicit packing views
+ // resolve g.pack. A selected plane is already scalar, so never mask it again.
+ const planes=['r','g','b','alpha'];
+ function projection(mode,channel){
+  const n=planes.indexOf(channel);
+  if(mode==='base')return n<0?(channel==='straight'?'straight':'luma'):'rgba'[n];
+  if(n<0)return mode;
+  return mode==='packedRGB'?'solo'+n:mode+'.'+'rgba'[n];
+ }
+ function preview(renderer,scene,options,mode,channel){
+  return render(renderer,scene,options,projection(mode,channel));
+ }
  function capture(state,index,mode,channel,bypass){
   const {captures={},...game}=state.game??defaults;
   const frozen=EmberModel.clone({...state,game:{...game,pack:game.pack.map(k=>captures[k]?'zero':k)}});
@@ -48,8 +60,9 @@ globalThis.EmberVFX=(()=>{
     parts.set(key,item);
    }
   }
-  if(mode==='packedRGB')luma.forEach((v,i)=>add('solo'+i,v));
-  else add(mode==='base'?(channel==='alpha'?'a':'luma'):mode,1);
+  const source=projection(mode,channel);
+  if(source==='packedRGB')luma.forEach((v,i)=>add('solo'+i,v));
+  else add(source,1);
   if(parts.size>32)throw Error('합성한 캡처가 너무 많습니다. 원본 보기에서 패킹하세요.');
   const id='capture'+index;
   const settings=state.game??=EmberModel.clone(defaults);
@@ -141,16 +154,24 @@ globalThis.EmberVFX=(()=>{
  };
  const buffers=new WeakMap();
  function render(renderer,scene,options,mode){
+  if(mode.includes('.')){
+   const [source,key]=mode.split('.');
+   const image=render(renderer,scene,options,source),n='rgba'.indexOf(key),d=image.data;
+   for(let j=0;j<d.length;j+=4){
+    d[j]=d[j+1]=d[j+2]=d[j+n];d[j+3]=255;
+   }
+   return image;
+  }
   const g=scene.game??defaults,cache=Object.create(null);
   const {resolution:sceneResolution,dimensions:sceneDimensions}=scene;
   const [width,height]=EmberModel.dimensions(scene,options.size);
   let target=buffers.get(renderer);
   if(!target){target=document.createElement('canvas');buffers.set(renderer,target);}
-  const read=state=>{
-   renderer.render(target,state,{...options,channel:'rgba',opaque:false});
+  const read=(state,channel='rgba')=>{
+   renderer.render(target,state,{...options,channel,opaque:false});
    return target.getContext('2d').getImageData(0,0,width,height);
   };
-  let composite,normal;
+  let composite,straight,normal;
   const image=()=>composite??=read(scene);
   function get(k){
    if(cache[k])return cache[k];
@@ -187,7 +208,10 @@ globalThis.EmberVFX=(()=>{
     normal??=EmberModel.normalMap(image(),g.normal,g.normalFlip,scene.tiling?scene:false);
     return cache[k]=plane(normal,'xyz'.indexOf(k[1]));
    }
-   return cache[k]=plane(image(),'rgba'.indexOf(k));
+   if(k==='a')return cache[k]=plane(image(),3);
+   // Never round-trip RGB data through a canvas with a transparent alpha.
+   straight??=read(scene,'straight');
+   return cache[k]=plane(straight,'rgb'.indexOf(k));
   }
   const data=new Uint8ClampedArray(width*height*4);
   function write(keys){
@@ -198,6 +222,7 @@ globalThis.EmberVFX=(()=>{
   }
   const mono=k=>write([k,k,k,'one']);
   if(mode==='luma')return image();
+  if(mode==='straight')return read(scene,'straight');
   if(mode==='pack')write(g.pack);
   else if(mode==='packedRGB')write([...g.pack.slice(0,3),'one']);
   else if(mode.startsWith('solo'))mono(g.pack[Number(mode[4])]);
@@ -225,5 +250,5 @@ globalThis.EmberVFX=(()=>{
   }else mono(mode);
   return {width,height,data};
  }
- return {defaults,inputs,ranges,validate,capture,remap,png,dissolve,flow,render};
+ return {defaults,inputs,ranges,validate,planes,preview,capture,remap,png,dissolve,flow,render};
 })();

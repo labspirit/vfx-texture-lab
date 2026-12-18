@@ -46,5 +46,12 @@ void main(){
    result*=fade.x*fade.y;
   }
  }else result=samplePost(uv);
- float alpha=clamp(result.a,0.,1.);vec3 rgb=alpha>.00001?clamp(result.rgb/alpha,0.,1.):vec3(0.);if(channel>.5&&channel<1.5){rgb=vec3(alpha);alpha=1.;}else if(channel>1.5||opaque>.5){rgb=result.rgb;alpha=1.;}gl_FragColor=vec4(rgb,alpha);
+ float alpha=clamp(result.a,0.,1.);
+ vec3 rgb=alpha>.00001?clamp(result.rgb/alpha,0.,1.):vec3(0.);
+ if(channel==1.){rgb=vec3(alpha);alpha=1.;}
+ else if(channel>=3.){
+  if(channel>=4.)rgb=vec3(channel==4.?rgb.r:channel==5.?rgb.g:rgb.b);
+  alpha=1.;
+ }else if(channel==2.||opaque>.5){rgb=result.rgb;alpha=1.;}
+ gl_FragColor=vec4(rgb,alpha);
 }`;

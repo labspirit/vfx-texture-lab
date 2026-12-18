@@ -35,7 +35,7 @@ select{padding-right:2px}
 .icon{width:17px;height:17px;flex:none;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 .spacer{flex:1}
-.tc-header,.head,.tc-footer,.zoom,.tc-header label,.head label,.ui-controls,.library-filter,.library-modes,.generator-tabs,.seg,#preview-counts,.axis-options,.seed-row,.gradient-edit,.dialog-buttons,.dialog-head{display:flex;align-items:center;gap:6px}
+.tc-header,.head,.tc-footer,.zoom,.tc-header label,.head label,.ui-controls,.library-filter,.library-modes,.generator-tabs,.seg,.axis-options,.seed-row,.gradient-edit,.dialog-buttons,.dialog-head{display:flex;align-items:center;gap:6px}
 .tc-header{height:39px;flex:none;background:#272727;padding:0 10px;margin-bottom:3px;font-size:.96em}
 .tc-brand{font-size:16px;color:#eee;display:flex;align-items:center;gap:7px;margin-right:9px}
 .tc-brand:before{content:'';width:22px;height:23px;background:#ed973f;clip-path:polygon(50% 0,96% 24%,96% 76%,50% 100%,4% 76%,4% 24%,50% 50%,70% 38%,50% 26%,28% 39%,4% 24%)}
@@ -66,7 +66,7 @@ small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 .browser-filters{padding:10px;display:grid;gap:7px}
 .library-filter input{flex:1;width:50%}
 .library-filter select{max-width:48%;background:#484848}
-.generator-tabs,.library-modes,.seg,#preview-counts{gap:2px}
+.generator-tabs,.library-modes,.seg{gap:2px}
 .generator-tabs button,.library-modes button{flex:1;font-size:.92em;padding:0 3px}
 .library-modes button{height:21px;background:transparent;color:#bbb}
 .library-modes button[aria-pressed=true]{background:#454545;color:white}
@@ -86,7 +86,7 @@ small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 #library>.head:last-child{border-top:1px solid #222}
 .tc-center{background:#393939;container-type:inline-size}
 .view-head{flex-wrap:wrap;gap:6px;border-radius:6px 6px 0 0;position:relative;z-index:6}
-.view-head>.seg button,#preview-counts button,.view-head>button{background:#242424;font-size:.94em;padding:0 7px}
+.view-head>.seg button,.view-head>button{background:#242424;font-size:.94em;padding:0 7px}
 .view-head button[aria-pressed=true],.view-head #browse-types[aria-expanded=true],#bypass[aria-pressed=false]{background:var(--blue)}
 #bypass[aria-pressed=true]{text-decoration:line-through;background:#272727;color:#aaa}
 #stage{background:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:32px 32px;position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate}
@@ -112,8 +112,8 @@ small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 #timeline{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
 #frame-line{position:absolute;top:0;height:100%;width:2px;background:#8ec0ff;pointer-events:none}
 #frame-line span{position:absolute;left:50%;top:1px;transform:translateX(-50%);background:#4a80bf;padding:1px 3px;border-radius:3px;font-size:11px}
-@container(max-width:530px){.wide,#browse-types span{display:none}.view-head{gap:3px}.view-head button,.view-head>.seg button,#preview-counts button{padding:0 4px}}
-@container(max-width:400px){#preview-counts{order:4;width:100%}#preview-counts button{flex:1}.view-head .spacer,.tc-transport .icon{display:none}.tc-transport .head{gap:3px}}
+@container(max-width:530px){.wide,#browse-types span{display:none}.view-head{gap:3px}.view-head button,.view-head>.seg button{padding:0 4px}}
+@container(max-width:400px){.view-head .spacer,.tc-transport .icon{display:none}.tc-transport .head{gap:3px}}
 
 .layerbox{flex:none;max-height:31%;display:flex;flex-direction:column;background:#272727;border-bottom:4px solid #181818}
 #layers{overflow:auto;min-height:0}
@@ -252,7 +252,7 @@ progress{width:100%}
 #fp-canvas{display:block;max-width:none}
 #sheet-player small{line-height:1.5}
 #channel-keys button{min-width:23px;padding:0 4px}
-#channel-keys button.captured{box-shadow:inset 0 -2px #e59846}
+.vfx-buttons button.captured{box-shadow:inset 0 -2px #e59846}
 @media(max-width:850px){
  #export-dialog:has(#sheet-player:not([hidden])){grid-template-columns:100%;max-width:520px;row-gap:10px}
 }

@@ -1,5 +1,5 @@
 {
-  "total": 1149,
+  "total": 1152,
   "failures": 0,
   "results": [
     {
@@ -5721,6 +5721,21 @@
       "name": "Image opacity",
       "pass": true,
       "detail": "black and transparent"
+    },
+    {
+      "name": "Viewport independent of slots",
+      "pass": true,
+      "detail": "88,15,207,0"
+    },
+    {
+      "name": "Image channels into slots",
+      "pass": true,
+      "detail": "0,207,207,255"
+    },
+    {
+      "name": "Flow channel into A",
+      "pass": true,
+      "detail": "G stored in A"
     },
     {
       "name": "Image data channels",

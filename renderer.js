@@ -63,10 +63,10 @@ const imported=source.slice(0,source.indexOf('float field('))+`
   if(any(lessThan(p,vec2(0.)))||any(greaterThan(p,vec2(1.)))){gl_FragColor=vec4(0.);return;}
   vec4 sampleColor=texture2D(bitmap,vec2(p.x,1.-p.y));
   vec3 rgb=sampleColor.rgb;
-  if(imageMode==0.){
+  if(imageMode==0.||imageMode==6.){
    if(negative>.5)rgb=1.-rgb;
    rgb=vec3(profileAt(adjustOutput(rgb.r)),profileAt(adjustOutput(rgb.g)),profileAt(adjustOutput(rgb.b)));
-   gl_FragColor=vec4(rgb*sampleColor.a,sampleColor.a);
+   gl_FragColor=imageMode==6.?vec4(rgb,1.):vec4(rgb*sampleColor.a,sampleColor.a);
   }else{
    float k=imageMode==1.?dot(rgb,vec3(.2126,.7152,.0722))*sampleColor.a:
     imageMode==2.?rgb.r:imageMode==3.?rgb.g:imageMode==4.?rgb.b:sampleColor.a;
@@ -291,7 +291,7 @@ class Renderer {
    this.bitmaps.set(layer.image,tex);
   }else gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.uniform1i(program.loc('bitmap'),2);
-  gl.uniform1f(program.loc('imageMode'),['rgba','luma','r','g','b','a'].indexOf(layer.imageChannel));
+  gl.uniform1f(program.loc('imageMode'),['rgba','luma','r','g','b','a','straight'].indexOf(layer.imageChannel));
   gl.uniform1f(program.loc('negative'),Number(layer.invert));
   gl.uniform1f(program.loc('turn'),layer.rotation*Math.PI/180);
   gl.uniform1f(program.loc('time'),seconds*(layer.mods?.rate??1)+(layer.mods?.phase??0));
@@ -467,9 +467,17 @@ class Renderer {
   gl.viewport(0,0,width,height);gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);
   const sourceLayers=options.material===undefined?state.layers:[EmberModel.procedural(options.material)];
   const layers=sourceLayers.map(l=>EmberModel.tileLayer(l,state));
+  // For a single RGBA source read its unassociated color directly, including
+  // data underneath A=0. Composites and filters still use premultiplied color.
+  const channelId={rgba:0,alpha:1,rgb:2,straight:3,r:4,g:5,b:6}[channel]??0;
+  if(channelId>=3&&!state.gradient&&this.getPost(state,options)===this.simplePost){
+   const visible=layers.filter(l=>l.visible),l=visible[0];
+   if(visible.length===1&&l.imageChannel==='rgba'&&l.opacity===1&&['normal','add','screen'].includes(l.blend))
+    layers[layers.indexOf(l)]={...l,imageChannel:'straight'};
+  }
   const locked=EmberModel.locked(state)&&options.material===undefined;
   const direct=locked&&layers.every(l=>!l.visible||EmberModel.nativeTile(l,state));
-  const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.imageChannel==='rgba'?-1:l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
+  const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.imageChannel==='rgba'||l.imageChannel==='straight'?-1:l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
   p.push(...(l?[l.radius,disk?-l.power:l.noise,disk?l.softness:l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[0,0,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
   if(layers.some(l=>l.visible&&!l.values&&!l.image)){
    this.use(this.source);
@@ -518,7 +526,7 @@ class Renderer {
   }
   this.stats.posts++;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);const output=this.getPost(state,options);this.use(output);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bank.texture);gl.uniform1i(output.loc('src'),0);
-  gl.uniform1f(output.loc('imageAlpha'),layers.some(l=>l.visible&&l.imageChannel==='rgba')?1:0);
+  gl.uniform1f(output.loc('imageAlpha'),layers.some(l=>l.visible&&(l.imageChannel==='rgba'||l.imageChannel==='straight'))?1:0);
   const pot=(width&(width-1))===0&&(height&(height-1))===0;
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,locked&&pot&&state.tileX?gl.REPEAT:gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,locked&&pot&&state.tileY?gl.REPEAT:gl.CLAMP_TO_EDGE);
@@ -530,7 +538,7 @@ class Renderer {
   gl.uniform2f(output.loc('repetitions'),state.repeatX,state.repeatY);
   gl.uniform1f(output.loc('edgeFade'),state.edgeFade);
   const ev=k=>state.effects[k]?.enabled?state.effects[k].value:0;gl.uniform4f(output.loc('fx1'),ev('pixel'),ev('rgb'),ev('vignette'),0);gl.uniform4f(output.loc('fx2'),ev('scan'),ev('kaleido'),ev('mirror'),0);gl.uniform4f(output.loc('fx3'),ev('swirl'),ev('edge'),ev('toon'),0);gl.uniform2f(output.loc('directional'),ev('directional'),(state.directionalAngle||0)*Math.PI/180);
-  for(const [key,value]of Object.entries({blur:ev('blur'),bloom:ev('bloom'),sharp:ev('sharp'),mask:ev('mask'),gradient:state.gradient?1:0,channel:channel==='alpha'?1:channel==='rgb'?2:0,bypass:options.bypass||options.material!==undefined?1:0,opaque:options.opaque?1:0,seamless:state.tiling&&options.material===undefined?1:0,blendWidth:state.tileBlend??.2}))gl.uniform1f(output.loc(key),value);
+  for(const [key,value]of Object.entries({blur:ev('blur'),bloom:ev('bloom'),sharp:ev('sharp'),mask:ev('mask'),gradient:state.gradient?1:0,channel:channelId,bypass:options.bypass||options.material!==undefined?1:0,opaque:options.opaque?1:0,seamless:state.tiling&&options.material===undefined?1:0,blendWidth:state.tileBlend??.2}))gl.uniform1f(output.loc(key),value);
   gl.drawArrays(gl.TRIANGLES,0,6);if(target.width!==width||target.height!==height){target.width=width;target.height=height;}const ctx=target.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('이미지 캔버스를 만들지 못했습니다.');ctx.clearRect(0,0,width,height);ctx.drawImage(this.canvas,0,0);
   this.lastTarget=target;
   this.lastPost=postKey;

@@ -19,7 +19,7 @@
 - **Noise → Clouds**에서 Cloud, Smoke, ToxicCloud, Pyroclastic Billow를 선택한다. Ridge에는 Wrinkle, AbsNoise, Lava가 있다.
 - **Voronoi**는 Cells, Cell Edge, VoronoiFluid로 나뉜다. **Flow → Distortion**에는 Curl Noise, Flow Turbulence, DistortionWave가 있고 Marble에는 Liquid Marble과 MarbleNoise가 있다.
 - **Water**에서는 Surface, Refractive, Stylized Caustics를 선택한다. Stylized Caustics 안에 Voronoi와 Flow 기반의 네 프리셋이 있다.
-- **이미지** 탭에서 PNG, JPEG, BMP, WebP, GIF 첫 장, TGA를 선택 레이어에 적용한다. 패킹 원본의 A가 0인 영역에서 RGB를 읽을 때는 이미지 입력을 R, G, B 중 하나로 설정한다. 이때 알파에 가려진 성분을 마스크로 볼 수 있다.
+- **이미지** 탭에서 PNG, JPEG, BMP, WebP, GIF 첫 장, TGA를 선택 레이어에 적용한다. 단일 RGBA 이미지의 RGB는 A가 0인 곳에서도 뷰포트에서 확인할 수 있다. 합성이나 후처리 전에 원본 성분을 마스크로 쓰려면 소재 입력에서 R, G, B 중 하나를 고른다.
 
 ## 게임 VFX 패널
 
@@ -36,7 +36,9 @@
 
 ### 뷰포트에서 채널 고정하기
 
-뷰포트에서 Ctrl+1, 2, 3, 4로 현재 이미지를 각각 R, G, B, A에 고정한다. 프레임과 생성 설정을 복사하므로 이후 레이어를 바꿔도 저장한 이미지가 유지된다. 컬러는 알파가 반영된 밝기로 변환된다. 게임 합성이나 왜곡 체크 화면을 고정하면 그 미리보기 색도 반영된다. 가이드와 뷰포트 격자는 포함하지 않는다. 숫자만 누르면 해당 채널을 확인할 수 있고, 같은 키로 원본 보기로 돌아간다. 브라우저의 탭 전환과 겹치면 Shift+숫자나 Ctrl+채널 버튼 클릭을 사용한다.
+뷰포트 **1~4**는 현재 보는 이미지의 R, G, B, A를 보여준다. 같은 키를 다시 누르면 이전 컬러 보기로 돌아온다. 패킹 결과는 **게임 VFX → RGBA · 채널 패킹**의 RGB 또는 개별 채널 버튼을 눌러 연다. 패킹 미리보기를 종료하려면 뷰포트의 ×를 누른다.
+
+**Ctrl+1~4**로 현재 화면을 각각 패킹 R, G, B, A에 고정한다. 예를 들어 4를 누른 뒤 Ctrl+2를 누르면 알파가 G에 그대로 복사된다. 단일 채널은 그대로, RGB는 밝기, RGBA는 밝기 × 알파로 저장한다. 게임 합성이나 왜곡 체크 화면을 고정하면 미리보기 색도 반영된다. 가이드, 타일 반복, 경계선은 포함하지 않는다. 브라우저의 탭 전환과 겹치면 Shift+숫자나 Ctrl+채널 버튼 클릭을 사용한다.
 
 ### 2. Dissolve
 

@@ -77,3 +77,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-18T02:34:08.300Z — Rename to VKFX and add flipbook playback, channel capture and image library
 
 - 2026-12-18T02:36:50.316Z — Rename the vertical lighting generator to Light Rays and retain search aliases
+
+- 2026-12-18T02:54:47.672Z — Inspect current image channels independently of packing and tile at the current zoom

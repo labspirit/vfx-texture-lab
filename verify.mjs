@@ -63,6 +63,12 @@ const M=globalThis.EmberModel;
  assert.throws(()=>V.validate({pack:['capture0','g','b','a']},1));
  restored.game.captures.capture1[0].scene.game.captures={};
  assert.throws(()=>M.validate(restored));
+ const planes=M.newScene();
+ for(const [i,key] of V.planes.entries())V.capture(planes,3-i,'base',key,false);
+ const slots=M.validate(M.clone(planes)).game.captures;
+ assert.deepEqual([0,1,2,3].map(i=>slots['capture'+i][0].mode),['a','b','g','r']);
+ V.capture(planes,1,'packedRGB','r',false);
+ assert.deepEqual(planes.game.captures.capture1,planes.game.captures.capture0);
  const heights=Uint8Array.of(0,128,255,0,128,255,0,128,255);
  for(const reverse of [false,true]){
   const opts={...g,timeline:true,reverse,soft:0,progress:.9};
@@ -374,7 +380,7 @@ const view={zoom:.75,x:23,y:-41},point={x:101,y:53};const next=EmberViewport.zoo
 assert(Math.abs((point.x-view.x)/view.zoom-(point.x-next.x)/next.zoom)<1e-9);
 assert(Math.abs((point.y-view.y)/view.zoom-(point.y-next.y)/next.zoom)<1e-9);
 assert.equal(EmberViewport.zoomAt(view,100,point).zoom,16);
-const camera={view:{zoom:1.25,x:55,y:-19},repeat:false,fitMode:true,paint(){}};const beforeCamera={...camera.view};EmberViewport.prototype.setRepeat.call(camera,true);assert.deepEqual(camera.view,beforeCamera);EmberViewport.prototype.setRepeat.call(camera,false);assert.deepEqual(camera.view,beforeCamera);
+const camera={view:{zoom:1.25,x:55,y:-19},repeat:false,fitMode:true,paint(){}};const beforeCamera={...camera.view};EmberViewport.prototype.setRepeat.call(camera,true);assert.deepEqual(camera.view,beforeCamera);assert(camera.repeat&&camera.fitMode);EmberViewport.prototype.setRepeat.call(camera,false);assert(!camera.repeat&&camera.fitMode);assert.deepEqual(camera.view,beforeCamera);
 for(const width of [721,900,1280,1920])for(const scale of [.8,1,1.4]){const d=EmberLayout.dimensions(width,{scale,left:440,right:460});assert(d.left>=140&&d.right>=170);assert(d.left+d.right+d.rail+12+219<=width);}
 for(const mutate of [s=>s.layers[0].opacity=NaN,s=>s.layers[0].type=999,s=>s.stops[0].color='<script>',s=>s.effects.bloom.value=99,s=>s.layers[0].blend='unknown']){const bad=M.clone(sample);mutate(bad);assert.throws(()=>M.validate(bad));}
 for(const width of [900,1100,1440,1920]){
@@ -399,5 +405,5 @@ assert(!bundle.includes('data-prop="2"')&&!bundle.includes('data-page="2"'));
 assert(!/<script[^>]+src=|<link[^>]+href=/.test(bundle),'Standalone bundle must have no external files');
 const ids=Array.from(bundle.split('<script>')[0].matchAll(/\bid="([^"]+)"/g),m=>m[1]);
 assert.equal(ids.length,new Set(ids).size,'duplicate workspace control');
-for(const id of ['library','browse-types','collapse-library','layers','stage','timeline','prop-title','anim-mods','pivot-controls','open-export','sheet-padding','sheet-expand','sheet-protect','sheet-preview','fp-canvas','fp-mip','fp-alert','fp-blend','channel-keys','tiling-panel'])assert(ids.includes(id),id);
+for(const id of ['library','browse-types','collapse-library','layers','stage','timeline','prop-title','anim-mods','pivot-controls','open-export','sheet-padding','sheet-expand','sheet-protect','sheet-preview','fp-canvas','fp-mip','fp-alert','fp-blend','channel-keys','preview-tile','show-boundary','tiling-panel'])assert(ids.includes(id),id);
 console.log('Passed: preset roundtrip, invalid inputs, normal map, data PNG, layer routing, dissolve, flow vectors, channel pack, flipbook layout and UVs, standalone bundle. Wrote GIF decoder fixture.');
