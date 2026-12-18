@@ -181,6 +181,17 @@ small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 .tc-palettes button{display:grid;grid-template-columns:1fr;padding:4px;font-size:.88em;height:auto}
 .tc-palettes i{display:block;height:9px;border-radius:2px}
 .tc-footer{padding:0 10px;gap:16px;color:#bbb;font-size:11px;height:24px;flex:none;background:#252525;white-space:nowrap}
+#game-panel small{line-height:1.5;color:#bbb}
+#game-panel .tc-field select,#pack-options select{min-width:0}
+#game-head,#vfx-source{background:#353535;margin-bottom:6px;border-radius:4px}
+#game-head{position:sticky;top:0;z-index:2}
+.vfx-buttons{display:flex;gap:3px}
+.vfx-buttons button{flex:1;border-radius:3px;background:#252525;padding:4px}
+.vfx-buttons button[aria-pressed=true]{background:var(--blue)}
+#pack-options{display:grid;gap:5px;margin-bottom:10px}
+#pack-options select{width:100%}
+#pack-options label{grid-template-columns:65px minmax(0,1fr)}
+[data-prop="6"]{color:#78b5ff;font-weight:bold;font-size:11px}
 #status{flex:1;overflow:hidden;text-overflow:ellipsis}
 dialog{border:1px solid #525252;background:#303030;color:#eee;border-radius:8px;min-width:min(380px,90vw);max-width:min(520px,95vw);max-height:90vh;padding:16px;box-shadow:0 10px 55px #0009}
 dialog::backdrop{background:#0009}
@@ -248,6 +259,7 @@ progress{width:100%}
  <label class="boundary-control"><input id="show-boundary" type="checkbox" checked>경계 표시</label>   <label class="tc-check"><span>이음새 강조</span><input type="checkbox" id="highlight-seams"></label>
  <label>체커 배경 <input id="checker-bg" type="checkbox" checked></label>
  </div></details>
+ <button id="vfx-open" title="게임 VFX 패널 · 미리보기 종료">VFX</button>
  <button id="bypass" aria-pressed="false" title="후처리 우회" aria-label="후처리 우회">FX</button>
  <select title="미리보기 해상도" aria-label="미리보기 해상도" id="preview-limit"><option value="128">128 px</option><option value="256" selected>256 px</option><option value="0">원본</option></select>
  </div>
@@ -266,7 +278,7 @@ progress{width:100%}
  <div class="head"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><b>레이어</b><span class="spacer"></span><button id="move-up" aria-label="레이어 위로">↑</button><button id="move-down" aria-label="레이어 아래로">↓</button><button id="add-layer" aria-label="레이어 추가" title="레이어 추가"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></button><button id="duplicate" aria-label="레이어 복제" title="레이어 복제"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h13v13H3zM8 16v5h13V8h-5"/></svg></button><button id="remove-layer" aria-label="레이어 삭제" title="레이어 삭제 (Del)" aria-keyshortcuts="Delete"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 3h6M6 7l1 14h10l1-14M10 10v7M14 10v7"/></svg></button></div>
  <div id="layers"></div></div>
  <div class="head prop-head"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h4m4 0h8M8 4h4v4H8zM14 10h4v4h-4zM8 16h4v4H8z"/></svg><b id="prop-title">소재</b><span class="spacer"></span><small id="prop-scope">선택 레이어</small></div>
- <div class="prop-body"><nav aria-label="속성 탭"><button data-prop="0" title="소재" aria-label="소재" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-9 9 0 18 9-9 0-18"/></svg></button><button data-prop="1" title="변형" aria-label="변형" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button><button data-prop="2" title="심리스 타일링" aria-label="심리스 타일링" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button><button data-prop="3" title="색상" aria-label="색상" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13ZM9 15q0 3 3 3"/></svg></button><button data-prop="4" title="후처리" aria-label="후처리" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 2l2 8 8 2-8 2-2 8-2-8-7-2 7-2zM19 2v6m-3-3h6"/></svg></button><button data-prop="5" title="애니메이션" aria-label="애니메이션" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2"/></svg></button></nav>
+ <div class="prop-body"><nav aria-label="속성 탭"><button data-prop="0" title="소재" aria-label="소재" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-9 9 0 18 9-9 0-18"/></svg></button><button data-prop="1" title="변형" aria-label="변형" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button><button data-prop="2" title="심리스 타일링" aria-label="심리스 타일링" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button><button data-prop="3" title="색상" aria-label="색상" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13ZM9 15q0 3 3 3"/></svg></button><button data-prop="4" title="후처리" aria-label="후처리" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 2l2 8 8 2-8 2-2 8-2-8-7-2 7-2zM19 2v6m-3-3h6"/></svg></button><button data-prop="5" title="애니메이션" aria-label="애니메이션" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2"/></svg></button><button data-prop="6" title="게임 VFX" aria-label="게임 VFX" aria-pressed="false">VFX</button></nav>
  <div class="prop-scroll">
  <section data-page="0">
  <details open><summary>레이어 합성</summary><div class="fields"><label class="tc-field">레이어 이름<input id="layer-name" maxlength="32" type="text"></label><label class="tc-field">합성 모드<select id="blend"><option value="normal">일반 (Normal)</option><option value="add">더하기 (Add)</option><option value="multiply">곱하기 (Multiply)</option><option value="screen">스크린 (Screen)</option><option value="mask">마스크 (Mask)</option></select></label><div id="opacity-control"></div></div></details>
@@ -301,6 +313,10 @@ progress{width:100%}
  <section data-page="5" hidden><details open><summary>재생 설정</summary><div class="fields">
  <label class="tc-field">길이 (초)<input id="duration" type="number" min=".5" max="8" step=".5" value="2"></label><div id="speed-control"></div><p id="effective-duration"></p>
  </div></details><div id="anim-mods" class="mod-section"></div></section>
+ <section data-page="6" hidden id="game-panel">
+ <div class="fields" id="game-head"></div>
+ <div class="fields" id="vfx-source"><strong>디졸브 · Flow 입력</strong></div>
+ </section>
  </div></div>
 </aside></div>
 <footer class="tc-footer"><span id="status" role="status" aria-live="polite">T　라이브러리　　W　이동　　E　회전　　R　크기　　Space　재생</span><span id="view-position"></span><span id="animation-info">16 FPS · 2초 · 32프레임</span></footer></div></div>
@@ -310,7 +326,7 @@ progress{width:100%}
  <div class="dialog-content"><label class="dialog-field">가로 px<input type="number" required id="output-width" min="16" max="2048"></label>
  <label class="dialog-field">세로 px<input type="number" required id="output-height" min="16" max="2048"></label>
  <p class="hint">각 변 16~2048px · 긴 변 64px 이상</p><button type="submit" class="accent-button">적용</button></div></form></dialog>
-<dialog id="export-dialog"><form method="dialog" class="dialog-head"><strong>내보내기</strong><button id="close-export" aria-label="내보내기 닫기">✕</button></form><div class="dialog-content"><div id="export-options"><label class="dialog-field">형식<select id="export-format"><option value="png">현재 프레임 PNG</option><option value="sheet">애니메이션 시트 PNG</option><option value="gif">애니메이션 GIF</option><option value="normal">노멀맵 PNG</option><option value="pack">채널 패킹 PNG</option></select></label><label class="dialog-field">긴 변 (px)<select id="export-size"><option>64</option><option>128</option><option>256</option><option selected>512</option><option>1024</option><option>2048</option></select></label><label id="export-channel-row" class="dialog-field">채널<select id="export-channel"><option value="rgba">RGBA · 컬러</option><option value="alpha">A · 흑백 마스크</option><option value="rgb">RGB · 검정 배경</option></select></label><label id="transparent-row" class="tc-check"><span>투명 배경</span><input id="export-transparent" type="checkbox" checked></label><div id="sheet-options" hidden><label class="dialog-field">프레임 수<select id="sheet-frames"><option>4</option><option>8</option><option selected>16</option><option>32</option><option>64</option></select></label><label class="dialog-field">열 수<select id="sheet-columns"><option>2</option><option selected>4</option><option>8</option></select></label><label class="tc-check"><span>재생 정보 JSON 함께 저장</span><input id="sheet-json" type="checkbox" checked></label></div><div id="gif-options" hidden><p class="hint">GIF는 최대 512px · 128프레임입니다. 색상은 256색이며 투명도는 켜짐/꺼짐으로 저장됩니다.</p></div><div id="normal-options" hidden><label class="dialog-field">노멀 강도<input id="normal-strength" type="number" min=".1" max="20" step=".1" value="3"></label><label class="tc-check"><span>Y 채널 반전</span><input id="normal-flip" type="checkbox"></label></div><div id="pack-options" hidden></div><p id="export-summary" class="export-summary"></p></div><div id="export-progress" hidden><label id="progress-label" for="progress">준비 중</label><progress id="progress" max="1" value="0"></progress></div><div class="dialog-buttons"><button id="cancel-export" type="button" hidden>생성 취소</button><button id="start-export" class="accent-button" type="button">파일 만들기</button></div></div></dialog>
+<dialog id="export-dialog"><form method="dialog" class="dialog-head"><strong>내보내기</strong><button id="close-export" aria-label="내보내기 닫기">✕</button></form><div class="dialog-content"><div id="export-options"><label class="dialog-field">형식<select id="export-format"><option value="png">현재 프레임 PNG</option><option value="sheet">애니메이션 시트 PNG</option><option value="gif">애니메이션 GIF</option><option value="normal">노멀맵 PNG</option><option value="pack">채널 패킹 PNG</option><option value="mask">원본 농도 PNG</option><option value="dissolve">디졸브 잔여 PNG</option><option value="edge">디졸브 경계 PNG</option><option value="flow">Flow Map RG · PNG</option><option value="pma">선곱 알파 PNG</option></select></label><label class="dialog-field">긴 변 (px)<select id="export-size"><option>64</option><option>128</option><option>256</option><option selected>512</option><option>1024</option><option>2048</option></select></label><label id="export-channel-row" class="dialog-field">채널<select id="export-channel"><option value="rgba">RGBA · 컬러</option><option value="alpha">A · 흑백 마스크</option><option value="rgb">RGB · 검정 배경</option></select></label><label id="transparent-row" class="tc-check"><span>투명 배경</span><input id="export-transparent" type="checkbox" checked></label><div id="sheet-options" hidden><label class="dialog-field">프레임 수<select id="sheet-frames"><option>4</option><option>8</option><option selected>16</option><option>32</option><option>64</option></select></label><label class="dialog-field">열 수<select id="sheet-columns"><option>2</option><option selected>4</option><option>8</option></select></label><label class="tc-check"><span>재생 정보 JSON 함께 저장</span><input id="sheet-json" type="checkbox" checked></label></div><div id="gif-options" hidden><p class="hint">GIF는 최대 512px · 128프레임입니다. 색상은 256색이며 투명도는 켜짐/꺼짐으로 저장됩니다.</p></div><div id="normal-options" hidden><label class="dialog-field">노멀 강도<input id="normal-strength" type="number" min=".1" max="20" step=".1" value="3"></label><label class="tc-check"><span>Y 채널 반전</span><input id="normal-flip" type="checkbox"></label></div><div id="pack-options" hidden></div><p id="export-summary" class="export-summary"></p></div><div id="export-progress" hidden><label id="progress-label" for="progress">준비 중</label><progress id="progress" max="1" value="0"></progress></div><div class="dialog-buttons"><button id="cancel-export" type="button" hidden>생성 취소</button><button id="start-export" class="accent-button" type="button">파일 만들기</button></div></div></dialog>
 <script>/* Reference names/categories; procedural formulas are independently authored. */
 (() => {
 'use strict';
@@ -644,6 +660,13 @@ float evolvingNoise(vec2 p,float octaveIndex){
  float b=slab(floor(p),floor(z)+1.,delta-vec3(0.,0.,1.),w.xy);
  return .5+.5*mix(a,b,w.z);
 }
+// Fade octaves before their periods drop below two preview pixels.
+uniform vec2 noiseBudget;
+float octaveWeight(vec2 span,float i){
+ if(i==0.||noiseBudget.x<=0.)return 1.;
+ vec2 cycles=span/noiseBudget;
+ return 1.-smoothstep(.25,.5,max(cycles.x,cycles.y));
+}
 float fractal(vec2 q,float count,float ratio,float gain){
  float result=0.,norm=0.,weight=.5,frequency=1.;
  for(int j=0;j<10;j++){
@@ -652,8 +675,10 @@ float fractal(vec2 q,float count,float ratio,float gain){
   vec2 extent=span*((smoothNoise>.5||lockedGrid>.5)?vec2(gen_scaleX,gen_scaleY):vec2(1.));
   if(lockedGrid>.5&&fieldSpan.x>0.)extent=fieldSpan*frequency;
   gridPeriod=max(vec2(1.),floor(extent+.5));
-  result+=weight*evolvingNoise(frequency*q*mix(vec2(1.),gridPeriod/extent,periodAxes),float(j));
-  norm+=weight;
+  float band=octaveWeight(extent,float(j));
+  if(band<=0.)break;
+  result+=weight*band*evolvingNoise(frequency*q*mix(vec2(1.),gridPeriod/extent,periodAxes),float(j));
+  norm+=weight*band;
   frequency*=ratio;
   weight*=gain;
  }
@@ -755,7 +780,9 @@ globalThis.EmberFields = {
   for(int j=0;j<8;j++){
    if(float(j)>=P[1])break;
    float freq=exp2(float(j));
-   sum+=simplex(tilePoint(q*(P[0]*freq)+.05*t,freq))*(.5/freq);
+   float band=octaveWeight(vec2(P[0]*freq),float(j));
+   if(band<=0.)break;
+   sum+=band*simplex(tilePoint(q*(P[0]*freq)+.05*t,freq))*(.5/freq);
   }
   return sum;`,
  Lava: 'return pow(smoothstep(-.05,.05,octave(q*P[0]+.05*t,6.)-P[1]),P[2]);',
@@ -865,8 +892,8 @@ globalThis.EmberFields = {
     return pow(smoothstep(-edge,edge,(${radius})-r),P[${exponent}]);`;
   const sinusoid='P[0]+P[3]*sin(2.*t+a*max(1.,floor(.5+P[2])))';
   const outline = (glow, stroke) => `
-    float mask=P[${stroke}]>0. ? 1.-smoothstep(0.,P[${stroke}],abs(d)) : smoothstep(0.,max(.000001,P[2]),-d);
-    if(P[${glow}]>0.) mask+=.6*exp(-5.*P[${glow}]*max(d,0.));
+    float mask=P[${stroke}]>0. ? sdfStroke(d,P[${stroke}]) : sdfFill(d+.5*P[2],.5*P[2]);
+    if(P[${glow}]>0.) mask+=.6*sdfGlow(d,5.*P[${glow}]);
     return mask;`;
   const tiles = `
     vec2 q=(p+1.)*.5*vec2(P[0],P[1]);
@@ -887,7 +914,7 @@ globalThis.EmberFields = {
     return ${output};`;
 
   globalThis.EmberShapes={
-    Circle:'if(gen_fill>0.)return shapeMask(r-P[0],.3*P[1],P[2]);'+softDisk('r','.3*P[1]'),
+    Circle:'return shapeMask(r-P[0],.3*P[1],P[2]);',
     Vignette:softDisk('length(vec2(p.x,p.y*(1.+.5*P[3])))','.5*P[1]'),
     LensFlare:`
       float core=1.-smoothstep(0.,max(.00001,P[0]),r);
@@ -896,10 +923,10 @@ globalThis.EmberFields = {
     SolarGlow:'return P[1]*pow(max(1.-r,0.),P[0]);',
     Ring:`
       float d=r-P[0], feather=max(.000001,P[2]*.1);
-      float band=smoothstep(-feather,0.,d+P[1])*(1.-smoothstep(0.,max(P[1],.00001),d-feather));
+      float band=sdfFill(-d-P[1]-.5*feather,.5*feather)*sdfFill(d-feather-.5*P[1],.5*P[1]);
       return pow(band,P[3]);`,
     Crescent:`
-      float theta=radians(P[2]),blur=max(.00001,P[3]);
+      float theta=radians(P[2]),blur=sdfFeather(P[3]);
       float cut=.5*length(p-(P[0]-P[1])*vec2(cos(theta),sin(theta)))-P[1];
       float depth=P[0]-.5*r;
       if(gen_fill>0.)return shapeMask(2.*max(-depth,-cut),2.*blur,1.);
@@ -952,8 +979,8 @@ globalThis.EmberFields = {
       float proj=clamp(dot(edge,rel)/max(.000001,dot(edge,edge)),0.,1.);
       float d=shift+sign(dot(rel,vec2(edge.y,-edge.x)))*length(rel-proj*edge);
       if(gen_fill>0.)return shapeMask(d,.005,1.);
-      float fill=P[7]>0.?1.-smoothstep(0.,P[7],abs(d)):1.-smoothstep(-.005,.005,d);
-      return fill+(P[6]>0.?.7*exp(-8.*P[6]*max(0.,d)):0.);`,
+      float fill=P[7]>0.?sdfStroke(d,P[7]):sdfFill(d,.005);
+      return fill+(P[6]>0.?.7*sdfGlow(d,8.*P[6]):0.);`,
     Polygon:`
       float sector=2.*PI/max(3.,floor(P[0]));
       float d=r*cos(mod(a+radians(P[3])-.5*PI+.5*sector,sector)-.5*sector)-P[1];
@@ -1656,7 +1683,7 @@ const bodies={
 
  Ring:`
  float r=length(p),a=atan(p.y,p.x)/(2.*PI);
- float u=a-time;
+ float u=a-travel;
  float n=rough(u,P[3],0.,time*3.);
  float g=signalAt(u,317.,32.,time);
  float v=signalAt(u,P[3]*2.,5.,time);
@@ -1664,7 +1691,7 @@ const bodies={
  float w=P[1],base=P[0],outward=0.;
  float amp=P[2];
  if(kind==2.){ // Expanding front fades before wrapping.
-  float age=fract(time+.55);
+  float age=fract(travel+.55);
   base+=amp*n+.56*(age-.55);
   m*=smoothstep(0.,.13,age)*(1.-smoothstep(.8,1.,age));
  }else if(kind==3.||kind==7.){
@@ -1700,7 +1727,7 @@ const bodies={
  float light=total*m*(.61+.74*v)*smoothstep(0.,max(.02,.73*base),r);
  return light/(1.+.21*light);`,
  'Radial Burst':`
- float r=length(p),a=atan(p.y,p.x)/(2.*PI)-time;
+ float r=length(p),a=atan(p.y,p.x)/(2.*PI)-travel;
  float x=a*P[0],total=0.;
  for(int j=-1;j<=1;j++){
   float i=floor(x+.5)+float(j),id=mod(i,P[0]);
@@ -1764,7 +1791,7 @@ const bodies={
  float total=0.;
  for(int j=0;j<18;j++){
   float i=float(j);if(i>=P[0])break;
-  float age=fract((i+.46)/P[0]+time);
+  float age=fract((i+.46)/P[0]+travel);
   float radius=P[2]*mix(P[3],1.,age);
   float u=a+i*.231+.13*time;
   float d=r-radius-P[4]*rough(u,7.,i*9.,time*2.);
@@ -1779,12 +1806,12 @@ const bodies={
  // so that crossing atan's branch cut cannot introduce a radial seam.
  float r=length(p)/P[3],a=atan(p.y,p.x)/(2.*PI);
  float turn=mix(r,log(1.+8.*r)/log(9.),P[5]);
- float spin=time*2.*PI;
+ float spin=travel*2.*PI;
  vec2 q=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*p/P[3]+rnd(3.,4.)*45.;
  float low=simplex(q*3.+time),v=simplex(q*8.+time);
  float grain=simplex(q*61.);
  float shift=P[8]*(.24*(low-.5)+.11*(v-.5)+.019*P[16]*(grain-.5));
- float phase=P[0]*(a+turn*P[2]-time)+shift;
+ float phase=P[0]*(a+turn*P[2]-travel)+shift;
  float d=fract(phase+.5)-.5;
  float m=.68*simplex(q*P[11]*.59+time)+.32*simplex(q*P[11]*1.3);
  float gate=mix(1.,smoothstep(.41-P[12],.41+P[12],m),P[10]);
@@ -1836,8 +1863,11 @@ const bodies={
 };
 function shader(family){
  return EmberWave.noise+common+(['Spotlight','Beams'].includes(family)?randomRays:'')+`
+ uniform vec3 cycleMotion;
  float energyWave(vec2 p,float secondsLocal){
   float angle=radians(P[6]),time=secondsLocal*P[17];
+  float travel=cycleMotion.x>.5?cycleMotion.y:time;
+  if(cycleMotion.x>.5)time=cycleMotion.z;
   p=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*p;
   ${['Spotlight','Beams'].includes(family)?'vec2 wf=lengthAt(.5-.5*p.y);p.x/=max(.0001,wf.x);':''}
   ${bodies[family]}
@@ -2142,6 +2172,8 @@ globalThis.EmberTrailShape=(()=>{
   float surface=base*max(0.,shade*P[47]+line+gleam);
   return mask*surface;
  }
+ uniform float trailFilter;
+ vec3 trailBands;
  float energyWave(vec2 pos,float secondsLocal){
   vec2 p=vec2(.5+.5*pos.x,.5-.5*pos.y);
   p=mix(p,1.-p,vec2(P[17],P[18]));
@@ -2155,6 +2187,13 @@ globalThis.EmberTrailShape=(()=>{
    float dist=abs(y)/max(px,radius);
    blade=P[27]*(exp(-dist*dist)+.24*exp(-dist*.47))*min(1.,radius/px)*(1.-smoothstep(.5,1.,s));
   }
+  float fade=border(p.y,periodAxes.y)*border(p.x,periodAxes.x);
+  if(trailFilter>.5){
+   // Store the surface and blade separately. Square-root encoding keeps dim tails.
+   float surface=surfaceAt(p,secondsLocal,t)*(P[0]==5.?P[30]:1.);
+   trailBands=vec3(.5*sqrt(max(0.,surface)),.5*sqrt(blade),fade);
+   return 0.;
+  }
   float light=0.;
   vec2 direction=vec2(cos(radians(P[37])),sin(radians(P[37])));
   float taps=P[52]>0.?5.:1.;
@@ -2163,7 +2202,7 @@ globalThis.EmberTrailShape=(()=>{
    vec2 uv=p+direction*P[52]*.016*(float(j)-2.);
    light+=surfaceAt(uv,secondsLocal,t);
   }
-  return (blade+light/taps*(P[0]==5.?P[30]:1.))*border(p.y,periodAxes.y)*border(p.x,periodAxes.x);
+  return (blade+light/taps*(P[0]==5.?P[30]:1.))*fade;
  }`;
  return {controls,regions,sections,curves,register,shader};
 })();
@@ -3091,6 +3130,7 @@ function validate(input){
  for(const [key,[min,max]]of Object.entries(bounds))v[key]=num(l[key],min,max,key,key==='seed');for(const key of ['polar','invert','visible'])v[key]=bool(l[key],key);if(!['normal','add','multiply','screen','mask'].includes(l.blend))throw Error('알 수 없는 합성 모드입니다.');v.blend=l.blend;
  if(l.mods!==undefined)v.mods=EmberGenerators.validate(l.mods,v);
  return v;});
+ if(input.game!==undefined)out.game=EmberVFX.validate(input.game,out.layers.length);
  out.selected=num(input.selected,0,out.layers.length-1,'선택 레이어',true);out.resolution=num(input.resolution,64,2048,'해상도',true);if(input.dimensions!==undefined){
   if(!Array.isArray(input.dimensions)||input.dimensions.length!==2||Math.max(...input.dimensions)!==out.resolution)throw Error('잘못된 출력 비율');
   out.dimensions=input.dimensions.map(v=>num(v,16,2048,'출력 크기',true));
@@ -3351,12 +3391,26 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
   }
  }
  const common=uniforms+EmberAquatic.curlMath+`
+ uniform float shapePixel;
+ float sdfFeather(float width){
+  return max(max(.000001,width),.6*shapePixel);
+ }
+ float sdfFill(float d,float width){
+  float f=sdfFeather(width);
+  return 1.-smoothstep(-f,f,d);
+ }
+ float sdfStroke(float d,float width){
+  float w=sdfFeather(width);
+  return min(1.,width/w)*(1.-smoothstep(0.,w,abs(d)));
+ }
+ float sdfGlow(float d,float falloff){
+  return exp(-falloff*max(d,0.));
+ }
  float shapeMask(float distanceToEdge,float softness,float exponent){
-  float feather=max(.0001,softness);
   float d=distanceToEdge;
   if(gen_fill==2.)d=abs(d)-gen_stroke*.5;
   if(gen_fill==3.)d-=gen_stroke*.5;
-  return pow(1.-smoothstep(-feather,feather,d),max(.001,exponent));
+  return pow(sdfFill(d,softness),max(.001,exponent));
  }
  vec2 curlPoint(vec2 point,float clockTime){
   if(gen_flowAmount>0.){
@@ -3393,6 +3447,8 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
  float algorithm=gen_algorithm==0.?1.:gen_algorithm;
  for(int i=0;i<10;i++){
   if(float(i)>=gen_octaves)break;
+  float band=octaveWeight(span,float(i));
+  if(band<=0.)break;
   vec2 point=coord+.1*t;
   if(smoothNoise>.5||lockedGrid>.5){
    gridPeriod=max(vec2(1.),floor(span+.5));
@@ -3405,7 +3461,7 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
   if(gen_fractal==3.)n=(1.-ridge)*(1.-ridge);
   if(gen_fractal==4.)n=ridge;
   if(gen_fractal==5.)n=ridge*2.-.5;
-  sum+=weight*n;norm+=weight;
+  sum+=weight*band*n;norm+=weight*band;
   weight*=gen_gain;
   coord*=gen_lacunarity;
  }
@@ -3467,7 +3523,7 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
      attenuation=slot<.5?1.:pow(gen_decay,slot);
     }
     if(gen_wave>0.||gen_count>1.)p=ray(theta)*max(.00001,d);
-    glow=(d<radius?gen_inner:gen_outer)*exp(-12.*abs(d-radius));`;
+    glow=(d<radius?gen_inner:gen_outer)*sdfGlow(abs(d-radius),12.);`;
    after='value=(value+glow)*attenuation;';
   }
   if(family==='Noise'){
@@ -3556,10 +3612,29 @@ uniform sampler2D currentFrame, previousFrame;
 uniform vec2 axes, beamFade;
 uniform float method, transition, width;uniform vec2 pixels;
 
-vec3 frame(vec2 p){
+uniform vec2 trailStep;
+uniform vec4 trailGrade;
+vec3 rawFrame(vec2 p){
  vec3 current=texture2D(currentFrame,p).rgb;
  if(transition<=0.)return current;
  return mix(current,texture2D(previousFrame,p).rgb,transition);
+}
+vec3 frame(vec2 p){
+ vec3 center=rawFrame(p);
+ if(trailStep==vec2(0.))return center;
+ float sum=center.r*center.r;
+ for(int j=-2;j<=2;j++){
+  if(j==0)continue;
+  vec2 q=p+float(j)*trailStep;
+  q=mix(q,fract(q),axes);
+  if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))continue;
+  float v=rawFrame(q).r;
+  sum+=v*v;
+ }
+ float value=4.*(sum*.2+center.g*center.g)*center.b;
+ float level=clamp((value-.5)*trailGrade.y+.5,0.,1.);
+ float light=clamp(trailGrade.x*pow(level,trailGrade.z),0.,1.);
+ return vec3(mix(light,1.-light,trailGrade.w));
 }
 float random4(vec4 cell){
  vec4 k=fract(cell*vec4(.1031,.11369,.13787,.1099));
@@ -3756,6 +3831,7 @@ function fieldProgram(names,sectionShader,fluid,beam=false){
   float value=0.;
   ${dispatch.join('\n')}
   ${beam?'value*=beamFadeAt(p);':''}
+  ${fluid?.kernel==='trail'?'if(trailFilter>.5){gl_FragColor=vec4(trailBands,1.);return;}':''}
   value=clamp(adjustOutput(value),0.,1.);
   ${sectionShader&&(!fluid||fluid.kernel==='filaments'||fluid.width)?'':'value=profileAt(value);'}
   if(negative>.5)value=1.-value;
@@ -3865,7 +3941,7 @@ class Renderer {
   gl.uniform1i(program.loc('profileMap'),0);
   gl.uniform1f(program.loc('useProfile'),layer.profile||EmberModel.hasSection(layer)?1:0);
  }
- drawField(layer,seconds,wrap,period,loopGrid,locked,size,flowSamples){
+ drawField(layer,seconds,wrap,period,loopGrid,locked,size,flowSamples,adaptive,cycle,fastTrail){
   const gl=this.gl;
   const {program,index}=this.getField(EmberModel.materials[layer.type][0]);
   this.use(program);
@@ -3875,6 +3951,12 @@ class Renderer {
   gl.uniform2fv(program.loc('periodAxes'),period);
   gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
   const swap=Math.abs(Math.sin(layer.rotation*Math.PI/180))>.7071;
+  const pixelsX=(swap?this.canvas.height:this.canvas.width)*layer.scaleX;
+  const pixelsY=(swap?this.canvas.width:this.canvas.height)*layer.scaleY;
+  gl.uniform1f(program.loc('shapePixel'),2/Math.min(pixelsX,pixelsY));
+  gl.uniform2f(program.loc('noiseBudget'),adaptive?pixelsX:0,adaptive?pixelsY:0);
+  gl.uniform3fv(program.loc('cycleMotion'),cycle||[0,0,0]);
+  gl.uniform1f(program.loc('trailFilter'),fastTrail?1:0);
   gl.uniform2f(program.loc('pathSize'),(swap?this.canvas.height:this.canvas.width)*layer.scaleX,(swap?this.canvas.width:this.canvas.height)*layer.scaleY);
   gl.uniform1f(program.loc('pathPhase'),loopGrid?Math.abs(loopGrid[0]):0);
   gl.uniform1f(program.loc('rayPixel'),2/this.canvas.width);
@@ -3896,7 +3978,7 @@ class Renderer {
   gl.uniform4f(program.loc('placement'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
   gl.drawArrays(gl.TRIANGLES,0,6);
  }
- renderLayer(layer,index,state,time,size,output,flowSamples){
+ renderLayer(layer,index,state,time,size,output,flowSamples,adaptive){
   const {width,height}=this.canvas,extent=width*4096+height;
   const gl=this.gl;
   const name=EmberModel.materials[layer.type][0];
@@ -3926,8 +4008,24 @@ class Renderer {
     cycles*phase+(travel-cycles)*Math.sin(2*Math.PI*phase)/(2*Math.PI);
    loopGrid=[z+(mods.phase??0),span];
   }
-  const weight=state.temporal&&moving&&!periodicTime?phase*phase*(3-2*phase):0;
-  const resolve=(state.tiling&&!direct)||weight>0;
+  // Rotate through whole turns. Detail follows a separate closed path so
+  // the field returns with the same position and velocity after one loop.
+  const family=EmberModel.isEffect(layer)&&EmberEffects.entries[layer.type-EmberModel.firstEffect].kernel;
+  let cycle=null;
+  if(state.temporal&&['Ring','Ripple','Spiral','Radial Burst'].includes(family)&&
+     !(mods.flowAmount&&mods.flowSpeed!==0)&&!(mods.warp&&mods.evolution)){
+   const speed=layer.values[17],start=(mods.phase??0)*speed;
+   const turns=state.duration*(mods.rate??1)*speed;
+   const angle=phase*2*Math.PI;
+   const expanding=family==='Ripple'||family==='Ring'&&name==='Shockwave';
+   const whole=Math.sign(turns)*Math.max(expanding?1:0,Math.round(Math.abs(turns)));
+   const movement=whole*phase+(turns-whole)*Math.sin(angle)/(2*Math.PI);
+   cycle=[1,start+movement,start+turns*(1-Math.cos(angle)+.5*Math.sin(angle))/(2*Math.PI)];
+  }
+  const fastTrail=EmberModel.fluid(layer)?.kernel==='trail'&&layer.values[52]>0&&
+    !mods.warp&&!mods.twist&&!mods.flowAmount;
+  const weight=state.temporal&&moving&&!periodicTime&&!cycle?phase*phase*(3-2*phase):0;
+  const resolve=fastTrail||(state.tiling&&!direct)||weight>0;
   for(let pass=0;pass<(weight>0?2:1);pass++){
    let texture=output;
    if(resolve){
@@ -3939,7 +4037,7 @@ class Renderer {
     }
    }
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
-   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct,size,flowSamples);
+   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct,size,flowSamples,adaptive,cycle,fastTrail);
    else{
     this.use(this.source);
     this.bindProfile(this.source,layer);
@@ -3969,6 +4067,15 @@ class Renderer {
   gl.uniform2f(program.loc('beamFade'),beam&&!horizontal?1:0,beam&&horizontal?1:0);
   gl.uniform2f(program.loc('pixels'),width,height);
   gl.uniform1f(program.loc('transition'),weight);
+  let sx=0,sy=0;
+  if(fastTrail){
+   const v=layer.values,angle=v[37]*Math.PI/180,rot=layer.rotation*Math.PI/180;
+   const dx=Math.cos(angle)*layer.scaleX*(1-2*v[17]),dy=-Math.sin(angle)*layer.scaleY*(1-2*v[18]);
+   sx=v[52]*.016*(Math.cos(rot)*dx-Math.sin(rot)*dy);
+   sy=v[52]*.016*(Math.sin(rot)*dx+Math.cos(rot)*dy);
+   gl.uniform4f(program.loc('trailGrade'),mods.brightness??1,mods.contrast??1,mods.gamma??1,layer.invert?1:0);
+  }
+  gl.uniform2f(program.loc('trailStep'),sx,sy);
   gl.uniform1f(program.loc('width'),state.tileBlend);
   gl.drawArrays(gl.TRIANGLES,0,6);
  }
@@ -4009,7 +4116,9 @@ class Renderer {
    if(!l.visible)continue;
    const {name,opacity,blend,polar,visible,scrollX,scrollY,...field}=l;
    const flowSamples=EmberModel.fluid(l)?.kernel==='filaments'?(options.finalQuality||size>=512?12:size<=64?4:7):0;
-   const key=JSON.stringify([extent,flowSamples,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
+   const adaptive=!options.finalQuality&&size<state.resolution&&
+    ['PerlinNoise','FbmNoise','SimplexNoise','Smoke'].includes(EmberModel.materials[l.type][0]);
+   const key=JSON.stringify([extent,flowSamples,adaptive,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
     needsFrame(l)?[time,state.temporal,state.duration,state.loop]:[null,state.temporal,state.duration,state.loop]]);
    composition.push([i,key,opacity,blend,polar]);
    if(bank.keys[i]===key)continue;
@@ -4020,7 +4129,7 @@ class Renderer {
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     slot.size=extent;
    }
-   this.renderLayer(l,i,state,time,size,slot.texture,flowSamples);
+   this.renderLayer(l,i,state,time,size,slot.texture,flowSamples,adaptive);
    bank.keys[i]=key;
    this.stats.layers++;
   }
@@ -4878,6 +4987,312 @@ globalThis.installProfile=function({layer,change,begin,finish,requestDraw}){
   paint();
  };
 };
+</script><script>// Packed maps are data. Never send a packed alpha channel through a canvas.
+globalThis.EmberVFX=(()=>{
+ const defaults={pack:['r','g','b','a'],source:'a',progress:.45,rim:.09,soft:.035,reverse:false,
+  timeline:false,vector:'curl',strength:3,limit:1,flipX:false,flipY:false,warp:.08,
+  blend:'add',premultiply:true,background:'dark',normal:3,normalFlip:false};
+ const inputs={r:'컬러 R',g:'컬러 G',b:'컬러 B',a:'알파 / 농도',nx:'Normal X',ny:'Normal Y',nz:'Normal Z',
+  mask:'디졸브 원본',dissolve:'디졸브 잔여',edge:'디졸브 경계',fx:'Flow X',fy:'Flow Y',zero:'0 (검정)',one:'1 (흰색)'};
+ const ranges={progress:[0,1],rim:[0,1],soft:[0,.5],strength:[0,20],limit:[0,1],warp:[0,.5],normal:[.1,20]};
+ function validate(raw,count){
+  function check(ok){if(!ok)throw Error('게임 VFX 설정을 확인하세요.');}
+  check(raw&&typeof raw==='object'&&!Array.isArray(raw));
+  const out={...defaults,...raw};
+  const layer=k=>typeof k==='string'&&/^layer[0-7]$/.test(k)&&Number(k[5])<count;
+  check(Array.isArray(out.pack)&&out.pack.length===4&&out.pack.every(k=>typeof k==='string'&&(Object.hasOwn(inputs,k)||layer(k))));
+  check(out.source==='a'||layer(out.source));
+  for(const [k,[a,b]] of Object.entries(ranges))check(Number.isFinite(out[k])&&out[k]>=a&&out[k]<=b);
+  for(const [k,v] of Object.entries(defaults))if(typeof v==='boolean')check(typeof out[k]==='boolean');
+  check(['curl','gradient'].includes(out.vector)&&['add','alpha','premul'].includes(out.blend)&&['dark','light','check'].includes(out.background));
+  return Object.fromEntries(Object.keys(defaults).map(k=>[k,k==='pack'?out.pack.slice():out[k]]));
+ }
+ function remap(settings,old,next){
+  function key(k,fallback){
+   if(!k.startsWith('layer'))return k;
+   const index=next.indexOf(old[Number(k[5])]);
+   return index<0?fallback:'layer'+index;
+  }
+  settings.pack=settings.pack.map(k=>key(k,'zero'));
+  settings.source=key(settings.source,'a');
+ }
+ const crcTable=Uint32Array.from({length:256},(_,c)=>{
+  for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;
+  return c;
+ });
+ function chunk(type,data){
+  const bytes=new Uint8Array(data.length+12),v=new DataView(bytes.buffer);
+  v.setUint32(0,data.length);
+  bytes.set(new TextEncoder().encode(type),4);
+  bytes.set(data,8);
+  let crc=0xffffffff;
+  for(let i=4;i<bytes.length-4;i++)crc=crcTable[(crc^bytes[i])&255]^(crc>>>8);
+  v.setUint32(bytes.length-4,crc^0xffffffff);
+  return bytes;
+ }
+ async function png({width,height,data}){
+  const header=new Uint8Array(13),size=new DataView(header.buffer);
+  size.setUint32(0,width);size.setUint32(4,height);header.set([8,6],8);
+  const stride=width*4,rows=new Uint8Array((stride+1)*height);
+  for(let y=0;y<height;y++)rows.set(data.subarray(y*stride,(y+1)*stride),1+y*(stride+1));
+  const stream=new Blob([rows]).stream().pipeThrough(new CompressionStream('deflate'));
+  const payload=new Uint8Array(await new Response(stream).arrayBuffer());
+  return new Blob([new Uint8Array([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',payload),chunk('IEND',new Uint8Array())],{type:'image/png'});
+ }
+ const clamp=x=>Math.max(0,Math.min(1,x));
+ function ramp(x,s){
+  if(!s)return Number(x>=0);
+  const t=clamp(.5+.5*x/s);
+  return t*t*(3-2*t);
+ }
+ function dissolve(mask,g,time){
+  const amount=g.timeline?time:g.progress;
+  const dissolve=new Uint8ClampedArray(mask.length),edge=new Uint8ClampedArray(mask.length);
+  const level=amount*(1+g.rim+2*g.soft)-g.rim-g.soft;
+  for(let i=0;i<mask.length;i++){
+   const v=(g.reverse?255-mask[i]:mask[i])/255-level;
+   const keep=amount===0?1:amount===1?0:ramp(v,g.soft);
+   dissolve[i]=255*keep;
+   edge[i]=255*Math.max(0,keep-(amount===0?1:ramp(v-g.rim,g.soft)));
+  }
+  return {dissolve,edge};
+ }
+ // Height gradient or its perpendicular. Texture axes are right and down.
+ function flow(mask,w,h,g,scene){
+  const fx=new Uint8ClampedArray(w*h),fy=new Uint8ClampedArray(w*h);
+  const wrapX=scene.tiling&&scene.tileX,wrapY=scene.tiling&&scene.tileY;
+  // A fixed UV footprint reduces quantization noise when exporting at 1–2K.
+  const radiusX=Math.max(1,Math.round(w/256)),radiusY=Math.max(1,Math.round(h/256));
+  const sharedEdge=scene.tileLock===false?1:0;
+  const index=(i,n,wrap)=>i>=0&&i<n?i:wrap?
+   (i<0?i+n-sharedEdge:i-n+sharedEdge):Math.max(0,Math.min(n-1,i));
+  const gain=g.strength/(255*64);
+  const left=new Int32Array(w),right=new Int32Array(w);
+  for(let x=0;x<w;x++){
+   left[x]=index(x-radiusX,w,wrapX);right[x]=index(x+radiusX,w,wrapX);
+  }
+  for(let y=0;y<h;y++){
+   const up=index(y-radiusY,h,wrapY)*w,down=index(y+radiusY,h,wrapY)*w;
+   for(let x=0;x<w;x++){
+    const i=y*w+x;
+    const dx=(mask[y*w+right[x]]-mask[y*w+left[x]])*gain*w/radiusX;
+    const dy=(mask[down+x]-mask[up+x])*gain*h/radiusY;
+    const len=Math.sqrt(dx*dx+dy*dy);
+    const scale=127*Math.min(1,g.limit/Math.max(1e-8,len));
+    fx[i]=128+(g.vector==='curl'?dy:dx)*scale*(g.flipX?-1:1);
+    fy[i]=128+(g.vector==='curl'?-dx:dy)*scale*(g.flipY?-1:1);
+   }
+  }
+  return {fx,fy};
+ }
+ const plane=(image,index)=>{
+  const out=new Uint8Array(image.width*image.height);
+  for(let i=0;i<out.length;i++)out[i]=image.data[4*i+index];
+  return out;
+ };
+ const buffers=new WeakMap();
+ function render(renderer,scene,options,mode){
+  const g=scene.game??defaults,cache=Object.create(null);
+  const [width,height]=EmberModel.dimensions(scene,options.size);
+  let target=buffers.get(renderer);
+  if(!target){target=document.createElement('canvas');buffers.set(renderer,target);}
+  const read=state=>{
+   renderer.render(target,state,{...options,channel:'rgba',opaque:false});
+   return target.getContext('2d').getImageData(0,0,width,height);
+  };
+  let composite,normal;
+  const image=()=>composite??=read(scene);
+  function get(k){
+   if(cache[k])return cache[k];
+   if(k.startsWith('layer')){
+    // Preserve GPU slots across isolated draws so layers reuse their field cache.
+    const index=Number(k[5]);
+    const layers=scene.layers.map((l,i)=>({...l,blend:'normal',visible:i===index}));
+    renderer.render(target,{...scene,gradient:false,layers},{...options,channel:'alpha',bypass:true,opaque:true});
+    return cache[k]=plane(target.getContext('2d').getImageData(0,0,width,height),0);
+   }
+   if(k==='mask')return cache[k]=get(g.source);
+   if(k==='edge'||k==='dissolve'){
+    Object.assign(cache,dissolve(get('mask'),g,options.time??scene.time));
+    return cache[k];
+   }
+   if(k==='fx'||k==='fy'){
+    Object.assign(cache,flow(get('mask'),width,height,g,scene));
+    return cache[k];
+   }
+   if(k==='one'||k==='zero')return cache[k]=new Uint8Array(width*height).fill(k==='one'?255:0);
+   if(k.startsWith('n')){
+    normal??=EmberModel.normalMap(image(),g.normal,g.normalFlip,scene.tiling?scene:false);
+    return cache[k]=plane(normal,'xyz'.indexOf(k[1]));
+   }
+   return cache[k]=plane(image(),'rgba'.indexOf(k));
+  }
+  const data=new Uint8ClampedArray(width*height*4);
+  function write(keys){
+   const channels=keys.map(get);
+   for(let i=0,j=0;i<width*height;i++,j+=4){
+    data[j]=channels[0][i];data[j+1]=channels[1][i];data[j+2]=channels[2][i];data[j+3]=channels[3][i];
+   }
+  }
+  const mono=k=>write([k,k,k,'one']);
+  if(mode==='pack')write(g.pack);
+  else if(mode==='packedRGB')write([...g.pack.slice(0,3),'one']);
+  else if(mode.startsWith('solo'))mono(g.pack[Number(mode[4])]);
+  else if(mode==='flow')write(['fx','fy','zero','one']);
+  else if(mode==='warp'){
+   const fx=get('fx'),fy=get('fy');
+   const tile=Math.max(4,Math.min(width,height)/12);
+   for(let i=0;i<fx.length;i++){
+    const x=i%width+(fx[i]-128)*g.warp*width/127,y=Math.floor(i/width)+(fy[i]-128)*g.warp*height/127;
+    const c=(Math.floor(x/tile)+Math.floor(y/tile))&1?178:63;
+    data[4*i]=data[4*i+1]=data[4*i+2]=c;data[4*i+3]=255;
+   }
+  }else if(mode==='game'||mode==='pma'){
+   const pixels=image().data;
+   for(let j=0;j<data.length;j+=4){
+    const a=pixels[j+3]/255,i=j/4;
+    const bg=g.background==='light'?205:g.background==='dark'?24:
+     ((Math.floor(i%width/16)+Math.floor(i/width/16))&1?110:60);
+    for(let c=0;c<3;c++){
+     const v=pixels[j+c];
+     data[j+c]=mode==='pma'?v*a:g.blend==='add'?bg+v*a:bg*(1-a)+(g.blend==='premul'?(g.premultiply?Math.round(v*a):v):v*a);
+    }
+    data[j+3]=mode==='pma'?pixels[j+3]:255;
+   }
+  }else mono(mode);
+  return {width,height,data};
+ }
+ return {defaults,inputs,ranges,validate,remap,png,dissolve,flow,render};
+})();
+</script><script>globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange}){
+ const V=EmberVFX,$=id=>document.getElementById(id);
+ const root=$('game-panel'),controls=[],letters='RGBA';
+ const views={base:'원본',packedRGB:'패킹 · RGB',solo0:'패킹 · R',solo1:'패킹 · G',solo2:'패킹 · B',solo3:'패킹 · A',
+  mask:'원본 농도',dissolve:'디졸브 잔여',edge:'디졸브 경계',flow:'Flow · RG',warp:'왜곡 체크',game:'게임 합성'};
+ let mode='base';
+ const settings=()=>state().game??V.defaults;
+ const update=fn=>change(()=>{const g=state().game??=EmberModel.clone(V.defaults);fn(g);});
+ function field(parent,title,input){
+  const label=document.createElement('label');
+  label.className=input.type==='checkbox'?'tc-check':'tc-field';
+  const text=document.createElement('span');text.textContent=title;
+  input.setAttribute('aria-label',title);label.append(text,input);parent.append(label);
+ }
+ function options(select,items){
+  select.replaceChildren(...Object.entries(items).map(([k,v])=>new Option(v,k)));
+ }
+ const preview=document.createElement('select');preview.id='game-view';options(preview,views);
+ field($('game-head'),'미리보기',preview);
+ function view(next){
+  mode=next;preview.value=mode;
+  $('vfx-open').textContent=mode==='base'?'VFX':views[mode]+' ×';
+  $('vfx-open').setAttribute('aria-pressed',String(mode!=='base'));
+  for(const b of document.querySelectorAll('[data-vfx]'))b.setAttribute('aria-pressed',String(b.dataset.vfx===mode));
+  requestDraw();
+ }
+ preview.onchange=()=>{
+  view(preview.value);
+  const section=root.querySelector('[data-vfx="'+mode+'"]')?.closest('details');
+  if(section){
+   section.open=true;
+   section.scrollIntoView({block:'nearest'});
+  }
+ };
+ $('vfx-open').onclick=()=>{if(mode!=='base')view('base');else document.querySelector('[data-prop="6"]').click();};
+ function section(title,key,open=false){
+  const el=document.createElement('details'),header=document.createElement('summary');
+  el.open=open;header.textContent=title;
+  const body=document.createElement('div');body.id='vfx-'+key;body.className='fields';
+  el.append(header,body);root.append(el);
+  return body;
+ }
+ function buttons(parent,items){
+  const row=document.createElement('div');row.className='vfx-buttons';
+  for(const [key,label] of Object.entries(items)){
+   const b=document.createElement('button');b.type='button';b.textContent=label;
+   b.onclick=()=>view(mode===key?'base':key);b.dataset.vfx=key;b.title=views[key];
+   row.append(b);
+  }
+  parent.append(row);
+ }
+ function hint(parent,text){
+  const p=document.createElement('small');p.textContent=text;parent.append(p);
+ }
+ function choice(parent,key,title,items){
+  const el=document.createElement(items?'select':'input');
+  if(items)options(el,items);else el.type='checkbox';
+  el.id='game-'+key;field(parent,title,el);controls.push([key,el]);
+  el.onchange=()=>update(g=>g[key]=items?el.value:el.checked);
+  return el;
+ }
+ function number(parent,key,title,step=.01){
+  range(parent.id,'game-'+key,title,...V.ranges[key],step,'game');
+ }
+ const packed=section('RGBA · 채널 패킹','pack',true);
+ root.insertBefore(packed.parentElement,$('vfx-source'));
+ const packInputs=[];
+ for(let i=0;i<4;i++){
+  const c=letters[i],el=document.createElement('select'),copy=document.createElement('select');
+  el.id='game-'+c;copy.id='pack-'+c;
+  field(packed,c,el);field($('pack-options'),c+' 채널',copy);
+  for(const input of [el,copy])input.onchange=()=>update(g=>g.pack[i]=input.value);
+  packInputs.push([el,copy]);
+ }
+ buttons(packed,{packedRGB:'RGB',solo0:'R',solo1:'G',solo2:'B',solo3:'A'});
+ const auto=document.createElement('button');
+ auto.textContent='레이어 순서대로 배치';auto.title='빈 RGB는 0, 빈 A는 1로 채웁니다.';
+ auto.onclick=()=>update(g=>g.pack=Array.from(letters,(_,i)=>state().layers[i]?'layer'+i:i===3?'one':'zero'));
+ packed.append(auto);
+ number(packed,'normal','노멀 강도',.1);choice(packed,'normalFlip','노멀 Y 반전');
+ hint(packed,'레이어는 표시 여부와 관계없이 개별 농도를 사용합니다. 공통 후처리는 합성 결과에만 적용됩니다.');
+ const src=$('vfx-source');
+ const source=choice(src,'source','입력 마스크',{});
+ buttons(src,{mask:'원본 농도'});
+ const dis=section('Dissolve · 디졸브','dissolve',true);
+ buttons(dis,{dissolve:'잔여 마스크',edge:'경계'});
+ number(dis,'progress','진행률');number(dis,'rim','경계 폭');number(dis,'soft','부드러움',.005);
+ choice(dis,'reverse','농도 반전');choice(dis,'timeline','타임라인 연동');
+ const flow=section('Flow Map · 벡터','flow',true);
+ buttons(flow,{flow:'RG 벡터',warp:'왜곡 체크'});
+ choice(flow,'vector','방식',{curl:'Curl · 등고선',gradient:'Gradient · 경사'});
+ number(flow,'strength','세기',.1);number(flow,'limit','길이 제한');
+ choice(flow,'flipX','X 반전');choice(flow,'flipY','Y 반전');number(flow,'warp','체크 변위');
+ hint(flow,'오른쪽 +X, 아래 +Y. 정지 벡터는 RG 128, 128입니다. 체크 변위는 미리보기에만 적용됩니다.');
+ const game=section('게임 합성 · 미리보기','blend',true);
+ buttons(game,{game:'합성 보기'});
+ choice(game,'blend','블렌드',{add:'Additive',alpha:'Alpha',premul:'Premultiplied'});
+ choice(game,'premultiply','RGB에 알파 선곱');
+ choice(game,'background','배경',{dark:'어두움',light:'밝음',check:'체크'});
+ hint(game,'선곱을 끄면 일반 PNG를 Premultiplied로 읽었을 때의 밝기 차이가 보입니다. 배경은 저장되지 않습니다.');
+ const reset=document.createElement('button');reset.className='full-button';reset.textContent='↺ 게임 VFX 초기화';
+ reset.onclick=()=>{view('base');change(()=>delete state().game);};root.append(reset);
+ let signature;
+ function sync(){
+  const g=settings(),s=state();
+  const names=s.layers.map((l,i)=>[i+1,l.name,EmberModel.materials[l.type][0]].join(' · '));
+  const next=JSON.stringify(names);
+  if(signature!==next){
+   const layers=Object.fromEntries(names.map((label,i)=>['layer'+i,label]));
+   options(source,{a:'합성 농도',...layers});
+   for(const pair of packInputs)for(const el of pair)options(el,{...layers,...V.inputs});
+   signature=next;
+  }
+  for(const [key,el] of controls){
+   if(el.type==='checkbox')el.checked=g[key];else el.value=g[key];
+  }
+  for(const [i,pair] of packInputs.entries())for(const el of pair)el.value=g.pack[i];
+  for(const k of Object.keys(V.ranges))syncRange('game-'+k);
+  $('game-premultiply').parentElement.hidden=g.blend!=='premul';
+  $('control-game-progress').parentElement.hidden=g.timeline;
+  const normal=g.pack.some(k=>k.startsWith('n'));
+  $('control-game-normal').parentElement.hidden=$('game-normalFlip').parentElement.hidden=!normal;
+  $('normal-strength').value=g.normal;$('normal-flip').checked=g.normalFlip;
+ }
+ $('normal-strength').onchange=e=>update(g=>g.normal=Math.min(20,Math.max(.1,Number(e.target.value)||3)));
+ $('normal-flip').onchange=e=>update(g=>g.normalFlip=e.target.checked);
+ view('base');
+ return {view,sync,get mode(){return mode;}};
+};
 </script><script>(() => {
 'use strict';
 const M=globalThis.EmberModel,$=id=>document.getElementById(id),clone=M.clone;
@@ -4891,6 +5306,13 @@ function layer(){return state.layers[state.selected];}
 function duration(){return state.duration/state.speed;}
 function history(before){if(JSON.stringify(before)!==JSON.stringify(state)){undo.push(before);if(undo.length>40)undo.shift();redo.length=0;}pending=null;$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;persist();}
 function change(fn){const before=clone(state);fn();history(before);sync();draw();}
+function changeStack(fn){
+ change(()=>{
+  const old=state.layers.slice();
+  fn();
+  if(state.game)EmberVFX.remap(state.game,old,state.layers);
+ });
+}
 function requestDraw(){if(!drawJob)drawJob=requestAnimationFrame(()=>{drawJob=0;draw();});}
 const G=EmberGenerators;
 const controlDefaults=M.defaults();
@@ -4906,6 +5328,7 @@ function setModifier(key,value){
  }
 }
 function resetValue(key,scope){
+ if(scope==='game')return EmberVFX.defaults[key.slice(5)];
  if(scope==='mod')return G.initial[key.slice(4)];
  if(scope==='state')return controlDefaults[key];
  if(scope==='layer'){
@@ -4918,7 +5341,10 @@ function resetValue(key,scope){
 function range(container,key,label,min,max,step,scope='layer'){
  const slot=scope==='parameter'?Number(key.slice(5)):null;
  function assign(value){
-  if(scope==='mod'){
+  if(scope==='game'){
+   state.game??=clone(EmberVFX.defaults);
+   state.game[key.slice(5)]=value;
+  }else if(scope==='mod'){
    const prop=key.slice(4);
    setModifier(prop,value);
    if(['warp','flowAmount','count','rayMix','duty','octaves'].includes(prop))syncModifierVisibility();
@@ -4964,7 +5390,7 @@ function syncRange(key){
  if((key==='softness'||key==='power')&&layer().softness===undefined)return;
  const r=ranges.get(key);
  if(!r)return;
- const value=r.scope==='mod'?modifierValue(key.slice(4)):r.scope==='parameter'?layer().values[Number(key.slice(5))]:r.scope==='layer'?layer()[key]:r.scope==='state'?state[key]:state.effects[r.scope].value;const display=M.locked(state)&&['scaleX','scaleY','rotation'].includes(key)?M.tileLayer(layer(),state)[key]:value;
+ const value=r.scope==='game'?(state.game??EmberVFX.defaults)[key.slice(5)]:r.scope==='mod'?modifierValue(key.slice(4)):r.scope==='parameter'?layer().values[Number(key.slice(5))]:r.scope==='layer'?layer()[key]:r.scope==='state'?state[key]:state.effects[r.scope].value;const display=M.locked(state)&&['scaleX','scaleY','rotation'].includes(key)?M.tileLayer(layer(),state)[key]:value;
  if(key==='rotation')r.slider.step=r.number.step=M.locked(state)?90:1;
  if(key==='scaleX'||key==='scaleY'){
   const flip=Math.abs(M.tileLayer(layer(),state).rotation)===90;
@@ -5331,6 +5757,7 @@ for(const count of [1,3,5,9]){
 $('highlight-seams').onchange=e=>{viewer.highlight=e.target.checked;viewer.paint();};
 $('smooth-noise').onchange=e=>change(()=>layer().smoothNoise=e.target.checked);
 function sync(){
+ gamePanel.sync();
  $('noise-mode').hidden=!layer().values||!M.supportsNoise(layer().type);
  $('smooth-noise').checked=!!layer().smoothNoise;
  for(const key of ['temporal','tileLock','linkRepeat','wrapTransform'])$(key).checked=state[key];
@@ -5369,7 +5796,11 @@ function draw(){if(!renderer)return;try{
   $('lock-info').textContent='순환 이동 · '+effective.rotation+'° · 반복 '+Number((1/effective.scaleX).toFixed(2))+' × '+Number((1/effective.scaleY).toFixed(2))+(adjusted.length?' · '+adjusted.join(' / '):'');
  }
  const size=Math.min(state.resolution,Number(previewLimit.value)||state.resolution);
- renderer.render($('preview'),state,{size,channel:viewChannel,bypass});
+ if(gamePanel.mode==='base')renderer.render($('preview'),state,{size,channel:viewChannel,bypass});
+ else{
+  put($('preview'),EmberVFX.render(renderer,state,{size,bypass},gamePanel.mode));
+  if(renderer.lastTarget===$('preview'))renderer.lastTarget=null;
+ }
  const dims=M.dimensions(state);
  $('resolution-label').textContent=(size===state.resolution?'':'미리보기 '+M.dimensions(state,size).join(' × ')+' · 출력 ')+dims.join(' × ')+' px';
  viewer?.update(...dims);
@@ -5392,8 +5823,8 @@ function stop(redraw=true){playing=false;cancelAnimationFrame(raf);$('play').tex
 function tick(now){if(!playing)return;if(document.hidden){last=now;raf=requestAnimationFrame(tick);return;}elapsed+=Math.min(.15,(now-last)/1000);last=now;if(elapsed>=1/state.fps){state.time+=elapsed/duration();elapsed=0;if(state.time>=1){if(state.loop)state.time%=1;else{state.time=1;stop();persist();return;}}draw();}raf=requestAnimationFrame(tick);}
 $('play').onclick=()=>{if(playing){stop();persist();return;}if(state.time>=1)state.time=0;playing=true;elapsed=0;last=performance.now();$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','애니메이션 일시정지');raf=requestAnimationFrame(tick);};$('rewind').onclick=()=>{stop(false);state.time=0;draw();persist();};$('timeline').oninput=e=>{const time=Number(e.target.value);stop(false);state.time=time;requestDraw();};$('timeline').onchange=persist;
 $('layer-name').onchange=e=>change(()=>layer().name=e.target.value.trim()||'Layer');$('blend').onchange=e=>change(()=>layer().blend=e.target.value);for(const key of ['polar','invert'])$(key).onchange=e=>change(()=>layer()[key]=e.target.checked);$('seed').onchange=e=>change(()=>layer().seed=Math.round(Math.max(0,Math.min(99999,Number(e.target.value)||0))));$('random-seed').onclick=()=>change(()=>layer().seed=Math.floor(Math.random()*100000));
-$('reset-layer').onclick=()=>change(()=>{const l=layer();if(l.values){l.values=M.procedural(l.type).values;delete l.profile;delete l.rayProfile;delete l.widthCurve;delete l.fadeCurve;delete l.headCurve;delete l.lengthCurve;return;}state.layers[state.selected]={...M.procedural(l.type),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>change(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...clone(layer()),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>change(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
-for(const [id,delta]of [['move-up',-1],['move-down',1]])$(id).onclick=()=>change(()=>{const from=state.selected,to=from+delta;if(to<0||to>=state.layers.length)return;[state.layers[from],state.layers[to]]=[state.layers[to],state.layers[from]];state.selected=to;});
+$('reset-layer').onclick=()=>change(()=>{const l=layer();if(l.values){l.values=M.procedural(l.type).values;delete l.profile;delete l.rayProfile;delete l.widthCurve;delete l.fadeCurve;delete l.headCurve;delete l.lengthCurve;return;}state.layers[state.selected]={...M.procedural(l.type),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>changeStack(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>changeStack(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...clone(layer()),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>changeStack(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
+for(const [id,delta]of [['move-up',-1],['move-down',1]])$(id).onclick=()=>changeStack(()=>{const from=state.selected,to=from+delta;if(to<0||to>=state.layers.length)return;[state.layers[from],state.layers[to]]=[state.layers[to],state.layers[from]];state.selected=to;});
 const outputSelect=$('resolution');
 for(const ratio of [2,4,8,.5,.25,.125]){
  const group=document.createElement('optgroup');
@@ -5465,7 +5896,7 @@ stopsBar.onlostpointercapture=()=>{
  dragStop=null;
 };
 $('ramp').onclick=e=>{if(state.stops.length>=8)return;const r=e.currentTarget.getBoundingClientRect(),position=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));change(()=>{const stop={position,color:state.stops[selectedStop].color};state.stops.push(stop);state.stops.sort((a,b)=>a.position-b.position);selectedStop=state.stops.indexOf(stop);});};
-$('checker-bg').onchange=e=>{viewer.checker=e.target.checked;viewer.paint();};$('fit-view').onclick=()=>viewer.fit();$('actual-view').onclick=()=>viewer.actual();document.querySelectorAll('[data-channel]').forEach(b=>b.onclick=()=>{viewChannel=b.dataset.channel;document.querySelectorAll('[data-channel]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));draw();});$('bypass').onclick=()=>{bypass=!bypass;$('bypass').setAttribute('aria-pressed',String(bypass));draw();};
+$('checker-bg').onchange=e=>{viewer.checker=e.target.checked;viewer.paint();};$('fit-view').onclick=()=>viewer.fit();$('actual-view').onclick=()=>viewer.actual();document.querySelectorAll('[data-channel]').forEach(b=>b.onclick=()=>{gamePanel.view('base');viewChannel=b.dataset.channel;document.querySelectorAll('[data-channel]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));draw();});$('bypass').onclick=()=>{bypass=!bypass;$('bypass').setAttribute('aria-pressed',String(bypass));draw();};
 $('show-boundary').onchange=e=>{viewer.boundary=e.target.checked;$('resolution-label').hidden=!viewer.boundary;viewer.paint();try{localStorage.setItem('ember-view-boundary',String(viewer.boundary));}catch{}};
 $('samples').onchange=e=>{if(!e.target.value)return;stop(false);change(()=>{state=M.sample(e.target.value);selectedStop=1;});draw();e.target.value='';status('샘플을 불러왔습니다. 이전 작업은 실행 취소로 복원할 수 있습니다.');};
 $('undo').onclick=()=>{if(!undo.length)return;stop(false);redo.push(clone(state));state=undo.pop();pending=null;sync();draw();persist();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;};$('redo').onclick=()=>{if(!redo.length)return;stop(false);undo.push(clone(state));state=redo.pop();pending=null;sync();draw();persist();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;};
@@ -5485,30 +5916,37 @@ function jsonBlob(value){return new Blob([JSON.stringify(value,null,2)],{type:'a
 function filename(){return (layer().name||'texture').replace(/[^a-zA-Z0-9가-힣_-]+/g,'-').slice(0,40)||'texture';}
 $('save-preset').onclick=()=>{stop();showResults([{blob:jsonBlob(project()),name:'ember-'+filename()+'.json'}]);$('export-options').hidden=true;$('export-progress').hidden=true;$('start-export').hidden=true;$('cancel-export').hidden=true;$('export-dialog').showModal();status('프리셋을 준비했습니다. 다운로드 링크를 눌러 보관하세요.');};$('load-preset').onclick=()=>$('preset-file').click();$('preset-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>256000)throw Error('프리셋은 256KB 이하 JSON 파일이어야 합니다.');const next=M.parse(JSON.parse(await file.text()));stop(false);change(()=>state=next);draw();status('프리셋을 불러왔습니다.');}catch(err){status('불러오기 실패: '+err.message);}e.target.value='';};
 // Export settings and bounded, cancellable offline image generation.
-const channelSources=[['r','컬러 R'],['g','컬러 G'],['b','컬러 B'],['a','알파 / 농도'],['nx','Normal X'],['ny','Normal Y'],['nz','Normal Z'],['zero','0 (검정)'],['one','1 (흰색)']];
-['R','G','B','A'].forEach((c,i)=>{const label=document.createElement('label');label.className='dialog-field';label.textContent=c;const select=document.createElement('select');select.id='pack-'+c;select.setAttribute('aria-label',c+' 채널 소스');channelSources.forEach(([key,name])=>{const o=document.createElement('option');o.value=key;o.textContent=name;select.append(o);});select.value=['r','g','b','a'][i];label.append(select);$('pack-options').append(label);});
+const gamePanel=installGamePanel({state:()=>state,change,requestDraw,range,syncRange});
+const gameFormats=['pack','mask','dissolve','edge','flow','pma'];
 function exportSettings(){const size=Number($('export-size').value),format=$('export-format').value,frames=format==='gif'?Math.max(1,Math.round(duration()*state.fps)):format==='sheet'?Number($('sheet-frames').value):1,columns=format==='sheet'?Math.min(frames,Number($('sheet-columns').value)):1,rows=Math.ceil(frames/columns);const [width,height]=M.dimensions(state,size);return{format,width,height,size,frames,columns,rows,channel:$('export-channel').value,transparent:$('export-transparent').checked};}
-function exportUI(){const e=exportSettings();$('sheet-options').hidden=e.format!=='sheet';$('gif-options').hidden=e.format!=='gif';$('normal-options').hidden=!['normal','pack'].includes(e.format);$('pack-options').hidden=e.format!=='pack';$('export-channel-row').hidden=['normal','pack'].includes(e.format);$('transparent-row').hidden=['normal','pack'].includes(e.format)||e.channel!=='rgba';let error='';if(e.size>renderer.maxSize)error='이 기기의 최대 출력 크기를 초과했습니다.';if(e.format==='sheet'&&(e.columns*e.width>4096||e.rows*e.height>4096))error='시트는 가로·세로 최대 4096px입니다. 크기나 프레임 수를 줄여주세요.';if(e.format==='gif'&&(e.size>512||e.frames>128))error='GIF는 최대 512px · 128프레임입니다. 크기나 재생 길이를 줄여주세요.';const summary=error||(e.format==='sheet'?`${e.width*e.columns} × ${e.height*e.rows}px · ${e.columns}열 × ${e.rows}행 · ${e.frames}프레임 · ${(e.frames/duration()).toFixed(2)} FPS`:(e.format==='gif'?`${e.width} × ${e.height}px · ${e.frames}프레임 · ${duration().toFixed(2)}초`:`${e.width} × ${e.height}px · ${e.format==='normal'?'RGB 노멀맵':e.format==='pack'?'RGBA 채널 패킹':e.channel==='alpha'?'흑백 농도 마스크':e.transparent?'투명 RGBA':'검정 배경 RGB'}`));$('export-summary').textContent=summary;$('export-summary').classList.toggle('error',!!error);$('start-export').disabled=!!error;return !error;}
-$('open-export').onclick=()=>{stop();clearResults();setSizeOption($('export-size'),String(state.resolution),String(state.resolution));$('export-channel').value=viewChannel;$('export-progress').hidden=true;$('export-options').hidden=false;$('start-export').hidden=false;exportUI();$('export-dialog').showModal();};document.querySelectorAll('#export-options select,#export-options input').forEach(el=>el.addEventListener('change',exportUI));
+function exportUI(){const e=exportSettings(),raw=e.format==='normal'||gameFormats.includes(e.format);$('sheet-options').hidden=e.format!=='sheet';$('gif-options').hidden=e.format!=='gif';$('normal-options').hidden=!(e.format==='normal'||e.format==='pack'&&(state.game??EmberVFX.defaults).pack.some(k=>k.startsWith('n')));$('pack-options').hidden=e.format!=='pack';$('export-channel-row').hidden=raw;$('transparent-row').hidden=raw||e.channel!=='rgba';let error='';if(e.size>renderer.maxSize)error='이 기기의 최대 출력 크기를 초과했습니다.';if(e.format==='sheet'&&(e.columns*e.width>4096||e.rows*e.height>4096))error='시트는 가로·세로 최대 4096px입니다. 크기나 프레임 수를 줄여주세요.';if(e.format==='gif'&&(e.size>512||e.frames>128))error='GIF는 최대 512px · 128프레임입니다. 크기나 재생 길이를 줄여주세요.';const summary=error||(e.format==='sheet'?`${e.width*e.columns} × ${e.height*e.rows}px · ${e.columns}열 × ${e.rows}행 · ${e.frames}프레임 · ${(e.frames/duration()).toFixed(2)} FPS`:(e.format==='gif'?`${e.width} × ${e.height}px · ${e.frames}프레임 · ${duration().toFixed(2)}초`:`${e.width} × ${e.height}px · ${e.format==='normal'?'RGB 노멀맵':gameFormats.includes(e.format)?$('export-format').selectedOptions[0].textContent:e.channel==='alpha'?'흑백 농도 마스크':e.transparent?'투명 RGBA':'검정 배경 RGB'}`));$('export-summary').textContent=summary;$('export-summary').classList.toggle('error',!!error);$('start-export').disabled=!!error;return !error;}
+$('open-export').onclick=()=>{stop();clearResults();gamePanel.sync();
+ const previewMode=gamePanel.mode;
+ if(previewMode!=='base')$('export-format').value=previewMode==='game'?(state.game?.blend==='premul'&&state.game.premultiply?'pma':'png'):previewMode==='warp'?'flow':gameFormats.includes(previewMode)?previewMode:'pack';
+setSizeOption($('export-size'),String(state.resolution),String(state.resolution));$('export-channel').value=previewMode==='game'?'rgba':viewChannel;if(previewMode==='game')$('export-transparent').checked=true;$('export-progress').hidden=true;$('export-options').hidden=false;$('start-export').hidden=false;exportUI();$('export-dialog').showModal();};document.querySelectorAll('#export-options select,#export-options input').forEach(el=>el.addEventListener('change',exportUI));
 $('cancel-export').onclick=()=>{abortExport=true;$('progress-label').textContent='생성을 취소하고 있습니다…';};$('export-dialog').addEventListener('cancel',e=>{if(busy){e.preventDefault();abortExport=true;}});
 const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
 async function png(canvas){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG 변환에 실패했습니다.');return blob;}
-function put(canvas,image){canvas.width=image.width;canvas.height=image.height;canvas.getContext('2d').putImageData(new ImageData(image.data,image.width,image.height),0,0);}
+function put(canvas,image){if(canvas.width!==image.width||canvas.height!==image.height){canvas.width=image.width;canvas.height=image.height;}canvas.getContext('2d').putImageData(new ImageData(image.data,image.width,image.height),0,0);}
 $('start-export').onclick=async()=>{
- if(busy||!exportUI())return;clearResults();const e=exportSettings(),scene=clone(state),savedView=viewChannel,name='ember-'+filename();busy=true;abortExport=false;$('export-options').hidden=true;$('export-progress').hidden=false;$('cancel-export').hidden=false;$('start-export').disabled=true;$('close-export').disabled=true;const cell=document.createElement('canvas'),out=document.createElement('canvas');let gif,metadata;
+ if(busy||!exportUI())return;clearResults();const e=exportSettings(),scene=clone(state),savedView=viewChannel,name='ember-'+filename();busy=true;abortExport=false;$('export-options').hidden=true;$('export-progress').hidden=false;$('cancel-export').hidden=false;$('start-export').disabled=true;$('close-export').disabled=true;const cell=document.createElement('canvas'),out=document.createElement('canvas');let gif,metadata,dataMap;
  try{
   if(e.format==='sheet'){out.width=e.columns*e.width;out.height=e.rows*e.height;metadata={format:'ember-spritesheet',version:1,width:out.width,height:out.height,cellWidth:e.width,cellHeight:e.height,columns:e.columns,rows:e.rows,frameCount:e.frames,duration:duration(),fps:e.frames/duration(),loop:scene.loop,tileable:scene.tiling,tileBlend:scene.tileBlend,temporal:scene.temporal,tilingSettings:Object.fromEntries(Object.keys(M.tileDefaults).map(key=>[key,scene[key]])),methods:scene.layers.map(l=>M.nativeTile(l,scene)?"native":M.tileMethod(l)),channel:e.channel,frames:[]};}
   if(e.format==='gif')gif=new EmberGifEncoder(e.width,e.height,e.transparent&&e.channel==='rgba',scene.loop);
   for(let i=0;i<e.frames;i++){
    if(abortExport)throw Error('EXPORT_CANCELLED');$('progress-label').textContent=`생성 중 ${i+1} / ${e.frames}`;$('progress').value=i/e.frames;await pause();
-   const t=e.frames>1?i/e.frames:scene.time;const raw=['normal','pack'].includes(e.format);renderer.render(cell,scene,{finalQuality:true,size:e.size,time:t,channel:raw?'rgba':e.channel,bypass,opaque:!raw&&e.format!=='gif'&&(!e.transparent||e.channel==='rgb')});
+   const t=e.frames>1?i/e.frames:scene.time;if(gameFormats.includes(e.format)){
+    dataMap=EmberVFX.render(renderer,scene,{size:e.size,time:t,finalQuality:true,bypass},e.format);
+    continue;
+   }
+   const raw=e.format==='normal';renderer.render(cell,scene,{finalQuality:true,size:e.size,time:t,channel:raw?'rgba':e.channel,bypass,opaque:!raw&&e.format!=='gif'&&(!e.transparent||e.channel==='rgb')});
    if(e.format==='sheet'){out.getContext('2d').drawImage(cell,(i%e.columns)*e.width,Math.floor(i/e.columns)*e.height);metadata.frames.push({index:i,x:(i%e.columns)*e.width,y:Math.floor(i/e.columns)*e.height,time:i/e.frames*duration()});}
    else if(e.format==='gif'){const bytes=cell.getContext('2d').getImageData(0,0,e.width,e.height).data;const delay=Math.max(1,Math.round((i+1)*duration()*100/e.frames)-Math.round(i*duration()*100/e.frames));gif.addFrame(bytes,delay);}
-   else if(raw){const image=cell.getContext('2d').getImageData(0,0,e.width,e.height),strength=Number($('normal-strength').value);if(!Number.isFinite(strength)||strength<.1||strength>20)throw Error('노멀 강도는 0.1~20 사이여야 합니다.');const normal=M.normalMap(image,strength,$('normal-flip').checked,scene.tiling?scene:false);put(out,e.format==='normal'?normal:M.pack(image,normal,['R','G','B','A'].map(c=>$('pack-'+c).value)));}
+   else if(raw){const image=cell.getContext('2d').getImageData(0,0,e.width,e.height),strength=Number($('normal-strength').value);if(!Number.isFinite(strength)||strength<.1||strength>20)throw Error('노멀 강도는 0.1~20 사이여야 합니다.');const normal=M.normalMap(image,strength,$('normal-flip').checked,scene.tiling?scene:false);put(out,normal);}
   }
   if(abortExport)throw Error('EXPORT_CANCELLED');$('progress-label').textContent='파일 변환 중…';await pause();let blob,outputName;
   if(e.format==='gif'){blob=gif.finish();outputName=`${name}-${e.frames}frames.gif`;}
-  else{blob=await png(['sheet','normal','pack'].includes(e.format)?out:cell);outputName=e.format==='sheet'?`${name}-${e.columns}x${e.rows}-${e.frames}frames.png`:`${name}-${e.format==='png'?e.channel:e.format}-${e.width}x${e.height}.png`;}
+  else{blob=dataMap?await EmberVFX.png(dataMap):await png(['sheet','normal'].includes(e.format)?out:cell);outputName=e.format==='sheet'?`${name}-${e.columns}x${e.rows}-${e.frames}frames.png`:`${name}-${e.format==='png'?e.channel:e.format}-${e.width}x${e.height}.png`;}
   if(abortExport)throw Error('EXPORT_CANCELLED');const files=[{blob,name:outputName}];if(metadata&&$('sheet-json').checked)files.push({blob:jsonBlob(metadata),name:outputName.replace(/\.png$/,'.json')});showResults(files);$('progress').value=1;$('progress-label').textContent='생성 완료 · 아래 링크로 저장하세요';status(outputName+' 생성 완료');
  }catch(err){if(err.message==='EXPORT_CANCELLED'){status('파일 생성을 취소했습니다.');$('progress-label').textContent='생성을 취소했습니다.';}else{status('내보내기 실패: '+err.message);$('progress-label').textContent=err.message;}}
  finally{busy=false;cell.width=cell.height=1;out.width=out.height=1;gif=null;$('start-export').disabled=false;$('close-export').disabled=false;$('cancel-export').hidden=true;$('export-options').hidden=false;viewChannel=savedView;draw();}

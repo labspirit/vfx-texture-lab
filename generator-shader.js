@@ -10,12 +10,26 @@
   }
  }
  const common=uniforms+EmberAquatic.curlMath+`
+ uniform float shapePixel;
+ float sdfFeather(float width){
+  return max(max(.000001,width),.6*shapePixel);
+ }
+ float sdfFill(float d,float width){
+  float f=sdfFeather(width);
+  return 1.-smoothstep(-f,f,d);
+ }
+ float sdfStroke(float d,float width){
+  float w=sdfFeather(width);
+  return min(1.,width/w)*(1.-smoothstep(0.,w,abs(d)));
+ }
+ float sdfGlow(float d,float falloff){
+  return exp(-falloff*max(d,0.));
+ }
  float shapeMask(float distanceToEdge,float softness,float exponent){
-  float feather=max(.0001,softness);
   float d=distanceToEdge;
   if(gen_fill==2.)d=abs(d)-gen_stroke*.5;
   if(gen_fill==3.)d-=gen_stroke*.5;
-  return pow(1.-smoothstep(-feather,feather,d),max(.001,exponent));
+  return pow(sdfFill(d,softness),max(.001,exponent));
  }
  vec2 curlPoint(vec2 point,float clockTime){
   if(gen_flowAmount>0.){
@@ -52,6 +66,8 @@
  float algorithm=gen_algorithm==0.?1.:gen_algorithm;
  for(int i=0;i<10;i++){
   if(float(i)>=gen_octaves)break;
+  float band=octaveWeight(span,float(i));
+  if(band<=0.)break;
   vec2 point=coord+.1*t;
   if(smoothNoise>.5||lockedGrid>.5){
    gridPeriod=max(vec2(1.),floor(span+.5));
@@ -64,7 +80,7 @@
   if(gen_fractal==3.)n=(1.-ridge)*(1.-ridge);
   if(gen_fractal==4.)n=ridge;
   if(gen_fractal==5.)n=ridge*2.-.5;
-  sum+=weight*n;norm+=weight;
+  sum+=weight*band*n;norm+=weight*band;
   weight*=gen_gain;
   coord*=gen_lacunarity;
  }
@@ -126,7 +142,7 @@
      attenuation=slot<.5?1.:pow(gen_decay,slot);
     }
     if(gen_wave>0.||gen_count>1.)p=ray(theta)*max(.00001,d);
-    glow=(d<radius?gen_inner:gen_outer)*exp(-12.*abs(d-radius));`;
+    glow=(d<radius?gen_inner:gen_outer)*sdfGlow(abs(d-radius),12.);`;
    after='value=(value+glow)*attenuation;';
   }
   if(family==='Noise'){

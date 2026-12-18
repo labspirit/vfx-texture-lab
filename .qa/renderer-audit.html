@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../energy-wave.js"></script><script src="../energy-effects.js"></script><script src="../flow.js"></script><script src="../trail-shape.js"></script><script src="../paths.js"></script><script src="../aquatic.js"></script><script src="../model.js"></script><script src="../generators.js"></script><script src="../generator-shader.js"></script><script src="../post-shader.js"></script><script src="../tiling.js"></script><script src="../renderer.js"></script><script>
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../energy-wave.js"></script><script src="../energy-effects.js"></script><script src="../flow.js"></script><script src="../trail-shape.js"></script><script src="../paths.js"></script><script src="../aquatic.js"></script><script src="../model.js"></script><script src="../generators.js"></script><script src="../generator-shader.js"></script><script src="../post-shader.js"></script><script src="../tiling.js"></script><script src="../renderer.js"></script><script src="../vfx.js"></script><script>
 (async()=>{
  const M=EmberModel,renderer=new EmberRenderer(),canvas=document.createElement('canvas');let failures=0,total=0;const results=[];
  const s=M.defaults();s.layers=[{...M.layer(0),offsetX:.13,offsetY:-.08,radius:.57},{...M.layer(1),opacity:.32,seed:87},{...M.layer(3),opacity:.4,offsetY:.2,rotation:19}];for(const effect of Object.values(s.effects))effect.enabled=false;
@@ -442,6 +442,57 @@
   }
   l.profile=[[0,0],[1,0]];
   row('Profile '+index,difference(start,render(test,96,{time:0})).changed>0,'zero curve');
+ }
+ {
+  const v=M.newScene(),game=v.game=EmberVFX.validate({source:'layer1',pack:['layer0','layer1','edge','zero']},2);
+  const map=mode=>EmberVFX.render(renderer,v,{size:128,time:.42,finalQuality:true},mode);
+  v.layers=[M.procedural(127),M.procedural(78)];
+  v.layers[1].visible=false;v.layers[1].opacity=.8;
+  const pack=map('pack'),solo=map('solo0'),mask=map('mask'),edge=map('edge');
+  const fieldCount=renderer.stats.layers;
+  map('pack');
+  row('VFX layer cache',renderer.stats.layers===fieldCount,'no extra field draws');
+  let routed=true,visible=0,hidden=0;
+  for(let i=0;i<pack.data.length;i+=4){
+   routed&&=pack.data[i]===solo.data[i]&&pack.data[i+1]===mask.data[i]&&pack.data[i+2]===edge.data[i]&&pack.data[i+3]===0;
+   visible+=pack.data[i];hidden+=pack.data[i+1];
+  }
+  row('VFX hidden layer routing',routed&&visible>0&&hidden>0,'zero alpha, individual planes and packed RGB');
+  const png=await EmberVFX.png(pack),decoded=await createImageBitmap(png,{premultiplyAlpha:'none'});
+  row('VFX data PNG',decoded.width===128&&decoded.height===128,'decoded in browser');decoded.close();
+  const raw=render(v,128,{time:.42,finalQuality:true}),pma=map('pma');
+  for(const blend of ['alpha','add','premul']){
+   game.blend=blend;
+   const out=map('game');let err=0;
+   for(let i=0;i<out.data.length;i+=4){
+    const a=raw.data[i+3]/255;
+    for(let c=0;c<3;c++){
+     const value=(blend==='premul'?pma.data[i+c]:raw.data[i+c]*a)+24*(blend==='add'?1:1-a);
+     err=Math.max(err,Math.abs(out.data[i+c]-Math.min(255,value)));
+    }
+   }
+   row('VFX '+blend,err<=1,'error '+err.toFixed(2));
+  }
+  v.tiling=true;v.tileLock=false;v.tileX=v.tileY=true;
+  const delta=edges(map('flow'));
+  row('VFX flow seam',delta.max<=2,'max '+delta.max);
+  const n=M.newScene();n.layers=[M.procedural(78)];n.resolution=512;
+  n.layers[0].values[0]=8;n.layers[0].values[1]=7;
+  const preview=render(n,64),full=render(n,64,{finalQuality:true});
+  n.resolution=64;
+  const d=difference(preview,full);
+  row('VFX octave budget',d.mean<10&&d.mean>0&&difference(full,render(n,64)).mean===0,'preview MAE '+d.mean.toFixed(3));
+  for(const id of [127,129,135,152,156]){
+   const l=M.newScene();l.layers=[M.procedural(id)];l.temporal=true;
+   const start=render(l,128,{time:0}),left=render(l,128,{time:.999}),right=render(l,128,{time:.001});
+   const a=difference(left,start).mean,b=difference(start,right).mean;
+   row('VFX loop '+id,Math.abs(a-b)<.5&&a<4&&difference(start,render(l,128,{time:1})).mean===0,a.toFixed(3)+' / '+b.toFixed(3));
+  }
+  const t=M.newScene();t.layers=[M.procedural(215)];const blade=t.layers[0];
+  blade.values[52]=.85;blade.values[37]=27;blade.rotation=19;
+  const filtered=render(t,256);blade.values[52]=0;
+  const blur=difference(filtered,render(t,256));
+  row('VFX trail filter',blur.changed>100&&blur.mean<10,'blur MAE '+blur.mean.toFixed(3));
  }
  for(const scene of [s,combo]){const out=document.createElement('canvas');renderer.render(out,scene,{size:256});document.getElementById('pictures').append(out);}
  document.getElementById('summary').textContent=(failures?'FAIL':'PASS')+' · '+(total-failures)+' / '+total+' 검사 통과';document.getElementById('summary').className=failures?'fail':'pass';

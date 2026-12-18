@@ -180,6 +180,17 @@ small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 .tc-palettes button{display:grid;grid-template-columns:1fr;padding:4px;font-size:.88em;height:auto}
 .tc-palettes i{display:block;height:9px;border-radius:2px}
 .tc-footer{padding:0 10px;gap:16px;color:#bbb;font-size:11px;height:24px;flex:none;background:#252525;white-space:nowrap}
+#game-panel small{line-height:1.5;color:#bbb}
+#game-panel .tc-field select,#pack-options select{min-width:0}
+#game-head,#vfx-source{background:#353535;margin-bottom:6px;border-radius:4px}
+#game-head{position:sticky;top:0;z-index:2}
+.vfx-buttons{display:flex;gap:3px}
+.vfx-buttons button{flex:1;border-radius:3px;background:#252525;padding:4px}
+.vfx-buttons button[aria-pressed=true]{background:var(--blue)}
+#pack-options{display:grid;gap:5px;margin-bottom:10px}
+#pack-options select{width:100%}
+#pack-options label{grid-template-columns:65px minmax(0,1fr)}
+[data-prop="6"]{color:#78b5ff;font-weight:bold;font-size:11px}
 #status{flex:1;overflow:hidden;text-overflow:ellipsis}
 dialog{border:1px solid #525252;background:#303030;color:#eee;border-radius:8px;min-width:min(380px,90vw);max-width:min(520px,95vw);max-height:90vh;padding:16px;box-shadow:0 10px 55px #0009}
 dialog::backdrop{background:#0009}

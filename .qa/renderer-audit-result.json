@@ -1,81 +1,81 @@
 {
-  "total": 160,
+  "total": 1142,
   "failures": 0,
   "results": [
     {
       "name": "블러",
       "pass": true,
-      "detail": "14954 pixels · MAD 9.977"
+      "detail": "14917 pixels · MAD 10.009"
     },
     {
       "name": "디렉셔널 블러",
       "pass": true,
-      "detail": "15291 pixels · MAD 13.678"
+      "detail": "15318 pixels · MAD 13.603"
     },
     {
       "name": "Bloom",
       "pass": true,
-      "detail": "16033 pixels · MAD 26.305"
+      "detail": "16018 pixels · MAD 26.352"
     },
     {
       "name": "샤프니스",
       "pass": true,
-      "detail": "15148 pixels · MAD 14.148"
+      "detail": "15162 pixels · MAD 14.148"
     },
     {
       "name": "픽셀화",
       "pass": true,
-      "detail": "15283 pixels · MAD 16.699"
+      "detail": "15204 pixels · MAD 16.733"
     },
     {
       "name": "색수차",
       "pass": true,
-      "detail": "16052 pixels · MAD 22.397"
+      "detail": "16081 pixels · MAD 22.330"
     },
     {
       "name": "비네트",
       "pass": true,
-      "detail": "14144 pixels · MAD 5.087"
+      "detail": "14144 pixels · MAD 5.074"
     },
     {
       "name": "스캔라인",
       "pass": true,
-      "detail": "5504 pixels · MAD 2.669"
+      "detail": "5504 pixels · MAD 2.680"
     },
     {
       "name": "만화경",
       "pass": true,
-      "detail": "15821 pixels · MAD 30.504"
+      "detail": "15830 pixels · MAD 31.197"
     },
     {
       "name": "미러 타일",
       "pass": true,
-      "detail": "15866 pixels · MAD 27.392"
+      "detail": "15875 pixels · MAD 27.830"
     },
     {
       "name": "스월",
       "pass": true,
-      "detail": "15819 pixels · MAD 27.247"
+      "detail": "15857 pixels · MAD 27.791"
     },
     {
       "name": "에지 검출",
       "pass": true,
-      "detail": "16042 pixels · MAD 36.810"
+      "detail": "16052 pixels · MAD 36.911"
     },
     {
       "name": "Toon 계조",
       "pass": true,
-      "detail": "16000 pixels · MAD 51.306"
+      "detail": "15972 pixels · MAD 51.260"
     },
     {
       "name": "비네트 마스크",
       "pass": true,
-      "detail": "10111 pixels · MAD 5.856"
+      "detail": "10106 pixels · MAD 5.830"
     },
     {
       "name": "흑백 모드 색수차",
       "pass": true,
-      "detail": "16345 pixels"
+      "detail": "16351 pixels"
     },
     {
       "name": "스캔라인 64px",
@@ -180,22 +180,22 @@
     {
       "name": "실제 이미지 극좌표 · Ring",
       "pass": true,
-      "detail": "max 0.65 · mean 0.089"
+      "detail": "max 0.80 · mean 0.093"
     },
     {
       "name": "실제 이미지 극좌표 · FbmNoise",
       "pass": true,
-      "detail": "max 0.58 · mean 0.248"
+      "detail": "max 0.57 · mean 0.250"
     },
     {
       "name": "실제 이미지 극좌표 · Fire",
       "pass": true,
-      "detail": "max 0.54 · mean 0.046"
+      "detail": "max 0.56 · mean 0.046"
     },
     {
       "name": "실제 이미지 극좌표 · Stripe",
       "pass": true,
-      "detail": "max 0.87 · mean 0.199"
+      "detail": "max 0.81 · mean 0.195"
     },
     {
       "name": "디렉셔널 0도 · 수평 확산",
@@ -206,6 +206,471 @@
       "name": "디렉셔널 90도 · 수직 확산",
       "pass": true,
       "detail": "variance 229.85 / 326.88"
+    },
+    {
+      "name": "소재 출력 · Gabor Directional",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Hybrid Multifractal",
+      "pass": true,
+      "detail": "range 22–255"
+    },
+    {
+      "name": "소재 출력 · Curl Noise",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Flow Turbulence",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Pyroclastic Billow",
+      "pass": true,
+      "detail": "range 22–255"
+    },
+    {
+      "name": "소재 출력 · Swimming Pool",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Shallow Water",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Deep Ocean",
+      "pass": true,
+      "detail": "range 1–255"
+    },
+    {
+      "name": "소재 출력 · Crystal Water",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Stylized",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Lava Web",
+      "pass": true,
+      "detail": "range 2–255"
+    },
+    {
+      "name": "소재 출력 · Magic Liquid",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Energy Caustics",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Sunlit Pool",
+      "pass": true,
+      "detail": "range 65–255"
+    },
+    {
+      "name": "소재 출력 · Silk Refraction",
+      "pass": true,
+      "detail": "range 38–229"
+    },
+    {
+      "name": "소재 출력 · Turquoise Lagoon",
+      "pass": true,
+      "detail": "range 92–255"
+    },
+    {
+      "name": "소재 출력 · Rippled Reef",
+      "pass": true,
+      "detail": "range 119–255"
+    },
+    {
+      "name": "소재 출력 · Silk Smoke",
+      "pass": true,
+      "detail": "range 16–254"
+    },
+    {
+      "name": "소재 출력 · Ghost Veil",
+      "pass": true,
+      "detail": "range 0–247"
+    },
+    {
+      "name": "소재 출력 · Liquid Marble",
+      "pass": true,
+      "detail": "range 29–212"
+    },
+    {
+      "name": "소재 출력 · Energy Web",
+      "pass": true,
+      "detail": "range 0–251"
+    },
+    {
+      "name": "소재 출력 · Magnetic Field",
+      "pass": true,
+      "detail": "range 52–139"
+    },
+    {
+      "name": "소재 출력 · Dark Ink",
+      "pass": true,
+      "detail": "range 0–145"
+    },
+    {
+      "name": "소재 출력 · Fiber Storm",
+      "pass": true,
+      "detail": "range 25–217"
+    },
+    {
+      "name": "소재 출력 · Luminous Flow",
+      "pass": true,
+      "detail": "range 0–251"
+    },
+    {
+      "name": "소재 출력 · Soft Light",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Diamond Beam",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Focused Light",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Thin Energy",
+      "pass": true,
+      "detail": "range 0–229"
+    },
+    {
+      "name": "소재 출력 · Magic Streak",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Silk Ribbon",
+      "pass": true,
+      "detail": "range 0–184"
+    },
+    {
+      "name": "소재 출력 · Ghost Ribbon",
+      "pass": true,
+      "detail": "range 0–106"
+    },
+    {
+      "name": "소재 출력 · Spirit Tail",
+      "pass": true,
+      "detail": "range 0–185"
+    },
+    {
+      "name": "소재 출력 · Sharp Slash",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Double Slash",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Energy Slash",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Bullet Trail",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Comet Tail",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Clean Blade",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Torn Blade",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Phantom Blade",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Lightning Bolt",
+      "pass": true,
+      "detail": "range 0–192"
+    },
+    {
+      "name": "소재 출력 · Forked Bolt",
+      "pass": true,
+      "detail": "range 0–254"
+    },
+    {
+      "name": "소재 출력 · Arc",
+      "pass": true,
+      "detail": "range 0–235"
+    },
+    {
+      "name": "소재 출력 · Arc Bundle",
+      "pass": true,
+      "detail": "range 0–189"
+    },
+    {
+      "name": "소재 출력 · Electric Web",
+      "pass": true,
+      "detail": "range 0–156"
+    },
+    {
+      "name": "소재 출력 · Voltage Ring",
+      "pass": true,
+      "detail": "range 0–203"
+    },
+    {
+      "name": "소재 출력 · Radial Lightning",
+      "pass": true,
+      "detail": "range 0–192"
+    },
+    {
+      "name": "소재 출력 · Stylized Bolt",
+      "pass": true,
+      "detail": "range 0–237"
+    },
+    {
+      "name": "소재 출력 · Soft Sweep",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Curved Sweep",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Organic Sweep",
+      "pass": true,
+      "detail": "range 0–225"
+    },
+    {
+      "name": "소재 출력 · Torn Sheet",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Energy Blade",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Razor Echo",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Energy Wave",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Spectrum",
+      "pass": true,
+      "detail": "range 0–254"
+    },
+    {
+      "name": "소재 출력 · Light Curtain",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Energy Flame",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Wave Pulse",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Streak",
+      "pass": true,
+      "detail": "range 0–238"
+    },
+    {
+      "name": "소재 출력 · Lightning Wave",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Energy Band",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Broken Energy Ring",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Plasma Ring",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Shockwave",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Flame Ring",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Electric Ring",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Dissolve Ring",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Aura Ring",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Impact Ring",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Impact Burst",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Solar Rays",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Speed Burst",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Light Shafts",
+      "pass": true,
+      "detail": "range 0–223"
+    },
+    {
+      "name": "소재 출력 · Laser Core",
+      "pass": true,
+      "detail": "range 0–230"
+    },
+    {
+      "name": "소재 출력 · Veil Rays",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Soft Beam",
+      "pass": true,
+      "detail": "range 0–234"
+    },
+    {
+      "name": "소재 출력 · Mist Cone",
+      "pass": true,
+      "detail": "range 0–246"
+    },
+    {
+      "name": "소재 출력 · Plasma Beam",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Ribbon Beam",
+      "pass": true,
+      "detail": "range 0–250"
+    },
+    {
+      "name": "소재 출력 · Broken Ripple",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Water Echo",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Pulse Front",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Rain Rings",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Energy Spiral",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Vortex",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Twin Helix",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Frayed Spiral",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Spotlight",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Fan Rays",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Focus Beam",
+      "pass": true,
+      "detail": "range 0–255"
+    },
+    {
+      "name": "소재 출력 · Wide Wash",
+      "pass": true,
+      "detail": "range 0–255"
     },
     {
       "name": "소재 출력 · Circle",
@@ -265,7 +730,7 @@
     {
       "name": "소재 출력 · Ripple",
       "pass": true,
-      "detail": "range 0–252"
+      "detail": "range 0–244"
     },
     {
       "name": "소재 출력 · Concentric",
@@ -274,11 +739,6 @@
     },
     {
       "name": "소재 출력 · Pulse",
-      "pass": true,
-      "detail": "range 0–255"
-    },
-    {
-      "name": "소재 출력 · MetaBalls",
       "pass": true,
       "detail": "range 0–255"
     },
@@ -375,7 +835,7 @@
     {
       "name": "소재 출력 · Burst",
       "pass": true,
-      "detail": "range 0–252"
+      "detail": "range 0–248"
     },
     {
       "name": "소재 출력 · ImpactLines",
@@ -398,11 +858,6 @@
       "detail": "range 0–246"
     },
     {
-      "name": "소재 출력 · GodRay",
-      "pass": true,
-      "detail": "range 0–255"
-    },
-    {
       "name": "소재 출력 · StarBurst",
       "pass": true,
       "detail": "range 0–253"
@@ -418,32 +873,7 @@
       "detail": "range 0–245"
     },
     {
-      "name": "소재 출력 · Energy",
-      "pass": true,
-      "detail": "range 0–248"
-    },
-    {
-      "name": "소재 출력 · Crack",
-      "pass": true,
-      "detail": "range 0–255"
-    },
-    {
-      "name": "소재 출력 · Bokeh",
-      "pass": true,
-      "detail": "range 0–149"
-    },
-    {
-      "name": "소재 출력 · Shimmer",
-      "pass": true,
-      "detail": "range 0–159"
-    },
-    {
       "name": "소재 출력 · VoronoiFluid",
-      "pass": true,
-      "detail": "range 0–255"
-    },
-    {
-      "name": "소재 출력 · Speckle",
       "pass": true,
       "detail": "range 0–255"
     },
@@ -460,7 +890,7 @@
     {
       "name": "소재 출력 · PyramidPattern",
       "pass": true,
-      "detail": "range 4–244"
+      "detail": "range 4–236"
     },
     {
       "name": "소재 출력 · RandomTiles",
@@ -490,7 +920,7 @@
     {
       "name": "소재 출력 · Zigzag",
       "pass": true,
-      "detail": "range 0–251"
+      "detail": "range 0–218"
     },
     {
       "name": "소재 출력 · Crosshatch",
@@ -558,16 +988,6 @@
       "detail": "range 22–245"
     },
     {
-      "name": "소재 출력 · BevelSquare",
-      "pass": true,
-      "detail": "range 0–249"
-    },
-    {
-      "name": "소재 출력 · Grain",
-      "pass": true,
-      "detail": "range 0–255"
-    },
-    {
       "name": "소재 출력 · PerlinNoise",
       "pass": true,
       "detail": "range 5–252"
@@ -575,7 +995,7 @@
     {
       "name": "소재 출력 · FbmNoise",
       "pass": true,
-      "detail": "range 58–223"
+      "detail": "range 51–224"
     },
     {
       "name": "소재 출력 · DistortionWave",
@@ -590,7 +1010,7 @@
     {
       "name": "소재 출력 · ToxicCloud",
       "pass": true,
-      "detail": "range 4–255"
+      "detail": "range 0–255"
     },
     {
       "name": "소재 출력 · GeoRelief",
@@ -600,17 +1020,7 @@
     {
       "name": "소재 출력 · Smoke",
       "pass": true,
-      "detail": "range 0–154"
-    },
-    {
-      "name": "소재 출력 · WaterTurbulence",
-      "pass": true,
-      "detail": "range 0–255"
-    },
-    {
-      "name": "소재 출력 · Electric",
-      "pass": true,
-      "detail": "range 0–255"
+      "detail": "range 0–160"
     },
     {
       "name": "소재 출력 · SimplexNoise",
@@ -643,11 +1053,6 @@
       "detail": "range 0–255"
     },
     {
-      "name": "소재 출력 · PlasmaV2",
-      "pass": true,
-      "detail": "range 0–255"
-    },
-    {
       "name": "소재 출력 · Squiggles",
       "pass": true,
       "detail": "range 0–255"
@@ -675,7 +1080,7 @@
     {
       "name": "소재 출력 · CosmicPortal",
       "pass": true,
-      "detail": "range 0–254"
+      "detail": "range 0–255"
     },
     {
       "name": "소재 출력 · Wormhole",
@@ -683,39 +1088,19 @@
       "detail": "range 0–255"
     },
     {
-      "name": "소재 출력 · Plasma",
-      "pass": true,
-      "detail": "range 0–229"
-    },
-    {
       "name": "소재 출력 · MarbleNoise",
       "pass": true,
       "detail": "range 0–255"
     },
     {
-      "name": "소재 출력 · Fire",
-      "pass": true,
-      "detail": "range 0–253"
-    },
-    {
       "name": "소재 출력 · Cloud",
       "pass": true,
-      "detail": "range 3–253"
-    },
-    {
-      "name": "소재 출력 · Caustics",
-      "pass": true,
-      "detail": "range 0–255"
+      "detail": "range 0–254"
     },
     {
       "name": "소재 출력 · Aurora",
       "pass": true,
-      "detail": "range 0–255"
-    },
-    {
-      "name": "소재 출력 · Flame",
-      "pass": true,
-      "detail": "range 0–255"
+      "detail": "range 0–254"
     },
     {
       "name": "소재 출력 · PixelNoise",
@@ -738,11 +1123,6 @@
       "detail": "range 0–255"
     },
     {
-      "name": "소재 출력 · LaserBeam",
-      "pass": true,
-      "detail": "range 0–231"
-    },
-    {
       "name": "소재 출력 · GlitchBlock",
       "pass": true,
       "detail": "range 0–255"
@@ -753,19 +1133,9 @@
       "detail": "range 0–255"
     },
     {
-      "name": "소재 출력 · Matrix",
-      "pass": true,
-      "detail": "range 0–251"
-    },
-    {
       "name": "소재 출력 · Wood",
       "pass": true,
       "detail": "range 0–255"
-    },
-    {
-      "name": "소재 출력 · SparkBurst",
-      "pass": true,
-      "detail": "range 0–217"
     },
     {
       "name": "소재 출력 · VoronoiNoise",
@@ -774,11 +1144,6 @@
     },
     {
       "name": "소재 출력 · Cell",
-      "pass": true,
-      "detail": "range 0–255"
-    },
-    {
-      "name": "소재 출력 · Lightning",
       "pass": true,
       "detail": "range 0–255"
     },
@@ -798,9 +1163,4554 @@
       "detail": "range 0–255"
     },
     {
-      "name": "소재 출력 · Slash",
+      "name": "절차적 출력 · Gabor Directional",
       "pass": true,
-      "detail": "range 0–255"
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Hybrid Multifractal",
+      "pass": true,
+      "detail": "alpha range 230"
+    },
+    {
+      "name": "절차적 출력 · Curl Noise",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Flow Turbulence",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Pyroclastic Billow",
+      "pass": true,
+      "detail": "alpha range 236"
+    },
+    {
+      "name": "절차적 출력 · Swimming Pool",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Shallow Water",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Deep Ocean",
+      "pass": true,
+      "detail": "alpha range 254"
+    },
+    {
+      "name": "절차적 출력 · Crystal Water",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Stylized",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Lava Web",
+      "pass": true,
+      "detail": "alpha range 253"
+    },
+    {
+      "name": "절차적 출력 · Magic Liquid",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Energy Caustics",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Sunlit Pool",
+      "pass": true,
+      "detail": "alpha range 191"
+    },
+    {
+      "name": "절차적 출력 · Silk Refraction",
+      "pass": true,
+      "detail": "alpha range 200"
+    },
+    {
+      "name": "절차적 출력 · Turquoise Lagoon",
+      "pass": true,
+      "detail": "alpha range 163"
+    },
+    {
+      "name": "절차적 출력 · Rippled Reef",
+      "pass": true,
+      "detail": "alpha range 138"
+    },
+    {
+      "name": "절차적 출력 · Silk Smoke",
+      "pass": true,
+      "detail": "alpha range 249"
+    },
+    {
+      "name": "절차적 출력 · Ghost Veil",
+      "pass": true,
+      "detail": "alpha range 247"
+    },
+    {
+      "name": "절차적 출력 · Liquid Marble",
+      "pass": true,
+      "detail": "alpha range 209"
+    },
+    {
+      "name": "절차적 출력 · Energy Web",
+      "pass": true,
+      "detail": "alpha range 254"
+    },
+    {
+      "name": "절차적 출력 · Magnetic Field",
+      "pass": true,
+      "detail": "alpha range 208"
+    },
+    {
+      "name": "절차적 출력 · Dark Ink",
+      "pass": true,
+      "detail": "alpha range 153"
+    },
+    {
+      "name": "절차적 출력 · Fiber Storm",
+      "pass": true,
+      "detail": "alpha range 211"
+    },
+    {
+      "name": "절차적 출력 · Luminous Flow",
+      "pass": true,
+      "detail": "alpha range 254"
+    },
+    {
+      "name": "절차적 출력 · Soft Light",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Diamond Beam",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Focused Light",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Thin Energy",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Magic Streak",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Silk Ribbon",
+      "pass": true,
+      "detail": "alpha range 193"
+    },
+    {
+      "name": "절차적 출력 · Ghost Ribbon",
+      "pass": true,
+      "detail": "alpha range 115"
+    },
+    {
+      "name": "절차적 출력 · Spirit Tail",
+      "pass": true,
+      "detail": "alpha range 186"
+    },
+    {
+      "name": "절차적 출력 · Sharp Slash",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Double Slash",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Energy Slash",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Bullet Trail",
+      "pass": true,
+      "detail": "alpha range 247"
+    },
+    {
+      "name": "절차적 출력 · Comet Tail",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Clean Blade",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Torn Blade",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Phantom Blade",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Lightning Bolt",
+      "pass": true,
+      "detail": "alpha range 227"
+    },
+    {
+      "name": "절차적 출력 · Forked Bolt",
+      "pass": true,
+      "detail": "alpha range 235"
+    },
+    {
+      "name": "절차적 출력 · Arc",
+      "pass": true,
+      "detail": "alpha range 229"
+    },
+    {
+      "name": "절차적 출력 · Arc Bundle",
+      "pass": true,
+      "detail": "alpha range 234"
+    },
+    {
+      "name": "절차적 출력 · Electric Web",
+      "pass": true,
+      "detail": "alpha range 233"
+    },
+    {
+      "name": "절차적 출력 · Voltage Ring",
+      "pass": true,
+      "detail": "alpha range 235"
+    },
+    {
+      "name": "절차적 출력 · Radial Lightning",
+      "pass": true,
+      "detail": "alpha range 209"
+    },
+    {
+      "name": "절차적 출력 · Stylized Bolt",
+      "pass": true,
+      "detail": "alpha range 234"
+    },
+    {
+      "name": "절차적 출력 · Soft Sweep",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Curved Sweep",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Organic Sweep",
+      "pass": true,
+      "detail": "alpha range 246"
+    },
+    {
+      "name": "절차적 출력 · Torn Sheet",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Energy Blade",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Razor Echo",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Energy Wave",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Spectrum",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Light Curtain",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Energy Flame",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Wave Pulse",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Streak",
+      "pass": true,
+      "detail": "alpha range 228"
+    },
+    {
+      "name": "절차적 출력 · Lightning Wave",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Energy Band",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Broken Energy Ring",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Plasma Ring",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Shockwave",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Flame Ring",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Electric Ring",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Dissolve Ring",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Aura Ring",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Impact Ring",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Impact Burst",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Solar Rays",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Speed Burst",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Light Shafts",
+      "pass": true,
+      "detail": "alpha range 236"
+    },
+    {
+      "name": "절차적 출력 · Laser Core",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Veil Rays",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Soft Beam",
+      "pass": true,
+      "detail": "alpha range 240"
+    },
+    {
+      "name": "절차적 출력 · Mist Cone",
+      "pass": true,
+      "detail": "alpha range 249"
+    },
+    {
+      "name": "절차적 출력 · Plasma Beam",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Ribbon Beam",
+      "pass": true,
+      "detail": "alpha range 250"
+    },
+    {
+      "name": "절차적 출력 · Broken Ripple",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Water Echo",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Pulse Front",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Rain Rings",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Energy Spiral",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Vortex",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Twin Helix",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Frayed Spiral",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Spotlight",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Fan Rays",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Focus Beam",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Wide Wash",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Circle",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Vignette",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · LensFlare",
+      "pass": true,
+      "detail": "alpha range 251"
+    },
+    {
+      "name": "절차적 출력 · Sun",
+      "pass": true,
+      "detail": "alpha range 252"
+    },
+    {
+      "name": "절차적 출력 · SolarGlow",
+      "pass": true,
+      "detail": "alpha range 252"
+    },
+    {
+      "name": "절차적 출력 · Ring",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Crescent",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Flash",
+      "pass": true,
+      "detail": "alpha range 210"
+    },
+    {
+      "name": "절차적 출력 · EnergyRing",
+      "pass": true,
+      "detail": "alpha range 252"
+    },
+    {
+      "name": "절차적 출력 · AuraRing",
+      "pass": true,
+      "detail": "alpha range 253"
+    },
+    {
+      "name": "절차적 출력 · Halo",
+      "pass": true,
+      "detail": "alpha range 254"
+    },
+    {
+      "name": "절차적 출력 · Ripple",
+      "pass": true,
+      "detail": "alpha range 251"
+    },
+    {
+      "name": "절차적 출력 · Concentric",
+      "pass": true,
+      "detail": "alpha range 254"
+    },
+    {
+      "name": "절차적 출력 · Pulse",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · WaveRingSine",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · WaveRingNoisy",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · WaveRingSquare",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · WaveRingDouble",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Star",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Polygon",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · HexGridRadial",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Rectangle",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Checker",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · GradientChecker",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · RoundChecker",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · DiamondChecker",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Spark",
+      "pass": true,
+      "detail": "alpha range 234"
+    },
+    {
+      "name": "절차적 출력 · Flare",
+      "pass": true,
+      "detail": "alpha range 160"
+    },
+    {
+      "name": "절차적 출력 · Cross",
+      "pass": true,
+      "detail": "alpha range 209"
+    },
+    {
+      "name": "절차적 출력 · Glare",
+      "pass": true,
+      "detail": "alpha range 244"
+    },
+    {
+      "name": "절차적 출력 · StarFlare",
+      "pass": true,
+      "detail": "alpha range 245"
+    },
+    {
+      "name": "절차적 출력 · RayBurst",
+      "pass": true,
+      "detail": "alpha range 253"
+    },
+    {
+      "name": "절차적 출력 · Burst",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · ImpactLines",
+      "pass": true,
+      "detail": "alpha range 236"
+    },
+    {
+      "name": "절차적 출력 · RadialLines",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · SpiralV2",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Swirl",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · StarBurst",
+      "pass": true,
+      "detail": "alpha range 254"
+    },
+    {
+      "name": "절차적 출력 · Flower",
+      "pass": true,
+      "detail": "alpha range 254"
+    },
+    {
+      "name": "절차적 출력 · Spiral",
+      "pass": true,
+      "detail": "alpha range 242"
+    },
+    {
+      "name": "절차적 출력 · VoronoiFluid",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · CrossGrid",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · SquareGrid",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · PyramidPattern",
+      "pass": true,
+      "detail": "alpha range 251"
+    },
+    {
+      "name": "절차적 출력 · RandomTiles",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · SquareGridDash",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Dots",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · SquareGridPolka",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · DotMatrix",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Zigzag",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Crosshatch",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · TriGrid",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Bricks",
+      "pass": true,
+      "detail": "alpha range 238"
+    },
+    {
+      "name": "절차적 출력 · Scanline",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · FlowLines",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Fabric",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · PolarDots",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Weave",
+      "pass": true,
+      "detail": "alpha range 247"
+    },
+    {
+      "name": "절차적 출력 · Halftone",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · SweepGradient",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · GradationLinear",
+      "pass": true,
+      "detail": "alpha range 127"
+    },
+    {
+      "name": "절차적 출력 · GradationReflect",
+      "pass": true,
+      "detail": "alpha range 251"
+    },
+    {
+      "name": "절차적 출력 · GradationRepeat",
+      "pass": true,
+      "detail": "alpha range 253"
+    },
+    {
+      "name": "절차적 출력 · PerlinNoise",
+      "pass": true,
+      "detail": "alpha range 103"
+    },
+    {
+      "name": "절차적 출력 · FbmNoise",
+      "pass": true,
+      "detail": "alpha range 84"
+    },
+    {
+      "name": "절차적 출력 · DistortionWave",
+      "pass": true,
+      "detail": "alpha range 99"
+    },
+    {
+      "name": "절차적 출력 · StripeNoise",
+      "pass": true,
+      "detail": "alpha range 77"
+    },
+    {
+      "name": "절차적 출력 · ToxicCloud",
+      "pass": true,
+      "detail": "alpha range 163"
+    },
+    {
+      "name": "절차적 출력 · GeoRelief",
+      "pass": true,
+      "detail": "alpha range 218"
+    },
+    {
+      "name": "절차적 출력 · Smoke",
+      "pass": true,
+      "detail": "alpha range 87"
+    },
+    {
+      "name": "절차적 출력 · SimplexNoise",
+      "pass": true,
+      "detail": "alpha range 188"
+    },
+    {
+      "name": "절차적 출력 · Lava",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Wrinkle",
+      "pass": true,
+      "detail": "alpha range 215"
+    },
+    {
+      "name": "절차적 출력 · Crystal",
+      "pass": true,
+      "detail": "alpha range 240"
+    },
+    {
+      "name": "절차적 출력 · AbsNoise",
+      "pass": true,
+      "detail": "alpha range 210"
+    },
+    {
+      "name": "절차적 출력 · FractalCamo",
+      "pass": true,
+      "detail": "alpha range 64"
+    },
+    {
+      "name": "절차적 출력 · Squiggles",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Grunge",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · GrungeV2",
+      "pass": true,
+      "detail": "alpha range 254"
+    },
+    {
+      "name": "절차적 출력 · CellularEdge",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Twirl",
+      "pass": true,
+      "detail": "alpha range 98"
+    },
+    {
+      "name": "절차적 출력 · CosmicPortal",
+      "pass": true,
+      "detail": "alpha range 161"
+    },
+    {
+      "name": "절차적 출력 · Wormhole",
+      "pass": true,
+      "detail": "alpha range 111"
+    },
+    {
+      "name": "절차적 출력 · MarbleNoise",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Cloud",
+      "pass": true,
+      "detail": "alpha range 106"
+    },
+    {
+      "name": "절차적 출력 · Aurora",
+      "pass": true,
+      "detail": "alpha range 240"
+    },
+    {
+      "name": "절차적 출력 · PixelNoise",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · AnalogGlitch",
+      "pass": true,
+      "detail": "alpha range 69"
+    },
+    {
+      "name": "절차적 출력 · CyberBlock",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · Mosaic",
+      "pass": true,
+      "detail": "alpha range 64"
+    },
+    {
+      "name": "절차적 출력 · GlitchBlock",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · VoronoiCell",
+      "pass": true,
+      "detail": "alpha range 252"
+    },
+    {
+      "name": "절차적 출력 · Wood",
+      "pass": true,
+      "detail": "alpha range 255"
+    },
+    {
+      "name": "절차적 출력 · VoronoiNoise",
+      "pass": true,
+      "detail": "alpha range 246"
+    },
+    {
+      "name": "절차적 출력 · Cell",
+      "pass": true,
+      "detail": "alpha range 247"
+    },
+    {
+      "name": "절차적 출력 · Kaleido",
+      "pass": true,
+      "detail": "alpha range 46"
+    },
+    {
+      "name": "절차적 출력 · SymmetricNoise",
+      "pass": true,
+      "detail": "alpha range 47"
+    },
+    {
+      "name": "Auto · Gabor Directional",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Hybrid Multifractal",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Curl Noise",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Flow Turbulence",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Pyroclastic Billow",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Swimming Pool",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Shallow Water",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Deep Ocean",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Crystal Water",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Stylized",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Lava Web",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Magic Liquid",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Energy Caustics",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Sunlit Pool",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Silk Refraction",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Turquoise Lagoon",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Rippled Reef",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Silk Smoke",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Ghost Veil",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Liquid Marble",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Energy Web",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Magnetic Field",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Dark Ink",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Fiber Storm",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Luminous Flow",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Soft Light",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Diamond Beam",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Focused Light",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Thin Energy",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Magic Streak",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Silk Ribbon",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Ghost Ribbon",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Spirit Tail",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Sharp Slash",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Double Slash",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Energy Slash",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Bullet Trail",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Comet Tail",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Clean Blade",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Torn Blade",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Phantom Blade",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Lightning Bolt",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Forked Bolt",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Arc",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Arc Bundle",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Electric Web",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Voltage Ring",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Radial Lightning",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Stylized Bolt",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Soft Sweep",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Curved Sweep",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Organic Sweep",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Torn Sheet",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Energy Blade",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Razor Echo",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Energy Wave",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Spectrum",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Light Curtain",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Energy Flame",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Wave Pulse",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Streak",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Lightning Wave",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Energy Band",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Broken Energy Ring",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Plasma Ring",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Shockwave",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Flame Ring",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Electric Ring",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Dissolve Ring",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Aura Ring",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Impact Ring",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Impact Burst",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Solar Rays",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Speed Burst",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Light Shafts",
+      "pass": true,
+      "detail": "beam · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Laser Core",
+      "pass": true,
+      "detail": "beam · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Veil Rays",
+      "pass": true,
+      "detail": "beam · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Soft Beam",
+      "pass": true,
+      "detail": "beam · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Mist Cone",
+      "pass": true,
+      "detail": "beam · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Plasma Beam",
+      "pass": true,
+      "detail": "beam · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Ribbon Beam",
+      "pass": true,
+      "detail": "beam · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Broken Ripple",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Water Echo",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Pulse Front",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Rain Rings",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Energy Spiral",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Vortex",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Twin Helix",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Frayed Spiral",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Spotlight",
+      "pass": true,
+      "detail": "beam · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Fan Rays",
+      "pass": true,
+      "detail": "beam · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Focus Beam",
+      "pass": true,
+      "detail": "beam · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Wide Wash",
+      "pass": true,
+      "detail": "beam · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Circle",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Vignette",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · LensFlare",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Sun",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · SolarGlow",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Ring",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Crescent",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Flash",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · EnergyRing",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · AuraRing",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Halo",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Ripple",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Concentric",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Pulse",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · WaveRingSine",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · WaveRingNoisy",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · WaveRingSquare",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · WaveRingDouble",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Star",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Polygon",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · HexGridRadial",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Rectangle",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Checker",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · GradientChecker",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · RoundChecker",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · DiamondChecker",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Spark",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Flare",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Cross",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Glare",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · StarFlare",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · RayBurst",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Burst",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · ImpactLines",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · RadialLines",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · SpiralV2",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Swirl",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · StarBurst",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Flower",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Spiral",
+      "pass": true,
+      "detail": "wrap · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · VoronoiFluid",
+      "pass": true,
+      "detail": "cellular · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · CrossGrid",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · SquareGrid",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · PyramidPattern",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · RandomTiles",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · SquareGridDash",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Dots",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · SquareGridPolka",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · DotMatrix",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Zigzag",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Crosshatch",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · TriGrid",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Bricks",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Scanline",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · FlowLines",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Fabric",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · PolarDots",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Weave",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Halftone",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · SweepGradient",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · GradationLinear",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · GradationReflect",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · GradationRepeat",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · PerlinNoise",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · FbmNoise",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · DistortionWave",
+      "pass": true,
+      "detail": "torus · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · StripeNoise",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · ToxicCloud",
+      "pass": true,
+      "detail": "torus · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · GeoRelief",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Smoke",
+      "pass": true,
+      "detail": "torus · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · SimplexNoise",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Lava",
+      "pass": true,
+      "detail": "torus · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Wrinkle",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Crystal",
+      "pass": true,
+      "detail": "cellular · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · AbsNoise",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · FractalCamo",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Squiggles",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Grunge",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · GrungeV2",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · CellularEdge",
+      "pass": true,
+      "detail": "cellular · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Twirl",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · CosmicPortal",
+      "pass": true,
+      "detail": "torus · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Wormhole",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · MarbleNoise",
+      "pass": true,
+      "detail": "torus · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Cloud",
+      "pass": true,
+      "detail": "torus · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Aurora",
+      "pass": true,
+      "detail": "torus · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · PixelNoise",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · AnalogGlitch",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · CyberBlock",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Mosaic",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · GlitchBlock",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · VoronoiCell",
+      "pass": true,
+      "detail": "cellular · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Wood",
+      "pass": true,
+      "detail": "periodic · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · VoronoiNoise",
+      "pass": true,
+      "detail": "cellular · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Cell",
+      "pass": true,
+      "detail": "cellular · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Kaleido",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · SymmetricNoise",
+      "pass": true,
+      "detail": "blend · edge 0 · loop 0"
+    },
+    {
+      "name": "Auto · Stripe",
+      "pass": true,
+      "detail": "uv · edge 0 · loop 0"
+    },
+    {
+      "name": "수동 선택 · auto",
+      "pass": true,
+      "detail": "max 0"
+    },
+    {
+      "name": "수동 선택 · periodic",
+      "pass": true,
+      "detail": "max 0"
+    },
+    {
+      "name": "수동 선택 · torus",
+      "pass": true,
+      "detail": "max 0"
+    },
+    {
+      "name": "수동 선택 · uv",
+      "pass": true,
+      "detail": "max 0"
+    },
+    {
+      "name": "수동 선택 · wrap",
+      "pass": true,
+      "detail": "max 0"
+    },
+    {
+      "name": "수동 선택 · cellular",
+      "pass": true,
+      "detail": "max 0"
+    },
+    {
+      "name": "수동 선택 · mirror",
+      "pass": true,
+      "detail": "max 0"
+    },
+    {
+      "name": "수동 선택 · blend",
+      "pass": true,
+      "detail": "max 0"
+    },
+    {
+      "name": "수동 선택 · beam",
+      "pass": true,
+      "detail": "max 0"
+    },
+    {
+      "name": "시간 단독 · Fire",
+      "pass": true,
+      "detail": "near 0.004852294921875 · mid 2.8820037841796875"
+    },
+    {
+      "name": "경계 순환 · Circle",
+      "pass": true,
+      "detail": "255 / 0"
+    },
+    {
+      "name": "생성기 · Circle",
+      "pass": true,
+      "detail": "changed 2496"
+    },
+    {
+      "name": "생성기 · Star",
+      "pass": true,
+      "detail": "changed 2292"
+    },
+    {
+      "name": "생성기 · Polygon",
+      "pass": true,
+      "detail": "changed 1480"
+    },
+    {
+      "name": "생성기 · Rectangle",
+      "pass": true,
+      "detail": "changed 1760"
+    },
+    {
+      "name": "생성기 · Crescent",
+      "pass": true,
+      "detail": "changed 2157"
+    },
+    {
+      "name": "생성기 · Ring",
+      "pass": true,
+      "detail": "changed 8308"
+    },
+    {
+      "name": "생성기 · PerlinNoise",
+      "pass": true,
+      "detail": "changed 8957"
+    },
+    {
+      "name": "생성기 · VoronoiNoise",
+      "pass": true,
+      "detail": "changed 9211"
+    },
+    {
+      "name": "생성기 · RayBurst",
+      "pass": true,
+      "detail": "changed 2731"
+    },
+    {
+      "name": "생성기 · SquareGrid",
+      "pass": true,
+      "detail": "changed 4912"
+    },
+    {
+      "name": "생성기 · Checker",
+      "pass": true,
+      "detail": "changed 4608"
+    },
+    {
+      "name": "생성기 · Dots",
+      "pass": true,
+      "detail": "changed 1064"
+    },
+    {
+      "name": "생성기 · Stripe",
+      "pass": true,
+      "detail": "changed 7874"
+    },
+    {
+      "name": "생성기 · Smoke",
+      "pass": true,
+      "detail": "changed 8783"
+    },
+    {
+      "name": "생성기 · Fire",
+      "pass": true,
+      "detail": "changed 7785"
+    },
+    {
+      "name": "생성기 · Slash",
+      "pass": true,
+      "detail": "changed 2647"
+    },
+    {
+      "name": "캐시 · 초기",
+      "pass": true,
+      "detail": "5/1/1"
+    },
+    {
+      "name": "캐시 · 동일 화면",
+      "pass": true,
+      "detail": "0/0/0"
+    },
+    {
+      "name": "캐시 · 단일 수정",
+      "pass": true,
+      "detail": "1/1/1"
+    },
+    {
+      "name": "캐시 · 합성 변경",
+      "pass": true,
+      "detail": "0/1/1"
+    },
+    {
+      "name": "캐시 · 색상 변경",
+      "pass": true,
+      "detail": "0/0/1"
+    },
+    {
+      "name": "캐시 · 블러 변경",
+      "pass": true,
+      "detail": "0/0/1"
+    },
+    {
+      "name": "캐시 · 동적 소재만",
+      "pass": true,
+      "detail": "1/1/1"
+    },
+    {
+      "name": "캐시 · 썸네일 이후",
+      "pass": true,
+      "detail": "0/0/1"
+    },
+    {
+      "name": "캐시 · 강제 재생성",
+      "pass": true,
+      "detail": "5/1/1"
+    },
+    {
+      "name": "캐시 픽셀 동일",
+      "pass": true,
+      "detail": "RGBA"
+    },
+    {
+      "name": "Static VFX layers",
+      "pass": true,
+      "detail": "12 draws"
+    },
+    {
+      "name": "Paused VFX output",
+      "pass": true,
+      "detail": "cold render"
+    },
+    {
+      "name": "Profile reuse",
+      "pass": true,
+      "detail": "0 uploads"
+    },
+    {
+      "name": "Edited width invalidates cache",
+      "pass": true,
+      "detail": "one upload"
+    },
+    {
+      "name": "Curve cache bounded",
+      "pass": true,
+      "detail": "16 entries per map"
+    },
+    {
+      "name": "3D 루프 · PerlinNoise",
+      "pass": true,
+      "detail": "near 0.0011393229166666667 changed 8506"
+    },
+    {
+      "name": "이전 노이즈 · PerlinNoise",
+      "pass": true,
+      "detail": "classic"
+    },
+    {
+      "name": "3D 루프 · FbmNoise",
+      "pass": true,
+      "detail": "near 0.002251519097222222 changed 8577"
+    },
+    {
+      "name": "이전 노이즈 · FbmNoise",
+      "pass": true,
+      "detail": "classic"
+    },
+    {
+      "name": "3D 루프 · Smoke",
+      "pass": true,
+      "detail": "near 0.001953125 changed 8606"
+    },
+    {
+      "name": "이전 노이즈 · Smoke",
+      "pass": true,
+      "detail": "classic"
+    },
+    {
+      "name": "3D 루프 · Cloud",
+      "pass": true,
+      "detail": "near 0.0017903645833333333 changed 8443"
+    },
+    {
+      "name": "이전 노이즈 · Cloud",
+      "pass": true,
+      "detail": "classic"
+    },
+    {
+      "name": "고급 노이즈 · {\"rate\":-0.5,\"phase\":0.25}",
+      "pass": true,
+      "detail": "loop 0 edge 0"
+    },
+    {
+      "name": "고급 노이즈 · {\"algorithm\":1,\"fractal\":2,\"scaleX\":1.7,\"scaleY\":2.2}",
+      "pass": true,
+      "detail": "loop 0.001491970486111111 edge 0"
+    },
+    {
+      "name": "고급 노이즈 · {\"warp\":0.4,\"evolution\":1}",
+      "pass": true,
+      "detail": "loop 0.003228081597222222 edge 0"
+    },
+    {
+      "name": "고급 노이즈 · {\"algorithm\":2}",
+      "pass": true,
+      "detail": "loop 0.0007052951388888889 edge 0"
+    },
+    {
+      "name": "Tile Lock · PerlinNoise",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · FbmNoise",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · SimplexNoise",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Wrinkle",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · AbsNoise",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Smoke",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Cloud",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · ToxicCloud",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · StripeNoise",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · DistortionWave",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · CyberBlock",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · GlitchBlock",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Halftone",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Grain",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · FractalCamo",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Lava",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · VoronoiNoise",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · VoronoiCell",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · CellularEdge",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Crystal",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · VoronoiFluid",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Checker",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · RoundChecker",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · GradientChecker",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · DiamondChecker",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · SquareGrid",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · CrossGrid",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · SquareGridDash",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · TriGrid",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Dots",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · SquareGridPolka",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · DotMatrix",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · RandomTiles",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · PyramidPattern",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Bricks",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Fabric",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Weave",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Scanline",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Zigzag",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · Crosshatch",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · PixelNoise",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "Tile Lock · FlowLines",
+      "pass": true,
+      "detail": "pixel 0 slope 0"
+    },
+    {
+      "name": "경계 기울기 · PerlinNoise",
+      "pass": true,
+      "detail": "ratio 0.978"
+    },
+    {
+      "name": "경계 기울기 · FbmNoise",
+      "pass": true,
+      "detail": "ratio 0.978"
+    },
+    {
+      "name": "경계 기울기 · SimplexNoise",
+      "pass": true,
+      "detail": "ratio 1.049"
+    },
+    {
+      "name": "경계 기울기 · Wrinkle",
+      "pass": true,
+      "detail": "ratio 0.819"
+    },
+    {
+      "name": "경계 기울기 · Smoke",
+      "pass": true,
+      "detail": "ratio 0.856"
+    },
+    {
+      "name": "경계 기울기 · VoronoiNoise",
+      "pass": true,
+      "detail": "ratio 0.974"
+    },
+    {
+      "name": "Soft Sweep headCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Soft Sweep lengthCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Soft Sweep slot 33",
+      "pass": true,
+      "detail": "7319 pixels"
+    },
+    {
+      "name": "Soft Sweep restore",
+      "pass": true,
+      "detail": "deterministic"
+    },
+    {
+      "name": "Curved Sweep headCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Curved Sweep lengthCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Curved Sweep slot 33",
+      "pass": true,
+      "detail": "6102 pixels"
+    },
+    {
+      "name": "Curved Sweep restore",
+      "pass": true,
+      "detail": "deterministic"
+    },
+    {
+      "name": "Organic Sweep headCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Organic Sweep lengthCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Organic Sweep slot 33",
+      "pass": true,
+      "detail": "8928 pixels"
+    },
+    {
+      "name": "Organic Sweep restore",
+      "pass": true,
+      "detail": "deterministic"
+    },
+    {
+      "name": "Torn Sheet headCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Torn Sheet lengthCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Torn Sheet slot 38",
+      "pass": true,
+      "detail": "5326 pixels"
+    },
+    {
+      "name": "Torn Sheet slot 43",
+      "pass": true,
+      "detail": "4257 pixels"
+    },
+    {
+      "name": "Torn Sheet slot 44",
+      "pass": true,
+      "detail": "5402 pixels"
+    },
+    {
+      "name": "Torn Sheet slot 46",
+      "pass": true,
+      "detail": "9156 pixels"
+    },
+    {
+      "name": "Torn Sheet slot 48",
+      "pass": true,
+      "detail": "2661 pixels"
+    },
+    {
+      "name": "Torn Sheet slot 51",
+      "pass": true,
+      "detail": "3696 pixels"
+    },
+    {
+      "name": "Torn Sheet slot 52",
+      "pass": true,
+      "detail": "3846 pixels"
+    },
+    {
+      "name": "Torn Sheet restore",
+      "pass": true,
+      "detail": "deterministic"
+    },
+    {
+      "name": "Energy Blade headCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Energy Blade lengthCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Energy Blade slot 33",
+      "pass": true,
+      "detail": "9371 pixels"
+    },
+    {
+      "name": "Energy Blade restore",
+      "pass": true,
+      "detail": "deterministic"
+    },
+    {
+      "name": "Razor Echo headCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Razor Echo lengthCurve",
+      "pass": true,
+      "detail": "surface map"
+    },
+    {
+      "name": "Razor Echo slot 53",
+      "pass": true,
+      "detail": "26209 pixels"
+    },
+    {
+      "name": "Razor Echo slot 54",
+      "pass": true,
+      "detail": "24067 pixels"
+    },
+    {
+      "name": "Razor Echo slot 55",
+      "pass": true,
+      "detail": "26013 pixels"
+    },
+    {
+      "name": "Razor Echo slot 56",
+      "pass": true,
+      "detail": "6774 pixels"
+    },
+    {
+      "name": "Razor Echo slot 57",
+      "pass": true,
+      "detail": "17690 pixels"
+    },
+    {
+      "name": "Razor Echo slot 58",
+      "pass": true,
+      "detail": "29353 pixels"
+    },
+    {
+      "name": "Razor Echo slot 59",
+      "pass": true,
+      "detail": "27962 pixels"
+    },
+    {
+      "name": "Razor Echo restore",
+      "pass": true,
+      "detail": "deterministic"
+    },
+    {
+      "name": "Soft Light shear",
+      "pass": true,
+      "detail": "12471 pixels"
+    },
+    {
+      "name": "Soft Light no overlay",
+      "pass": true,
+      "detail": "empty surface stays empty"
+    },
+    {
+      "name": "Thin Energy shear",
+      "pass": true,
+      "detail": "7787 pixels"
+    },
+    {
+      "name": "Thin Energy no overlay",
+      "pass": true,
+      "detail": "empty surface stays empty"
+    },
+    {
+      "name": "Silk Ribbon shear",
+      "pass": true,
+      "detail": "28977 pixels"
+    },
+    {
+      "name": "Silk Ribbon no overlay",
+      "pass": true,
+      "detail": "empty surface stays empty"
+    },
+    {
+      "name": "Sharp Slash shear",
+      "pass": true,
+      "detail": "9494 pixels"
+    },
+    {
+      "name": "Sharp Slash no overlay",
+      "pass": true,
+      "detail": "empty surface stays empty"
+    },
+    {
+      "name": "Bullet Trail shear",
+      "pass": true,
+      "detail": "14746 pixels"
+    },
+    {
+      "name": "Bullet Trail no overlay",
+      "pass": true,
+      "detail": "empty surface stays empty"
+    },
+    {
+      "name": "Torn Sheet shear",
+      "pass": true,
+      "detail": "13478 pixels"
+    },
+    {
+      "name": "Torn Sheet no overlay",
+      "pass": true,
+      "detail": "empty surface stays empty"
+    },
+    {
+      "name": "Sharp Slash spine",
+      "pass": true,
+      "detail": "minimum alpha 255"
+    },
+    {
+      "name": "Sharp Slash fork",
+      "pass": true,
+      "detail": "42 split columns"
+    },
+    {
+      "name": "Slash fibers 1",
+      "pass": true,
+      "detail": "cross / along 6.84"
+    },
+    {
+      "name": "Slash disabled 1",
+      "pass": true,
+      "detail": "both channels off"
+    },
+    {
+      "name": "Slash fibers -1",
+      "pass": true,
+      "detail": "cross / along 6.87"
+    },
+    {
+      "name": "Slash disabled -1",
+      "pass": true,
+      "detail": "both channels off"
+    },
+    {
+      "name": "Slash fibers 0",
+      "pass": true,
+      "detail": "cross / along 5.10"
+    },
+    {
+      "name": "Slash disabled 0",
+      "pass": true,
+      "detail": "both channels off"
+    },
+    {
+      "name": "Razor Echo single crest",
+      "pass": true,
+      "detail": "{\"straight\":{\"runs\":1,\"motion\":1},\"bent\":{\"runs\":1,\"motion\":65}}"
+    },
+    {
+      "name": "Anchors 0.12,0.25,0.86,0.71 0.11",
+      "pass": true,
+      "detail": "alpha 216"
+    },
+    {
+      "name": "Anchors 0.12,0.25,0.86,0.71 0.61",
+      "pass": true,
+      "detail": "alpha 227"
+    },
+    {
+      "name": "Anchors 0.51,0.12,0.51,0.8 0.11",
+      "pass": true,
+      "detail": "alpha 232"
+    },
+    {
+      "name": "Anchors 0.51,0.12,0.51,0.8 0.61",
+      "pass": true,
+      "detail": "alpha 212"
+    },
+    {
+      "name": "Anchors 0.87,0.25,0.14,0.71 0.11",
+      "pass": true,
+      "detail": "alpha 200"
+    },
+    {
+      "name": "Anchors 0.87,0.25,0.14,0.71 0.61",
+      "pass": true,
+      "detail": "alpha 213"
+    },
+    {
+      "name": "Ghost control 24",
+      "pass": true,
+      "detail": "sheet shape"
+    },
+    {
+      "name": "Ghost control 25",
+      "pass": true,
+      "detail": "sheet shape"
+    },
+    {
+      "name": "Ghost control 26",
+      "pass": true,
+      "detail": "sheet shape"
+    },
+    {
+      "name": "Ghost control 6",
+      "pass": true,
+      "detail": "sheet shape"
+    },
+    {
+      "name": "Transparent sheet",
+      "pass": true,
+      "detail": "zero opacity"
+    },
+    {
+      "name": "Sword control 20",
+      "pass": true,
+      "detail": "silhouette"
+    },
+    {
+      "name": "Sword control 21",
+      "pass": true,
+      "detail": "silhouette"
+    },
+    {
+      "name": "Sword control 22",
+      "pass": true,
+      "detail": "silhouette"
+    },
+    {
+      "name": "Sword control 24",
+      "pass": true,
+      "detail": "silhouette"
+    },
+    {
+      "name": "Sword control 25",
+      "pass": true,
+      "detail": "silhouette"
+    },
+    {
+      "name": "Sword control 26",
+      "pass": true,
+      "detail": "silhouette"
+    },
+    {
+      "name": "Sword control 27",
+      "pass": true,
+      "detail": "silhouette"
+    },
+    {
+      "name": "Sword control 28",
+      "pass": true,
+      "detail": "silhouette"
+    },
+    {
+      "name": "Sword control 29",
+      "pass": true,
+      "detail": "silhouette"
+    },
+    {
+      "name": "Sword control 30",
+      "pass": true,
+      "detail": "silhouette"
+    },
+    {
+      "name": "Sword control 31",
+      "pass": true,
+      "detail": "silhouette"
+    },
+    {
+      "name": "Blade only",
+      "pass": true,
+      "detail": "without tail"
+    },
+    {
+      "name": "Blade and tail off",
+      "pass": true,
+      "detail": "zero alpha"
+    },
+    {
+      "name": "Tail only",
+      "pass": true,
+      "detail": "without blade"
+    },
+    {
+      "name": "Silk Ribbon widthCurve 256x64",
+      "pass": true,
+      "detail": "changed 14552"
+    },
+    {
+      "name": "Silk Ribbon fadeCurve 256x64",
+      "pass": true,
+      "detail": "changed 14552"
+    },
+    {
+      "name": "Silk Ribbon widthCurve 64x256",
+      "pass": true,
+      "detail": "changed 14559"
+    },
+    {
+      "name": "Silk Ribbon fadeCurve 64x256",
+      "pass": true,
+      "detail": "changed 14559"
+    },
+    {
+      "name": "Silk Ribbon widthCurve 251x73",
+      "pass": true,
+      "detail": "changed 16264"
+    },
+    {
+      "name": "Silk Ribbon fadeCurve 251x73",
+      "pass": true,
+      "detail": "changed 16264"
+    },
+    {
+      "name": "Lightning Bolt widthCurve 256x64",
+      "pass": true,
+      "detail": "changed 4748"
+    },
+    {
+      "name": "Lightning Bolt fadeCurve 256x64",
+      "pass": true,
+      "detail": "changed 4748"
+    },
+    {
+      "name": "Lightning Bolt widthCurve 64x256",
+      "pass": true,
+      "detail": "changed 4374"
+    },
+    {
+      "name": "Lightning Bolt fadeCurve 64x256",
+      "pass": true,
+      "detail": "changed 4374"
+    },
+    {
+      "name": "Lightning Bolt widthCurve 251x73",
+      "pass": true,
+      "detail": "changed 5298"
+    },
+    {
+      "name": "Lightning Bolt fadeCurve 251x73",
+      "pass": true,
+      "detail": "changed 5298"
+    },
+    {
+      "name": "Spotlight widthCurve 256x64",
+      "pass": true,
+      "detail": "changed 12389"
+    },
+    {
+      "name": "Spotlight fadeCurve 256x64",
+      "pass": true,
+      "detail": "changed 12389"
+    },
+    {
+      "name": "Spotlight widthCurve 64x256",
+      "pass": true,
+      "detail": "changed 12378"
+    },
+    {
+      "name": "Spotlight fadeCurve 64x256",
+      "pass": true,
+      "detail": "changed 12378"
+    },
+    {
+      "name": "Spotlight widthCurve 251x73",
+      "pass": true,
+      "detail": "changed 13851"
+    },
+    {
+      "name": "Spotlight fadeCurve 251x73",
+      "pass": true,
+      "detail": "changed 13851"
+    },
+    {
+      "name": "Energy Wave widthCurve 256x64",
+      "pass": true,
+      "detail": "changed 16095"
+    },
+    {
+      "name": "Energy Wave fadeCurve 256x64",
+      "pass": true,
+      "detail": "changed 16095"
+    },
+    {
+      "name": "Energy Wave widthCurve 64x256",
+      "pass": true,
+      "detail": "changed 16088"
+    },
+    {
+      "name": "Energy Wave fadeCurve 64x256",
+      "pass": true,
+      "detail": "changed 16088"
+    },
+    {
+      "name": "Energy Wave widthCurve 251x73",
+      "pass": true,
+      "detail": "changed 18000"
+    },
+    {
+      "name": "Energy Wave fadeCurve 251x73",
+      "pass": true,
+      "detail": "changed 18000"
+    },
+    {
+      "name": "Shared curl",
+      "pass": true,
+      "detail": "circle displacement"
+    },
+    {
+      "name": "Profile 2",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 164",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 164",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 164",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 165",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 165",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 165",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 166",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 166",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 166",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 167",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 167",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 167",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 168",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 168",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 168",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 169",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 169",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 169",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 170",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 170",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 170",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 171",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 171",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 171",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 172",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 172",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "RGB dispersion",
+      "pass": true,
+      "detail": "RGB separation"
+    },
+    {
+      "name": "Profile 172",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 173",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 173",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 173",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 174",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 174",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 174",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 175",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 175",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 175",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 176",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 176",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 176",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 177",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 177",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 177",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 178",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 178",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 178",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 179",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 179",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 179",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 180",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 180",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 180",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 181",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Mode Filament",
+      "pass": true,
+      "detail": "distinct flow field"
+    },
+    {
+      "name": "Mode Silk",
+      "pass": true,
+      "detail": "distinct flow field"
+    },
+    {
+      "name": "Mode Marble",
+      "pass": true,
+      "detail": "distinct flow field"
+    },
+    {
+      "name": "Mode Wisps",
+      "pass": true,
+      "detail": "distinct flow field"
+    },
+    {
+      "name": "Mode Flow Web",
+      "pass": true,
+      "detail": "distinct flow field"
+    },
+    {
+      "name": "Mode Contour",
+      "pass": true,
+      "detail": "distinct flow field"
+    },
+    {
+      "name": "Flow control 8",
+      "pass": true,
+      "detail": "fiber, veil, layers"
+    },
+    {
+      "name": "Flow control 10",
+      "pass": true,
+      "detail": "fiber, veil, layers"
+    },
+    {
+      "name": "Flow control 12",
+      "pass": true,
+      "detail": "fiber, veil, layers"
+    },
+    {
+      "name": "Periodic 181",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 181",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 182",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 182",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 182",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 183",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 183",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 183",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 184",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 184",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 184",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 185",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 185",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 185",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 186",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 186",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 186",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 187",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 187",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 187",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 188",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 188",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 188",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 189",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 189",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 189",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 190",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 190",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 190",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 191",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 191",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 191",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 192",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 192",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 192",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 193",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 193",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 193",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 194",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 194",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 194",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 195",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 195",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 195",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 196",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 196",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 196",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 197",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 197",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 197",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 198",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 198",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 198",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 199",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 199",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 199",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 200",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 200",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 200",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 201",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 201",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 201",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 202",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 202",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 202",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 203",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 203",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 203",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 204",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 204",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 204",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 205",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 205",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 205",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 206",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 206",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 206",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 207",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 207",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 207",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 208",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 208",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 208",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 209",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 209",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 209",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 210",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 210",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 210",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 211",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 211",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 211",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 212",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 212",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 212",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 213",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 213",
+      "pass": true,
+      "detail": "half shift 0.1641387939453125 loop 0"
+    },
+    {
+      "name": "Profile 213",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 214",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 214",
+      "pass": true,
+      "detail": "half shift 0.000091552734375 loop 0"
+    },
+    {
+      "name": "Profile 214",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 215",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 215",
+      "pass": true,
+      "detail": "half shift 0.0118408203125 loop 0"
+    },
+    {
+      "name": "Profile 215",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 216",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 216",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 216",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 217",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 217",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 217",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 218",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Periodic 218",
+      "pass": true,
+      "detail": "half shift 0 loop 0"
+    },
+    {
+      "name": "Profile 218",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 119",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Energy Wave 불규칙성",
+      "pass": true,
+      "detail": "changed 8135"
+    },
+    {
+      "name": "Energy Wave 가로 번짐",
+      "pass": true,
+      "detail": "changed 8548"
+    },
+    {
+      "name": "Profile 119",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 120",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Profile 120",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 121",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Profile 121",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 122",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Profile 122",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 123",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Profile 123",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 124",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Profile 124",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 125",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Profile 125",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 126",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Profile 126",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 127",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Broken Energy Ring",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 127",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 128",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Plasma Ring",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 128",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 129",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Shockwave",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 129",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 130",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Flame Ring",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 130",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 131",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Electric Ring",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 131",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 132",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Dissolve Ring",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 132",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 133",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Aura Ring",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 133",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 134",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Impact Ring",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 134",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 135",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Impact Burst",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 135",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 136",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Solar Rays",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 136",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 137",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Speed Burst",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 137",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 141",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Light Shafts",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Fine ray curve 141",
+      "pass": true,
+      "detail": "independent ray profile"
+    },
+    {
+      "name": "Random rays 141",
+      "pass": true,
+      "detail": "amount, seed, repeatability"
+    },
+    {
+      "name": "Profile 141",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 142",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Laser Core",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Fine ray curve 142",
+      "pass": true,
+      "detail": "independent ray profile"
+    },
+    {
+      "name": "Random rays 142",
+      "pass": true,
+      "detail": "amount, seed, repeatability"
+    },
+    {
+      "name": "Profile 142",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 143",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Veil Rays",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Fine ray curve 143",
+      "pass": true,
+      "detail": "independent ray profile"
+    },
+    {
+      "name": "Random rays 143",
+      "pass": true,
+      "detail": "amount, seed, repeatability"
+    },
+    {
+      "name": "Profile 143",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 144",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Soft Beam",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Fine ray curve 144",
+      "pass": true,
+      "detail": "independent ray profile"
+    },
+    {
+      "name": "Random rays 144",
+      "pass": true,
+      "detail": "amount, seed, repeatability"
+    },
+    {
+      "name": "Profile 144",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 145",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Mist Cone",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Fine ray curve 145",
+      "pass": true,
+      "detail": "independent ray profile"
+    },
+    {
+      "name": "Random rays 145",
+      "pass": true,
+      "detail": "amount, seed, repeatability"
+    },
+    {
+      "name": "Profile 145",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 146",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Plasma Beam",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Fine ray curve 146",
+      "pass": true,
+      "detail": "independent ray profile"
+    },
+    {
+      "name": "Random rays 146",
+      "pass": true,
+      "detail": "amount, seed, repeatability"
+    },
+    {
+      "name": "Profile 146",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 147",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Ribbon Beam",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Fine ray curve 147",
+      "pass": true,
+      "detail": "independent ray profile"
+    },
+    {
+      "name": "Random rays 147",
+      "pass": true,
+      "detail": "amount, seed, repeatability"
+    },
+    {
+      "name": "Profile 147",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 152",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Broken Ripple",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 152",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 153",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Water Echo",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 153",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 154",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Pulse Front",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 154",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 155",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Rain Rings",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 155",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 156",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Energy Spiral",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 156",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 157",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Vortex",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 157",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 158",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Twin Helix",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 158",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 159",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Frayed Spiral",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Profile 159",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 160",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Spotlight",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Fine ray curve 160",
+      "pass": true,
+      "detail": "independent ray profile"
+    },
+    {
+      "name": "Random rays 160",
+      "pass": true,
+      "detail": "amount, seed, repeatability"
+    },
+    {
+      "name": "Profile 160",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 161",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Fan Rays",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Fine ray curve 161",
+      "pass": true,
+      "detail": "independent ray profile"
+    },
+    {
+      "name": "Random rays 161",
+      "pass": true,
+      "detail": "amount, seed, repeatability"
+    },
+    {
+      "name": "Profile 161",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 162",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Focus Beam",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Fine ray curve 162",
+      "pass": true,
+      "detail": "independent ray profile"
+    },
+    {
+      "name": "Random rays 162",
+      "pass": true,
+      "detail": "amount, seed, repeatability"
+    },
+    {
+      "name": "Profile 162",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "Wave motion 163",
+      "pass": true,
+      "detail": "animation"
+    },
+    {
+      "name": "Locked Wide Wash",
+      "pass": true,
+      "detail": "edge 0 loop 0"
+    },
+    {
+      "name": "Fine ray curve 163",
+      "pass": true,
+      "detail": "independent ray profile"
+    },
+    {
+      "name": "Random rays 163",
+      "pass": true,
+      "detail": "amount, seed, repeatability"
+    },
+    {
+      "name": "Profile 163",
+      "pass": true,
+      "detail": "zero curve"
+    },
+    {
+      "name": "VFX layer cache",
+      "pass": true,
+      "detail": "no extra field draws"
+    },
+    {
+      "name": "VFX hidden layer routing",
+      "pass": true,
+      "detail": "zero alpha, individual planes and packed RGB"
+    },
+    {
+      "name": "VFX data PNG",
+      "pass": true,
+      "detail": "decoded in browser"
+    },
+    {
+      "name": "VFX alpha",
+      "pass": true,
+      "detail": "error 0.49"
+    },
+    {
+      "name": "VFX add",
+      "pass": true,
+      "detail": "error 0.00"
+    },
+    {
+      "name": "VFX premul",
+      "pass": true,
+      "detail": "error 0.49"
+    },
+    {
+      "name": "VFX flow seam",
+      "pass": true,
+      "detail": "max 0"
+    },
+    {
+      "name": "VFX octave budget",
+      "pass": true,
+      "detail": "preview MAE 1.287"
+    },
+    {
+      "name": "VFX loop 127",
+      "pass": true,
+      "detail": "0.173 / 0.278"
+    },
+    {
+      "name": "VFX loop 129",
+      "pass": true,
+      "detail": "0.435 / 0.565"
+    },
+    {
+      "name": "VFX loop 135",
+      "pass": true,
+      "detail": "0.286 / 0.321"
+    },
+    {
+      "name": "VFX loop 152",
+      "pass": true,
+      "detail": "0.069 / 0.059"
+    },
+    {
+      "name": "VFX loop 156",
+      "pass": true,
+      "detail": "1.184 / 1.393"
+    },
+    {
+      "name": "VFX trail filter",
+      "pass": true,
+      "detail": "blur MAE 4.738"
     }
   ]
 }

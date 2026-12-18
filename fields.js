@@ -85,6 +85,13 @@ float evolvingNoise(vec2 p,float octaveIndex){
  float b=slab(floor(p),floor(z)+1.,delta-vec3(0.,0.,1.),w.xy);
  return .5+.5*mix(a,b,w.z);
 }
+// Fade octaves before their periods drop below two preview pixels.
+uniform vec2 noiseBudget;
+float octaveWeight(vec2 span,float i){
+ if(i==0.||noiseBudget.x<=0.)return 1.;
+ vec2 cycles=span/noiseBudget;
+ return 1.-smoothstep(.25,.5,max(cycles.x,cycles.y));
+}
 float fractal(vec2 q,float count,float ratio,float gain){
  float result=0.,norm=0.,weight=.5,frequency=1.;
  for(int j=0;j<10;j++){
@@ -93,8 +100,10 @@ float fractal(vec2 q,float count,float ratio,float gain){
   vec2 extent=span*((smoothNoise>.5||lockedGrid>.5)?vec2(gen_scaleX,gen_scaleY):vec2(1.));
   if(lockedGrid>.5&&fieldSpan.x>0.)extent=fieldSpan*frequency;
   gridPeriod=max(vec2(1.),floor(extent+.5));
-  result+=weight*evolvingNoise(frequency*q*mix(vec2(1.),gridPeriod/extent,periodAxes),float(j));
-  norm+=weight;
+  float band=octaveWeight(extent,float(j));
+  if(band<=0.)break;
+  result+=weight*band*evolvingNoise(frequency*q*mix(vec2(1.),gridPeriod/extent,periodAxes),float(j));
+  norm+=weight*band;
   frequency*=ratio;
   weight*=gain;
  }
@@ -196,7 +205,9 @@ globalThis.EmberFields = {
   for(int j=0;j<8;j++){
    if(float(j)>=P[1])break;
    float freq=exp2(float(j));
-   sum+=simplex(tilePoint(q*(P[0]*freq)+.05*t,freq))*(.5/freq);
+   float band=octaveWeight(vec2(P[0]*freq),float(j));
+   if(band<=0.)break;
+   sum+=band*simplex(tilePoint(q*(P[0]*freq)+.05*t,freq))*(.5/freq);
   }
   return sum;`,
  Lava: 'return pow(smoothstep(-.05,.05,octave(q*P[0]+.05*t,6.)-P[1]),P[2]);',

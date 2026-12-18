@@ -8,8 +8,8 @@
     return pow(smoothstep(-edge,edge,(${radius})-r),P[${exponent}]);`;
   const sinusoid='P[0]+P[3]*sin(2.*t+a*max(1.,floor(.5+P[2])))';
   const outline = (glow, stroke) => `
-    float mask=P[${stroke}]>0. ? 1.-smoothstep(0.,P[${stroke}],abs(d)) : smoothstep(0.,max(.000001,P[2]),-d);
-    if(P[${glow}]>0.) mask+=.6*exp(-5.*P[${glow}]*max(d,0.));
+    float mask=P[${stroke}]>0. ? sdfStroke(d,P[${stroke}]) : sdfFill(d+.5*P[2],.5*P[2]);
+    if(P[${glow}]>0.) mask+=.6*sdfGlow(d,5.*P[${glow}]);
     return mask;`;
   const tiles = `
     vec2 q=(p+1.)*.5*vec2(P[0],P[1]);
@@ -30,7 +30,7 @@
     return ${output};`;
 
   globalThis.EmberShapes={
-    Circle:'if(gen_fill>0.)return shapeMask(r-P[0],.3*P[1],P[2]);'+softDisk('r','.3*P[1]'),
+    Circle:'return shapeMask(r-P[0],.3*P[1],P[2]);',
     Vignette:softDisk('length(vec2(p.x,p.y*(1.+.5*P[3])))','.5*P[1]'),
     LensFlare:`
       float core=1.-smoothstep(0.,max(.00001,P[0]),r);
@@ -39,10 +39,10 @@
     SolarGlow:'return P[1]*pow(max(1.-r,0.),P[0]);',
     Ring:`
       float d=r-P[0], feather=max(.000001,P[2]*.1);
-      float band=smoothstep(-feather,0.,d+P[1])*(1.-smoothstep(0.,max(P[1],.00001),d-feather));
+      float band=sdfFill(-d-P[1]-.5*feather,.5*feather)*sdfFill(d-feather-.5*P[1],.5*P[1]);
       return pow(band,P[3]);`,
     Crescent:`
-      float theta=radians(P[2]),blur=max(.00001,P[3]);
+      float theta=radians(P[2]),blur=sdfFeather(P[3]);
       float cut=.5*length(p-(P[0]-P[1])*vec2(cos(theta),sin(theta)))-P[1];
       float depth=P[0]-.5*r;
       if(gen_fill>0.)return shapeMask(2.*max(-depth,-cut),2.*blur,1.);
@@ -95,8 +95,8 @@
       float proj=clamp(dot(edge,rel)/max(.000001,dot(edge,edge)),0.,1.);
       float d=shift+sign(dot(rel,vec2(edge.y,-edge.x)))*length(rel-proj*edge);
       if(gen_fill>0.)return shapeMask(d,.005,1.);
-      float fill=P[7]>0.?1.-smoothstep(0.,P[7],abs(d)):1.-smoothstep(-.005,.005,d);
-      return fill+(P[6]>0.?.7*exp(-8.*P[6]*max(0.,d)):0.);`,
+      float fill=P[7]>0.?sdfStroke(d,P[7]):sdfFill(d,.005);
+      return fill+(P[6]>0.?.7*sdfGlow(d,8.*P[6]):0.);`,
     Polygon:`
       float sector=2.*PI/max(3.,floor(P[0]));
       float d=r*cos(mod(a+radians(P[3])-.5*PI+.5*sector,sector)-.5*sector)-P[1];

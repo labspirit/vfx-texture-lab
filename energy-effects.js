@@ -214,7 +214,7 @@ const bodies={
 
  Ring:`
  float r=length(p),a=atan(p.y,p.x)/(2.*PI);
- float u=a-time;
+ float u=a-travel;
  float n=rough(u,P[3],0.,time*3.);
  float g=signalAt(u,317.,32.,time);
  float v=signalAt(u,P[3]*2.,5.,time);
@@ -222,7 +222,7 @@ const bodies={
  float w=P[1],base=P[0],outward=0.;
  float amp=P[2];
  if(kind==2.){ // Expanding front fades before wrapping.
-  float age=fract(time+.55);
+  float age=fract(travel+.55);
   base+=amp*n+.56*(age-.55);
   m*=smoothstep(0.,.13,age)*(1.-smoothstep(.8,1.,age));
  }else if(kind==3.||kind==7.){
@@ -258,7 +258,7 @@ const bodies={
  float light=total*m*(.61+.74*v)*smoothstep(0.,max(.02,.73*base),r);
  return light/(1.+.21*light);`,
  'Radial Burst':`
- float r=length(p),a=atan(p.y,p.x)/(2.*PI)-time;
+ float r=length(p),a=atan(p.y,p.x)/(2.*PI)-travel;
  float x=a*P[0],total=0.;
  for(int j=-1;j<=1;j++){
   float i=floor(x+.5)+float(j),id=mod(i,P[0]);
@@ -322,7 +322,7 @@ const bodies={
  float total=0.;
  for(int j=0;j<18;j++){
   float i=float(j);if(i>=P[0])break;
-  float age=fract((i+.46)/P[0]+time);
+  float age=fract((i+.46)/P[0]+travel);
   float radius=P[2]*mix(P[3],1.,age);
   float u=a+i*.231+.13*time;
   float d=r-radius-P[4]*rough(u,7.,i*9.,time*2.);
@@ -337,12 +337,12 @@ const bodies={
  // so that crossing atan's branch cut cannot introduce a radial seam.
  float r=length(p)/P[3],a=atan(p.y,p.x)/(2.*PI);
  float turn=mix(r,log(1.+8.*r)/log(9.),P[5]);
- float spin=time*2.*PI;
+ float spin=travel*2.*PI;
  vec2 q=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*p/P[3]+rnd(3.,4.)*45.;
  float low=simplex(q*3.+time),v=simplex(q*8.+time);
  float grain=simplex(q*61.);
  float shift=P[8]*(.24*(low-.5)+.11*(v-.5)+.019*P[16]*(grain-.5));
- float phase=P[0]*(a+turn*P[2]-time)+shift;
+ float phase=P[0]*(a+turn*P[2]-travel)+shift;
  float d=fract(phase+.5)-.5;
  float m=.68*simplex(q*P[11]*.59+time)+.32*simplex(q*P[11]*1.3);
  float gate=mix(1.,smoothstep(.41-P[12],.41+P[12],m),P[10]);
@@ -394,8 +394,11 @@ const bodies={
 };
 function shader(family){
  return EmberWave.noise+common+(['Spotlight','Beams'].includes(family)?randomRays:'')+`
+ uniform vec3 cycleMotion;
  float energyWave(vec2 p,float secondsLocal){
   float angle=radians(P[6]),time=secondsLocal*P[17];
+  float travel=cycleMotion.x>.5?cycleMotion.y:time;
+  if(cycleMotion.x>.5)time=cycleMotion.z;
   p=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*p;
   ${['Spotlight','Beams'].includes(family)?'vec2 wf=lengthAt(.5-.5*p.y);p.x/=max(.0001,wf.x);':''}
   ${bodies[family]}

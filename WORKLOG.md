@@ -69,3 +69,5 @@ Times are UTC. Detailed project context is in HANDOFF.md.
 - 2026-12-17T11:51:45.868Z — Default all three Slash Trail presets to horizontal without changing blade shading
 
 - 2026-12-18T00:38:52.105Z — Group VFX presets by use, simplify dependent controls and reuse static layers and GPU curves
+
+- 2026-12-18T01:16:39.425Z — Add layer packing, dissolve, flow maps and blend previews with shader optimizations

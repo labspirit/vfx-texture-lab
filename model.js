@@ -159,6 +159,7 @@ function validate(input){
  for(const [key,[min,max]]of Object.entries(bounds))v[key]=num(l[key],min,max,key,key==='seed');for(const key of ['polar','invert','visible'])v[key]=bool(l[key],key);if(!['normal','add','multiply','screen','mask'].includes(l.blend))throw Error('알 수 없는 합성 모드입니다.');v.blend=l.blend;
  if(l.mods!==undefined)v.mods=EmberGenerators.validate(l.mods,v);
  return v;});
+ if(input.game!==undefined)out.game=EmberVFX.validate(input.game,out.layers.length);
  out.selected=num(input.selected,0,out.layers.length-1,'선택 레이어',true);out.resolution=num(input.resolution,64,2048,'해상도',true);if(input.dimensions!==undefined){
   if(!Array.isArray(input.dimensions)||input.dimensions.length!==2||Math.max(...input.dimensions)!==out.resolution)throw Error('잘못된 출력 비율');
   out.dimensions=input.dimensions.map(v=>num(v,16,2048,'출력 크기',true));

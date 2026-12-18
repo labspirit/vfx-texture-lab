@@ -4,7 +4,40 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 const root=path.dirname(fileURLToPath(import.meta.url));
 await import('./catalog.js');await import('./parameters.js');await import('./energy-wave.js');await import('./energy-effects.js');await import('./flow.js');await import('./trail-shape.js');await import('./paths.js');await import('./aquatic.js');await import('./model.js');await import('./generators.js');await import('./gif.js');await import('./view.js');await import('./layout.js');
+import {inflateSync} from 'node:zlib';
+await import('./vfx.js');
 const M=globalThis.EmberModel;
+{
+ const V=EmberVFX,s=M.newScene(),g=s.game=V.validate({pack:['layer0','fx','edge','zero'],source:'layer0'},1);
+ assert.deepEqual(M.validate(JSON.parse(JSON.stringify(s))).game,g);
+ for(const bad of [{source:'layer1'},{pack:['__proto__','g','r','a']},{limit:2},{blend:'invalid'},{progress:NaN},{timeline:1}])
+  assert.throws(()=>V.validate(bad,1));
+ const l=s.layers[0],next=[{},l];
+ V.remap(g,[l],next);assert.equal(g.pack[0],'layer1');assert.equal(g.source,'layer1');
+ V.remap(g,next,next.slice(0,1));assert.equal(g.pack[0],'zero');assert.equal(g.source,'a');
+ const heights=Uint8Array.of(0,128,255,0,128,255,0,128,255);
+ for(const reverse of [false,true]){
+  const opts={...g,timeline:true,reverse,soft:0,progress:.9};
+  for(const time of [0,1]){
+   const bands=V.dissolve(heights,opts,time);
+   assert(bands.dissolve.every(v=>v===255*(1-time))&&bands.edge.every(v=>v===0));
+  }
+  const result=V.dissolve(heights,opts,.5);
+  assert.equal(result.edge[1],255);assert.equal(result.dissolve[0],reverse?255:0);
+ }
+ const vec=(values,settings)=>V.flow(values,3,3,{...g,strength:20,limit:.75,...settings},s);
+ const curl=vec(heights),grad=vec(heights,{vector:'gradient'});
+ assert.equal(curl.fx[4],128);assert.equal(curl.fy[4],33);
+ assert.equal(grad.fx[4],223);assert.equal(grad.fy[4],128);
+ assert.equal(vec(heights,{flipY:true}).fy[4],223);
+ assert.equal(vec(heights,{limit:0}).fy[4],128);
+ assert(vec(new Uint8Array(9)).fx.every(n=>n===128));
+ const pixels=Uint8Array.of(255,94,17,0,17,213,11,189);
+ const blob=await V.png({width:1,height:2,data:pixels});
+ const file=Buffer.from(await blob.arrayBuffer());
+ assert.equal(file.readUInt32BE(16),1);assert.equal(file.readUInt32BE(20),2);
+ assert.deepEqual([...inflateSync(file.subarray(41,41+file.readUInt32BE(33)))],[0,255,94,17,0,0,17,213,11,189]);
+}
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
 assert.equal(M.materials.length,219);assert.equal(new Set(M.materialOrder).size,191);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
@@ -301,4 +334,4 @@ const bundle=fs.readFileSync(path.join(root,'Ember.html'),'utf8');assert(!/<scri
 const ids=Array.from(bundle.split('<script>')[0].matchAll(/\bid="([^"]+)"/g),m=>m[1]);
 assert.equal(ids.length,new Set(ids).size,'duplicate workspace control');
 for(const id of ['library','browse-types','collapse-library','layers','stage','timeline','prop-title','anim-mods','pivot-controls','open-export'])assert(ids.includes(id),id);
-console.log('Passed: preset roundtrip, invalid inputs, normal map, channel pack, standalone bundle. Wrote GIF decoder fixture.');
+console.log('Passed: preset roundtrip, invalid inputs, normal map, data PNG, layer routing, dissolve, flow vectors, channel pack, standalone bundle. Wrote GIF decoder fixture.');

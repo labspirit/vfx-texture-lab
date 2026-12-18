@@ -128,6 +128,7 @@ function fieldProgram(names,sectionShader,fluid,beam=false){
   float value=0.;
   ${dispatch.join('\n')}
   ${beam?'value*=beamFadeAt(p);':''}
+  ${fluid?.kernel==='trail'?'if(trailFilter>.5){gl_FragColor=vec4(trailBands,1.);return;}':''}
   value=clamp(adjustOutput(value),0.,1.);
   ${sectionShader&&(!fluid||fluid.kernel==='filaments'||fluid.width)?'':'value=profileAt(value);'}
   if(negative>.5)value=1.-value;
@@ -237,7 +238,7 @@ class Renderer {
   gl.uniform1i(program.loc('profileMap'),0);
   gl.uniform1f(program.loc('useProfile'),layer.profile||EmberModel.hasSection(layer)?1:0);
  }
- drawField(layer,seconds,wrap,period,loopGrid,locked,size,flowSamples){
+ drawField(layer,seconds,wrap,period,loopGrid,locked,size,flowSamples,adaptive,cycle,fastTrail){
   const gl=this.gl;
   const {program,index}=this.getField(EmberModel.materials[layer.type][0]);
   this.use(program);
@@ -247,6 +248,12 @@ class Renderer {
   gl.uniform2fv(program.loc('periodAxes'),period);
   gl.uniform1f(program.loc('lockedGrid'),locked?1:0);
   const swap=Math.abs(Math.sin(layer.rotation*Math.PI/180))>.7071;
+  const pixelsX=(swap?this.canvas.height:this.canvas.width)*layer.scaleX;
+  const pixelsY=(swap?this.canvas.width:this.canvas.height)*layer.scaleY;
+  gl.uniform1f(program.loc('shapePixel'),2/Math.min(pixelsX,pixelsY));
+  gl.uniform2f(program.loc('noiseBudget'),adaptive?pixelsX:0,adaptive?pixelsY:0);
+  gl.uniform3fv(program.loc('cycleMotion'),cycle||[0,0,0]);
+  gl.uniform1f(program.loc('trailFilter'),fastTrail?1:0);
   gl.uniform2f(program.loc('pathSize'),(swap?this.canvas.height:this.canvas.width)*layer.scaleX,(swap?this.canvas.width:this.canvas.height)*layer.scaleY);
   gl.uniform1f(program.loc('pathPhase'),loopGrid?Math.abs(loopGrid[0]):0);
   gl.uniform1f(program.loc('rayPixel'),2/this.canvas.width);
@@ -268,7 +275,7 @@ class Renderer {
   gl.uniform4f(program.loc('placement'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
   gl.drawArrays(gl.TRIANGLES,0,6);
  }
- renderLayer(layer,index,state,time,size,output,flowSamples){
+ renderLayer(layer,index,state,time,size,output,flowSamples,adaptive){
   const {width,height}=this.canvas,extent=width*4096+height;
   const gl=this.gl;
   const name=EmberModel.materials[layer.type][0];
@@ -298,8 +305,24 @@ class Renderer {
     cycles*phase+(travel-cycles)*Math.sin(2*Math.PI*phase)/(2*Math.PI);
    loopGrid=[z+(mods.phase??0),span];
   }
-  const weight=state.temporal&&moving&&!periodicTime?phase*phase*(3-2*phase):0;
-  const resolve=(state.tiling&&!direct)||weight>0;
+  // Rotate through whole turns. Detail follows a separate closed path so
+  // the field returns with the same position and velocity after one loop.
+  const family=EmberModel.isEffect(layer)&&EmberEffects.entries[layer.type-EmberModel.firstEffect].kernel;
+  let cycle=null;
+  if(state.temporal&&['Ring','Ripple','Spiral','Radial Burst'].includes(family)&&
+     !(mods.flowAmount&&mods.flowSpeed!==0)&&!(mods.warp&&mods.evolution)){
+   const speed=layer.values[17],start=(mods.phase??0)*speed;
+   const turns=state.duration*(mods.rate??1)*speed;
+   const angle=phase*2*Math.PI;
+   const expanding=family==='Ripple'||family==='Ring'&&name==='Shockwave';
+   const whole=Math.sign(turns)*Math.max(expanding?1:0,Math.round(Math.abs(turns)));
+   const movement=whole*phase+(turns-whole)*Math.sin(angle)/(2*Math.PI);
+   cycle=[1,start+movement,start+turns*(1-Math.cos(angle)+.5*Math.sin(angle))/(2*Math.PI)];
+  }
+  const fastTrail=EmberModel.fluid(layer)?.kernel==='trail'&&layer.values[52]>0&&
+    !mods.warp&&!mods.twist&&!mods.flowAmount;
+  const weight=state.temporal&&moving&&!periodicTime&&!cycle?phase*phase*(3-2*phase):0;
+  const resolve=fastTrail||(state.tiling&&!direct)||weight>0;
   for(let pass=0;pass<(weight>0?2:1);pass++){
    let texture=output;
    if(resolve){
@@ -311,7 +334,7 @@ class Renderer {
     }
    }
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
-   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct,size,flowSamples);
+   if(layer.values)this.drawField(layer,(phase-pass)*state.duration,wrap,period,loopGrid,direct,size,flowSamples,adaptive,cycle,fastTrail);
    else{
     this.use(this.source);
     this.bindProfile(this.source,layer);
@@ -341,6 +364,15 @@ class Renderer {
   gl.uniform2f(program.loc('beamFade'),beam&&!horizontal?1:0,beam&&horizontal?1:0);
   gl.uniform2f(program.loc('pixels'),width,height);
   gl.uniform1f(program.loc('transition'),weight);
+  let sx=0,sy=0;
+  if(fastTrail){
+   const v=layer.values,angle=v[37]*Math.PI/180,rot=layer.rotation*Math.PI/180;
+   const dx=Math.cos(angle)*layer.scaleX*(1-2*v[17]),dy=-Math.sin(angle)*layer.scaleY*(1-2*v[18]);
+   sx=v[52]*.016*(Math.cos(rot)*dx-Math.sin(rot)*dy);
+   sy=v[52]*.016*(Math.sin(rot)*dx+Math.cos(rot)*dy);
+   gl.uniform4f(program.loc('trailGrade'),mods.brightness??1,mods.contrast??1,mods.gamma??1,layer.invert?1:0);
+  }
+  gl.uniform2f(program.loc('trailStep'),sx,sy);
   gl.uniform1f(program.loc('width'),state.tileBlend);
   gl.drawArrays(gl.TRIANGLES,0,6);
  }
@@ -381,7 +413,9 @@ class Renderer {
    if(!l.visible)continue;
    const {name,opacity,blend,polar,visible,scrollX,scrollY,...field}=l;
    const flowSamples=EmberModel.fluid(l)?.kernel==='filaments'?(options.finalQuality||size>=512?12:size<=64?4:7):0;
-   const key=JSON.stringify([extent,flowSamples,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
+   const adaptive=!options.finalQuality&&size<state.resolution&&
+    ['PerlinNoise','FbmNoise','SimplexNoise','Smoke'].includes(EmberModel.materials[l.type][0]);
+   const key=JSON.stringify([extent,flowSamples,adaptive,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
     needsFrame(l)?[time,state.temporal,state.duration,state.loop]:[null,state.temporal,state.duration,state.loop]]);
    composition.push([i,key,opacity,blend,polar]);
    if(bank.keys[i]===key)continue;
@@ -392,7 +426,7 @@ class Renderer {
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     slot.size=extent;
    }
-   this.renderLayer(l,i,state,time,size,slot.texture,flowSamples);
+   this.renderLayer(l,i,state,time,size,slot.texture,flowSamples,adaptive);
    bank.keys[i]=key;
    this.stats.layers++;
   }

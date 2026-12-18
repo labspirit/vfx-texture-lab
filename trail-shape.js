@@ -192,6 +192,8 @@ globalThis.EmberTrailShape=(()=>{
   float surface=base*max(0.,shade*P[47]+line+gleam);
   return mask*surface;
  }
+ uniform float trailFilter;
+ vec3 trailBands;
  float energyWave(vec2 pos,float secondsLocal){
   vec2 p=vec2(.5+.5*pos.x,.5-.5*pos.y);
   p=mix(p,1.-p,vec2(P[17],P[18]));
@@ -205,6 +207,13 @@ globalThis.EmberTrailShape=(()=>{
    float dist=abs(y)/max(px,radius);
    blade=P[27]*(exp(-dist*dist)+.24*exp(-dist*.47))*min(1.,radius/px)*(1.-smoothstep(.5,1.,s));
   }
+  float fade=border(p.y,periodAxes.y)*border(p.x,periodAxes.x);
+  if(trailFilter>.5){
+   // Store the surface and blade separately. Square-root encoding keeps dim tails.
+   float surface=surfaceAt(p,secondsLocal,t)*(P[0]==5.?P[30]:1.);
+   trailBands=vec3(.5*sqrt(max(0.,surface)),.5*sqrt(blade),fade);
+   return 0.;
+  }
   float light=0.;
   vec2 direction=vec2(cos(radians(P[37])),sin(radians(P[37])));
   float taps=P[52]>0.?5.:1.;
@@ -213,7 +222,7 @@ globalThis.EmberTrailShape=(()=>{
    vec2 uv=p+direction*P[52]*.016*(float(j)-2.);
    light+=surfaceAt(uv,secondsLocal,t);
   }
-  return (blade+light/taps*(P[0]==5.?P[30]:1.))*border(p.y,periodAxes.y)*border(p.x,periodAxes.x);
+  return (blade+light/taps*(P[0]==5.?P[30]:1.))*fade;
  }`;
  return {controls,regions,sections,curves,register,shader};
 })();

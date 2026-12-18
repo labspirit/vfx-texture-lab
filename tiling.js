@@ -6,10 +6,29 @@ uniform sampler2D currentFrame, previousFrame;
 uniform vec2 axes, beamFade;
 uniform float method, transition, width;uniform vec2 pixels;
 
-vec3 frame(vec2 p){
+uniform vec2 trailStep;
+uniform vec4 trailGrade;
+vec3 rawFrame(vec2 p){
  vec3 current=texture2D(currentFrame,p).rgb;
  if(transition<=0.)return current;
  return mix(current,texture2D(previousFrame,p).rgb,transition);
+}
+vec3 frame(vec2 p){
+ vec3 center=rawFrame(p);
+ if(trailStep==vec2(0.))return center;
+ float sum=center.r*center.r;
+ for(int j=-2;j<=2;j++){
+  if(j==0)continue;
+  vec2 q=p+float(j)*trailStep;
+  q=mix(q,fract(q),axes);
+  if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))continue;
+  float v=rawFrame(q).r;
+  sum+=v*v;
+ }
+ float value=4.*(sum*.2+center.g*center.g)*center.b;
+ float level=clamp((value-.5)*trailGrade.y+.5,0.,1.);
+ float light=clamp(trailGrade.x*pow(level,trailGrade.z),0.,1.);
+ return vec3(mix(light,1.-light,trailGrade.w));
 }
 float random4(vec4 cell){
  vec4 k=fract(cell*vec4(.1031,.11369,.13787,.1099));
