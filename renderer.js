@@ -50,12 +50,41 @@ void main(){float total=0.;for(int i=7;i>=0;i--){vec4 l=layers[i];if(l.z>.5&&abs
  gl_FragColor=vec4(vec3(profileAt(adjustOutput(total))),1.);
 }`;
 const post = globalThis.EmberPostShader;
+const imported=source.slice(0,source.indexOf('float field('))+`
+ uniform sampler2D bitmap;
+ uniform float imageMode,negative;
+ uniform vec4 place;
+ uniform float turn;
+ void main(){
+  vec2 pivot=vec2(gen_pivotX,gen_pivotY),p=uv-.5-place.xy-pivot;
+  float c=cos(turn),s=sin(turn);
+  p=modifyPoint(2.*(mat2(c,-s,s,c)*p/place.zw+pivot),time)*.5+.5;
+  p=mix(p,fract(p),wrapAxes);
+  if(any(lessThan(p,vec2(0.)))||any(greaterThan(p,vec2(1.)))){gl_FragColor=vec4(0.);return;}
+  vec4 sampleColor=texture2D(bitmap,vec2(p.x,1.-p.y));
+  vec3 rgb=sampleColor.rgb;
+  if(imageMode==0.){
+   if(negative>.5)rgb=1.-rgb;
+   rgb=vec3(profileAt(adjustOutput(rgb.r)),profileAt(adjustOutput(rgb.g)),profileAt(adjustOutput(rgb.b)));
+   gl_FragColor=vec4(rgb*sampleColor.a,sampleColor.a);
+  }else{
+   float k=imageMode==1.?dot(rgb,vec3(.2126,.7152,.0722))*sampleColor.a:
+    imageMode==2.?rgb.r:imageMode==3.?rgb.g:imageMode==4.?rgb.b:sampleColor.a;
+   k=profileAt(adjustOutput(negative>.5?1.-k:k));
+   gl_FragColor=vec4(vec3(k),1.);
+  }
+ }`;
 const composite = `precision highp float;varying vec2 uv;
 uniform sampler2D image0,image1,image2,image3,image4,image5,image6,image7;
 uniform vec4 layers[8];uniform float polar[8],resolution;
-vec3 sampleImage(sampler2D image,float polarEnabled){vec2 p=uv;float mask=1.;if(polarEnabled>.5){vec2 q=(uv-.5)*2.;float r=length(q);if(r>=1.)return vec3(0.);p=vec2(fract(atan(q.y,q.x)/6.28318530718+.5),r);mask=1.-smoothstep(1.-2./resolution,1.,r);}return texture2D(image,p).rgb*mask;}
-vec3 blend(vec3 total,vec3 value,vec4 l){float o=l.y;if(l.w<.5)return mix(total,value,o);if(l.w<1.5)return total+value*o;if(l.w<2.5)return total*mix(vec3(1.),value,o);if(l.w<3.5)return 1.-(1.-total)*(1.-value*o);return total*mix(vec3(1.),value,o);}
-void main(){vec3 v=vec3(0.);
+vec4 sampleImage(sampler2D image,float polarEnabled){vec2 p=uv;float mask=1.;if(polarEnabled>.5){vec2 q=(uv-.5)*2.;float r=length(q);if(r>=1.)return vec4(0.);p=vec2(fract(atan(q.y,q.x)/6.28318530718+.5),r);mask=1.-smoothstep(1.-2./resolution,1.,r);}return texture2D(image,p)*mask;}
+vec4 blend(vec4 total,vec4 value,vec4 l){
+ float o=l.y;
+ if(l.x<0.){
+  if(l.w<.5)return total*(1.-value.a*o)+value*o;
+ }else value.a=max(value.r,max(value.g,value.b));
+ if(l.w<.5)return mix(total,value,o);if(l.w<1.5)return total+value*o;if(l.w<2.5)return total*mix(vec4(1.),value,o);if(l.w<3.5)return 1.-(1.-total)*(1.-value*o);return total*mix(vec4(1.),value,o);}
+void main(){vec4 v=vec4(0.);
 if(layers[7].z>.5)v=blend(v,sampleImage(image7,polar[7]),layers[7]);
 if(layers[6].z>.5)v=blend(v,sampleImage(image6,polar[6]),layers[6]);
 if(layers[5].z>.5)v=blend(v,sampleImage(image5,polar[5]),layers[5]);
@@ -64,7 +93,7 @@ if(layers[3].z>.5)v=blend(v,sampleImage(image3,polar[3]),layers[3]);
 if(layers[2].z>.5)v=blend(v,sampleImage(image2,polar[2]),layers[2]);
 if(layers[1].z>.5)v=blend(v,sampleImage(image1,polar[1]),layers[1]);
 if(layers[0].z>.5)v=blend(v,sampleImage(image0,polar[0]),layers[0]);
-gl_FragColor=vec4(clamp(v,0.,1.),1.);}`;
+gl_FragColor=clamp(v,0.,1.);}`;
 // Keep the original shader for saved layers that predate material-specific controls.
 const kernels={...EmberShapes,...EmberPatterns,...EmberFields};
 // Time-independent fields keep their GPU texture across playback frames.
@@ -81,6 +110,10 @@ function animated(layer){
 // Keep temporal mode and duration in the key even for a frozen layer.
 const speedSlot={trail:19,bolt:16,filaments:15,gabor:9,hybrid:7,curl:5,advect:8,pyro:7,refract:18,web:12,liquid:16,sheet:13};
 function needsFrame(layer){
+ if(layer.image){
+  const m=layer.mods||{};
+  return m.rate!==0&&!!((m.warp&&m.evolution)||(m.flowAmount&&m.flowSpeed!==0));
+ }
  if(!layer.values||!EmberModel.hasSection(layer))return animated(layer);
  const v=layer.values,m=layer.mods||{},kernel=EmberModel.fluid(layer)?.kernel;
  // Strike and growth use the timeline phase independently of drift speed.
@@ -167,6 +200,8 @@ class Renderer {
    }
    return this.programs.get(name);
   };
+  this.bitmaps=new Map();
+  this.imageProgram=()=>this.imported??=make(imported);
   this.tile=make(EmberTileShader);
   this.frames=[this.makeTexture(),this.makeTexture()];
   this.frameSizes=[0,0];
@@ -237,6 +272,33 @@ class Renderer {
   });
   gl.uniform1i(program.loc('profileMap'),0);
   gl.uniform1f(program.loc('useProfile'),layer.profile||EmberModel.hasSection(layer)?1:0);
+ }
+ drawImageLayer(layer,seconds,axes){
+  const gl=this.gl,program=this.imageProgram();
+  this.use(program);this.bindProfile(program,layer);
+  EmberGeneratorShader.upload(gl,program,layer);
+  gl.activeTexture(gl.TEXTURE2);
+  let tex=this.bitmaps.get(layer.image);
+  if(!tex){
+   const asset=VKFXImages.get(layer.image);
+   if(!asset)throw Error('이미지를 불러올 수 없습니다. 원본을 라이브러리에 다시 추가하세요.');
+   if(this.bitmaps.size>=8){
+    const id=this.bitmaps.keys().next().value;
+    gl.deleteTexture(this.bitmaps.get(id));this.bitmaps.delete(id);
+   }
+   tex=this.makeTexture();
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,asset.bitmap);
+   this.bitmaps.set(layer.image,tex);
+  }else gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.uniform1i(program.loc('bitmap'),2);
+  gl.uniform1f(program.loc('imageMode'),['rgba','luma','r','g','b','a'].indexOf(layer.imageChannel));
+  gl.uniform1f(program.loc('negative'),Number(layer.invert));
+  gl.uniform1f(program.loc('turn'),layer.rotation*Math.PI/180);
+  gl.uniform1f(program.loc('time'),seconds*(layer.mods?.rate??1)+(layer.mods?.phase??0));
+  gl.uniform2fv(program.loc('wrapAxes'),axes);
+  gl.uniform4f(program.loc('place'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
+  gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.activeTexture(gl.TEXTURE0);
  }
  drawField(layer,seconds,wrap,period,loopGrid,locked,size,flowSamples,adaptive,cycle,fastTrail){
   const gl=this.gl;
@@ -322,6 +384,12 @@ class Renderer {
   const fastTrail=EmberModel.fluid(layer)?.kernel==='trail'&&layer.values[52]>0&&
     !mods.warp&&!mods.twist&&!mods.flowAmount;
   const weight=state.temporal&&moving&&!periodicTime&&!cycle?phase*phase*(3-2*phase):0;
+  if(layer.image){
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,output,0);
+   const clock=state.temporal?(1-Math.cos(phase*2*Math.PI))/Math.PI:phase;
+   this.drawImageLayer(layer,clock*state.duration,axes);
+   return;
+  }
   const resolve=fastTrail||(state.tiling&&!direct)||weight>0;
   for(let pass=0;pass<(weight>0?2:1);pass++){
    let texture=output;
@@ -401,9 +469,9 @@ class Renderer {
   const layers=sourceLayers.map(l=>EmberModel.tileLayer(l,state));
   const locked=EmberModel.locked(state)&&options.material===undefined;
   const direct=locked&&layers.every(l=>!l.visible||EmberModel.nativeTile(l,state));
-  const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
+  const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.imageChannel==='rgba'?-1:l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
   p.push(...(l?[l.radius,disk?-l.power:l.noise,disk?l.softness:l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[0,0,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
-  if(layers.some(l=>l.visible&&!l.values)){
+  if(layers.some(l=>l.visible&&!l.values&&!l.image)){
    this.use(this.source);
    for(const [key,value]of [['layers',a],['params',p],['transforms',tr],['motion',m]])gl.uniform4fv(this.source.loc(key+'[0]'),new Float32Array(value));gl.uniform1fv(this.source.loc('seeds[0]'),new Float32Array(seeds));gl.uniform1f(this.source.loc('time'),time);gl.uniform1f(this.source.loc('loop'),state.loop?1:0);
   }
@@ -450,6 +518,7 @@ class Renderer {
   }
   this.stats.posts++;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);const output=this.getPost(state,options);this.use(output);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bank.texture);gl.uniform1i(output.loc('src'),0);
+  gl.uniform1f(output.loc('imageAlpha'),layers.some(l=>l.visible&&l.imageChannel==='rgba')?1:0);
   const pot=(width&(width-1))===0&&(height&(height-1))===0;
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,locked&&pot&&state.tileX?gl.REPEAT:gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,locked&&pot&&state.tileY?gl.REPEAT:gl.CLAMP_TO_EDGE);

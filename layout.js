@@ -24,11 +24,11 @@ class Layout {
   byId('collapse-library').onclick=byId('browse-types').onclick=toggleLibrary;
   const tabs=[...root.querySelectorAll('[data-prop]')];
   const pages=[...root.querySelectorAll('[data-page]')];
-  for(const [index,button] of tabs.entries())button.onclick=()=>{
+  for(const button of tabs)button.onclick=()=>{
    tabs.forEach(b=>b.setAttribute('aria-pressed',String(button===b)));
-   pages.forEach((p,i)=>p.hidden=i!==index);
+   pages.forEach(p=>p.hidden=p.dataset.page!==button.dataset.prop);
    byId('prop-title').textContent=button.title;
-   byId('prop-scope').textContent=index<2?'선택 레이어':(index===2||index===5)?'프로젝트 · 레이어':'프로젝트';
+   byId('prop-scope').textContent=button.dataset.prop==='0'?'선택 레이어':['1','5'].includes(button.dataset.prop)?'프로젝트 · 레이어':'프로젝트';
    root.querySelector('.prop-scroll').scrollTop=0;
   };
   const menus=root.querySelectorAll('.menu');

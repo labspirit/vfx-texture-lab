@@ -6,7 +6,7 @@
 2. 최초 한 번: `git clone https://github.com/labspirit/vfx-texture-lab.git`.
 3. 내려받은 폴더를 Codex의 로컬 프로젝트로 연다. 새 AI/계정에서는 AGENTS.md와 HANDOFF.md를 읽고 이어가도록 요청한다.
 4. 다른 컴퓨터의 작업을 받기 전에는 현재 변경을 저장한 후 `git pull --ff-only`를 실행한다. 분기 충돌이 나면 강제 덮어쓰기하지 말고 이력을 확인한다.
-5. 개발 작업 완료 시 `node scripts/checkpoint.mjs --sync`를 실행한다. 실행만 할 때는 Node 없이 Ember.html을 Chrome/Edge로 열면 된다. 개발·검증 스크립트에는 Node.js와 Git이 필요하다.
+5. 개발 작업 완료 시 `node scripts/checkpoint.mjs --sync`를 실행한다. 실행만 할 때는 Node 없이 VKFX.html을 Chrome/Edge로 열면 된다. 개발·검증 스크립트에는 Node.js와 Git이 필요하다.
 
 ## 로컬 저장 명령
 
@@ -19,7 +19,7 @@ Git 이름/이메일이 설정되지 않은 컴퓨터에서는 해당 커밋에�
 
 ZIP은 프로젝트 내부 `_backups/`에 쌓인다. 파일명에 저장 시간과 커밋 번호가 들어가며, 같은 커밋을 반복 저장하면 같은 ZIP을 재사용한다. 최신 추적 파일의 스냅샷으로 .qa와 문서도 포함하지만 .git 전체 이력·기존 backup-* 폴더·비밀 설정은 포함하지 않는다. 전체 Git 이력은 원격 저장소에 보관한다. 기존 로컬 backup-* 폴더는 그대로 유지한다.
 
-ZIP으로 이동하는 경우 압축을 풀고 Ember.html을 실행하거나 새 로컬 프로젝트로 연다. 개발을 계속할 때 Git 이력도 필요하면 ZIP 대신 저장소를 clone한다.
+ZIP으로 이동하는 경우 압축을 풀고 VKFX.html을 실행하거나 새 로컬 프로젝트로 연다. 개발을 계속할 때 Git 이력도 필요하면 ZIP 대신 저장소를 clone한다.
 
 ## 텍스처 작업 파일도 함께 보관
 

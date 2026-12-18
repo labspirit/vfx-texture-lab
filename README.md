@@ -1,13 +1,33 @@
-# Ember · Texture Studio
+# VKFX · Texture Studio
 
-`Ember.html`을 더블클릭해 Chrome 또는 Edge로 열면 됩니다. 파일 하나만 다른 폴더로 옮겨도 작동합니다. 설치, 서버, 인터넷, 계정, API 키가 필요 없습니다.
+`VKFX.html`을 더블클릭해 Chrome 또는 Edge로 열면 됩니다. 파일 하나만 다른 폴더로 옮겨도 작동합니다. 설치, 서버, 인터넷, 계정, API 키가 필요 없습니다.
 
 기본 화면은 블렌더 스타일의 A안입니다. 왼쪽에 소재 라이브러리, 중앙에 뷰포트와 타임라인, 오른쪽에 레이어와 속성이 있습니다. 새 작업은 흰색 Circle 하나로 시작합니다. 에너지 링은 상단 샘플에서 엽니다.
 
 - 레이어를 선택하고 **Delete**를 누르면 해당 레이어를 삭제합니다. 마지막 한 장은 남습니다. Ctrl+Z로 복원합니다. 입력 중이거나 커브 점을 편집할 때는 레이어가 삭제되지 않습니다.
 - **T** 또는 뷰포트 왼쪽 위 **소재** 버튼으로 라이브러리를 열고 접습니다. 라이브러리의 × 버튼으로도 접을 수 있습니다. 접힘 상태와 패널 폭은 현재 브라우저에 저장합니다. 폭 840px 이하에서는 뷰포트 아래에 라이브러리와 속성을 배치합니다.
-- 오른쪽 세로 탭은 위부터 소재, 변형, 심리스 타일링, 색상, 후처리, 애니메이션, 게임 VFX입니다. W/E/R 도구를 선택하면 변형 탭이 열립니다. 숫자 입력과 슬라이더 드래그를 지원하며, 슬라이더를 더블클릭하면 초기화합니다.
+- 오른쪽 세로 탭은 위부터 소재, 변형 · 심리스, 색상, 후처리, 애니메이션, 게임 VFX입니다. W/E/R 도구를 선택하면 변형 탭이 열립니다. 숫자 입력과 슬라이더 드래그를 지원하며, 슬라이더를 더블클릭하면 초기화합니다.
 - 상단 파일 메뉴에서 프리셋을 저장하고 불러옵니다. 출력 해상도와 내보내기는 오른쪽 위, 보기 설정과 채널은 뷰포트 상단, 반복 재생과 FPS는 하단 타임라인에 있습니다.
+
+## 뷰포트 단축키
+
+| 키 | 동작 |
+| --- | --- |
+| Space | 1×1과 마지막 반복 보기 전환. 처음에는 3×3. 출력 심리스는 [변형 · 심리스](preview-vkfx-transform.png)에서 설정 |
+| P | 타임라인 재생 또는 정지 |
+| 1, 2, 3, 4 | 각각 패킹 R, G, B, A 보기. 같은 키로 원본 보기 |
+| Ctrl + 1~4 | 현재 프레임을 선택한 채널에 고정. Ctrl+Z로 이전 설정 복원 |
+| Shift + 1~4 또는 Ctrl + 채널 버튼 클릭 | 브라우저가 Ctrl+숫자를 탭 전환에 사용할 때 같은 패킹 기능 실행 |
+
+[채널 패킹 예시](preview-vkfx-channels.png)처럼 고정된 슬롯에는 주황색 밑줄이 생깁니다. 컬러 화면을 한 채널로 넣을 때 밝기에 알파를 곱합니다. 원본의 A 값만 필요하면 뷰포트 **알파**를 누르고 패킹합니다. 화면 확대와 그리드, 기즈모는 제외됩니다. 고정 시점의 생성 설정을 보관하고 내보낼 때 출력 해상도로 다시 계산합니다.
+
+## 이미지 라이브러리
+
+**＋ 이미지 불러오기** 또는 라이브러리·뷰포트로 파일을 드래그합니다. 여러 장을 넣으면 첫 번째로 읽은 이미지가 선택 레이어에 적용됩니다. 기존 레이어를 두려면 먼저 레이어를 추가하세요. [이미지 탭](preview-vkfx-images.png)에서 다시 선택할 수 있습니다. PNG, JPEG, WebP, BMP, GIF 첫 프레임, 흑백 8비트·컬러 24/32비트 TGA(RLE 포함)를 지원합니다. 한 장당 32MB, 각 변 4096px까지입니다.
+
+- **소재 → 입력**에서 원본 RGBA, 밝기 × 알파, R/G/B/A를 고릅니다. 단일 채널은 흰색 마스크로 바뀝니다. 기존 시트 비율은 유지됩니다. **원본 비율로 해상도 맞추기**로 프로젝트 해상도를 변경할 수 있습니다.
+- 브라우저의 IndexedDB에 보관합니다. 다른 컴퓨터로 옮길 때 프로젝트 JSON을 저장하세요. 현재 레이어와 고정 채널이 참조하는 이미지가 포함됩니다. 개인 이미지가 들어간 JSON을 공유할 때 주의하세요.
+- 이전 실행 경로인 `Ember.html`도 같은 VKFX 버전을 엽니다. 파일 경로에 따라 브라우저 저장 영역이 다를 수 있으므로 이전 경로에서 JSON을 저장하고 새 경로에서 불러오면 됩니다.
 
 ## 게임 VFX
 
@@ -24,7 +44,9 @@
 - 새 Trail 및 Electric, Beams, Energy Wave의 파형 8종은 커브 편집기를 공유합니다. **Profile**은 폭 방향의 단면, **Width**는 길이를 따른 두께, **Fade**는 길이를 따른 밝기입니다. 좌우·상하 반전, 점 추가와 이동, 삭제, 초기화를 지원합니다. 모드 전환 시 커브와 수치를 이어 쓰려면 **설정 유지**를 켭니다.
 - **Trail**은 긴 띠에 1024×256, 넓은 칼 잔상과 Razor Echo에 1024×512를 권합니다. 왼쪽이 머리이고 오른쪽이 꼬리입니다. 감쇠 · 방향 · 속도에서 좌우와 상하를 반전할 수 있습니다. 실루엣은 Width, 잔상이 끊기는 위치는 Fade와 부식으로 조정합니다.
 
-| 모드 | Trail 프리셋 |
+가로 광선인 **Beam**과 **Beam Trail**은 [Beam Strip](preview-vkfx-library.png)에 있습니다. 세로 조명은 **Beams**에, 나머지 네 모드는 **Trail**에 있습니다.
+
+| 모드 | Beam Strip 및 Trail 프리셋 |
 | --- | --- |
 | Beam | Soft Light, Diamond Beam, Focused Light |
 | Beam Trail | Thin Energy, Magic Streak, Razor Echo |
@@ -63,7 +85,7 @@
 
 ## 고급 노이즈
 
-PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일링 패널에 **고급 노이즈**가 나타납니다. 새 소재는 기본으로 켜져 있고, 이 설정이 없는 예전 프리셋은 기존 수식을 유지합니다. 켜면 5차 보간과 옥타브 가중치 정규화를 적용합니다.
+PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 변형 · 심리스 탭에 **고급 노이즈**가 나타납니다. 새 소재는 기본으로 켜져 있고, 이 설정이 없는 예전 프리셋은 기존 수식을 유지합니다. 켜면 5차 보간과 옥타브 가중치 정규화를 적용합니다.
 
 **시간 심리스**까지 켜면 주기적인 3D 격자의 시간축을 따라 노이즈가 변합니다. 시작과 끝을 연결하기 위해 배속과 길이에 맞춰 이동 범위를 조절하며, 짧은 이동은 왕복합니다. 시간에 따라 변하는 Domain Warp나 Simplex, Value 알고리즘을 사용할 때는 두 장면을 혼합하는 방식으로 전환합니다.
 
@@ -72,7 +94,7 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 [게임 VFX 설정과 출력 가이드](docs/GAME-VFX.md) · [Pattern 편집](preview-vfx-pattern.png) · [Ring 프리셋 선택](preview-vfx-ring.png)
 
 - **전체 용도**에서 형태 · 마스크, 노이즈 · 디졸브, 흐름 · 왜곡, 타격 · 폭발, 광선 · 궤적, 전기 · 글리치로 찾습니다. 프리셋과 내 소재 탭은 생성기별 필터도 지원합니다. 즐겨찾기와 최근 사용은 같은 생성기에서 선택한 프리셋도 각각 표시합니다.
-- 16개 생성기 안에 91개 모드가 있습니다. 예를 들어 Pattern은 27개 프리셋을 Grid, Dots, Checker, Tiles, Lines, Fabric, Symmetry로 묶었습니다. **Pattern → Dots → DotMatrix**처럼 선택합니다.
+- 16개 생성기 안에 79개 모드가 있습니다. 예를 들어 Pattern은 27개 프리셋을 Grid, Dots, Checker, Tiles, Lines, Fabric, Symmetry로 묶었습니다. **Pattern → Dots → DotMatrix**처럼 선택합니다.
 - 상위 설정을 켜면 관련 값이 나타납니다. 예를 들어 링 개수를 2 이상으로 올리면 링 간격이 나타나고, 흐름 강도를 올리면 반복과 속도를 조절할 수 있습니다. 숨긴 값은 유지합니다.
 
 - **생성기**에서 16개 그룹 중 하나를 고릅니다. 카드 왼쪽 위의 숫자를 클릭하면 해당 생성기의 프리셋만 열립니다. 생성기 탭으로 돌아오면 필터가 해제됩니다. 오른쪽에서 **모드**를 고르면 해당 모드의 첫 프리셋을 적용합니다. 하위 프리셋이 두 개 이상인 경우에만 **프리셋**이 표시됩니다.
@@ -85,7 +107,7 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 
 [Silk Smoke 원본 보기](preview-silk-smoke.png) · [8개 프리셋 비교](preview-flow.png) · [편집 화면](preview-flow-editor.png)
 
-**Flow → Filament → Silk Smoke**를 선택하고 알파 보기에서 실선과 빛막의 겹침을 확인합니다. 얇은 결은 원본 해상도에서 가장 잘 보입니다. Filament와 Silk에서만 프리셋 선택기가 표시됩니다.
+**Flow → Filament → Silk Smoke**를 선택하고 알파 보기에서 실선과 빛막의 겹침을 확인합니다. 얇은 결은 원본 해상도에서 가장 잘 보입니다. 하위 프리셋이 여러 개인 경우에만 프리셋 선택기가 표시됩니다.
 
 | 모드 | 프리셋 | 표현 |
 | --- | --- | --- |
@@ -98,7 +120,7 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 
 - **실선 · 입자**에서 밀도, 두께, 밝기와 입자를 조정합니다. **빛막 · 겹침**에서는 밝기, 접힘, 겹 수, 끊김과 가장자리 발광을 조정합니다. Profile Curve는 실선과 빛막 가장자리의 단면입니다.
 - 공간 심리스는 Auto와 Tile Lock을 함께 쓰고, 시간 심리스는 별도로 켭니다. 미리보기에서는 크기에 따라 흐름을 4·7·12단계로 추적하며 내보내기는 12단계입니다. 작은 미리보기와 내보낸 이미지에서 미세한 결은 다를 수 있습니다.
-- 기존 Curl Noise, Flow Turbulence, MarbleNoise는 Flow에서 각각 별도 모드로 선택합니다. 이 세 소재는 기존 수식과 고유 파라미터를 유지합니다.
+- Flow의 Distortion에는 Curl Noise, Flow Turbulence, DistortionWave가 있고 Marble에는 Liquid Marble과 MarbleNoise가 있습니다.
 - MetaBalls, Plasma, PlasmaV2, WaterTurbulence와 구형 Caustics는 기본 라이브러리에서 제외했습니다. 저장 파일은 계속 읽을 수 있습니다. Ring의 Plasma Ring과 Beams의 Plasma Beam, Water의 Surface / Refractive / Voronoi / Flow Caustics는 유지했습니다.
 
 ### 방향성 노이즈와 물빛
@@ -106,10 +128,10 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 [새 프리셋 13개 비교](preview-water-noise.png) · [Water 편집 화면](preview-water-editor.png)
 
 - **Noise**에서 Gabor Directional은 방향과 주파수, 대역폭으로 결을 만듭니다. Hybrid Multifractal은 큰 무늬와 작은 디테일의 연동을 조절합니다. Flow에 있는 Curl Noise는 벡터의 방향 투영과 크기를 섞은 흑백 마스크입니다. 별도의 RG 벡터 맵 내보내기는 지원하지 않습니다.
-- **Flow**에서 Flow Turbulence는 흐름을 따라 밀도를 이동시킵니다. 이류 단계를 높이면 이동 경로가 부드러워지고 연산량이 늘어납니다. Clouds의 Pyroclastic Billow는 팽창과 접힘을 조절해 폭발 구름을 만듭니다.
+- **Flow**에서 Flow Turbulence는 흐름을 따라 밀도를 이동시킵니다. 이류 단계를 높이면 이동 경로가 부드러워지고 연산량이 늘어납니다. Noise → Clouds의 Pyroclastic Billow는 팽창과 접힘을 조절해 폭발 구름을 만듭니다.
 - **Water**의 기본은 Sunlit Pool입니다. [Surface Caustics 4종 비교](preview-surface.png)에서 왼쪽 위부터 반짝이는 물결, 겹친 빛막(Silk Refraction), 청록빛 수면(Turquoise Lagoon), 잔파도(Rippled Reef)를 확인할 수 있습니다. 빛줄기 폭, 겹침과 빛막 폭·밝기를 따로 조절합니다. 색상은 RGB에서 확인하고, 흑백 마스크로 쓸 때는 청록색을 0으로 조절하세요.
 - Refractive Caustics 모드의 프리셋에서 Swimming Pool, Shallow Water, Deep Ocean, Crystal Water를 고를 수 있습니다. 물결의 곡률로 빛이 모이는 위치를 근사합니다. Crystal Water는 색 분산이 켜져 있으니 RGBA로 확인하세요.
-- **Voronoi Caustics**에는 Stylized와 Lava Web, **Flow Caustics**에는 Magic Liquid와 Energy Caustics가 있습니다. 새 물빛 모드의 Profile Curve는 빛줄기의 단면을, 새 노이즈는 밝기를 조절합니다.
+- **Water → Stylized Caustics**에 Stylized, Lava Web, Magic Liquid, Energy Caustics를 모았습니다. 새 물빛 모드의 Profile Curve는 빛줄기의 단면을, 새 노이즈는 밝기를 조절합니다.
 - 소재 탭의 **Flow / Curl**은 다른 생성기에도 적용할 수 있습니다. 흐름 강도를 0보다 크게 설정하세요. 공간 심리스는 Auto와 Tile Lock을 함께 쓰면 새 모드 자체의 주기가 적용됩니다. 시간 심리스는 별도로 켜세요. 공통 흐름이나 Domain Warp까지 움직일 경우 두 시점을 혼합해 루프를 연결합니다.
 
 ### 통합한 프리셋 위치
@@ -123,12 +145,12 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 | Gradient | Glow |
 | Pattern | Grid, Dots, Checker, Tiles, Lines, Fabric, Weave, Symmetry |
 | Noise | PixelNoise, StripeNoise, GeoRelief, FractalCamo |
-| Clouds | Lava |
+| Noise → Clouds / Ridge | Cloud, Smoke, ToxicCloud, Pyroclastic Billow / Wrinkle, AbsNoise, Lava |
 | Noise | Grunge, Squiggles |
 | Ring | Ripple, Wood |
 | Energy Wave | Aurora |
 | Spiral | Portal, Twirl |
-| Water | DistortionWave |
+| Flow → Distortion | DistortionWave |
 
 Grain은 기본 목록에서 제거했습니다. PixelNoise는 Noise에서 사각 픽셀 무늬를 생성합니다. 기존 저장본의 소재 ID와 고유 설정은 유지됩니다.
 
@@ -212,7 +234,7 @@ Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 �
 
 ## 심리스 타일링 생성
 
-오른쪽 **심리스 타일링** 패널에서 공간과 시간을 독립적으로 켭니다. 공간 설정은 레이어별로 Auto 또는 수동 방식을 선택합니다. 축, 반복 횟수(1~12), 경계 혼합 폭과 감쇠는 전체 출력에 적용합니다. 공간 심리스를 켜면 **Tile Lock**이 기본으로 적용됩니다.
+오른쪽 **변형 · 심리스** 탭에서 공간과 시간을 독립적으로 켭니다. 공간 설정은 레이어별로 Auto 또는 수동 방식을 선택합니다. 축, 반복 횟수(1~12), 경계 혼합 폭과 감쇠는 전체 출력에 적용합니다. 공간 심리스를 켜면 **Tile Lock**이 기본으로 적용됩니다.
 
 - 이동은 순환하고 회전은 90° 간격으로 맞춥니다. 반복 축의 스케일은 1, 1/2, 1/3처럼 정수 반복 횟수의 역수로 맞춥니다. 잠금을 켜는 것만으로 원본 값이 덮어써지지는 않습니다. 잠금을 끄면 자유 변형으로 돌아갑니다.
 - Auto에서 **주기 생성**이 표시되면 소재 수식에서 주기를 맞춥니다. 체커와 직조 패턴의 셀 개수, 벽돌 행 수 등은 필요할 때 짝수로 맞춥니다. 적용값은 Tile Lock 아래에서 확인하세요. 이 경로는 끝 픽셀을 복제하지 않고 각 픽셀 중심에서 한 주기를 샘플링합니다.
@@ -257,6 +279,8 @@ Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 �
 
 게임 VFX 전용 형식은 현재 프레임 PNG입니다. GIF와 시트에는 기본 합성이 적용됩니다.
 
+**Flipbook 미리보기**는 [시트 미리보기](preview-vkfx-player.png)를 누르면 시작합니다. WebGL 2를 사용합니다. 보간, 반복, 속도, 탐색, 1/2~1/32 축소, 확대와 배경을 조절할 수 있습니다. [경계 혼입 위험](preview-vkfx-mip.png)은 필터가 읽을 수 있는 범위를 빨갛게 표시합니다. 실제 색은 표시를 꺼서 확인하세요.
+
 **Flipbook 경계 보호**는 내보내기 → Flipbook · 애니메이션 시트 PNG에서 설정합니다. 기본 여백은 0px입니다. 게임용으로는 한쪽 여백 2~4px, 픽셀 확장과 UV 보호 켜기를 권장합니다. 원본 크기는 유지됩니다. 재생할 때 JSON의 `uvMin`과 `uvMax` 또는 화면에 표시된 셀 UV 배율과 오프셋을 사용하세요. [설정 화면](preview-flipbook.png) · [UV 계산 방법](docs/GAME-VFX.md#flipbook)
 
 GIF 시간은 1/100초 단위이며 프레임 지연을 분산해 총 재생 길이를 맞춥니다. 프레임이 많을수록 파일이 커질 수 있습니다. GIF(Graphics Interchange Format)는 CompuServe Incorporated가 정의한 형식입니다.
@@ -269,13 +293,13 @@ GIF 시간은 1/100초 단위이며 프레임 지연을 분산해 총 재생 길
 
 ## 개발과 확인
 
-`index.html`, `style.css`, `catalog.js`, `model.js`, `post-shader.js`, `renderer.js`, `gif.js`, `layout.js`, `view.js`, `vfx.js`, `game-panel.js`, `flipbook.js`, `app.js`를 수정한 뒤 `node build.mjs`를 실행하면 단일 파일 `Ember.html`을 다시 만듭니다.
+`index.html`, `style.css`, `catalog.js`, `model.js`, `post-shader.js`, `renderer.js`, `gif.js`, `layout.js`, `view.js`, `vfx.js`, `game-panel.js`, `images.js`, `flipbook.js`, `flipbook-player.js`, `app.js`를 수정한 뒤 `node build.mjs`를 실행하면 단일 파일 `VKFX.html`과 호환용 `Ember.html`을 다시 만듭니다.
 
 `node verify.mjs`는 프리셋 검증·잘못된 입력·노멀맵·채널 패킹·시트 배치와 UV·단일 파일 묶음을 검사하고 `.qa/encoder.gif`를 생성합니다. GIF 픽셀과 프레임은 별도 이미지 디코더로 검사했습니다. 실제 브라우저에서 레이어 복제·실행 취소·재생·샘플·PNG/GIF/시트/노멀맵/패킹/JSON 다운로드를 확인했습니다. Chrome에서 게임 VFX 설정이 포함된 프리셋 JSON을 다시 불러오고 레이어 연결을 확인했습니다.
 
 이전 구현은 `backup-v1/`에 보관했습니다.
 
-이번 극좌표·디렉셔널 블러·UI 업데이트 이전 파일은 같은 폴더의 `backup-before-polar-ui/`에 보관했습니다. 실행 파일은 계속 `Ember.html`입니다. 이미 열어둔 경우 새로고침하거나 닫았다가 다시 열어주세요.
+이번 극좌표·디렉셔널 블러·UI 업데이트 이전 파일은 같은 폴더의 `backup-before-polar-ui/`에 보관했습니다. 실행 파일은 `VKFX.html`입니다. 이미 열어둔 경우 새로고침하거나 닫았다가 다시 열어주세요.
 
 ## 다른 컴퓨터와 로컬 기록
 

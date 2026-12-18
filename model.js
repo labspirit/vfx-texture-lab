@@ -13,11 +13,12 @@ const effectIds=EmberEffects.entries.map(({name,label,family})=>materials.push([
 for(const entry of EmberEffects.entries)if(['Fire','Electric'].includes(entry.family))retired.add(entry.name);
 const firstFluid=materials.length;
 const fluidIds=EmberAquatic.entries.map(({name,label,group})=>materials.push([name,label,group==="Noise"?"noise":"natural"])-1);
+const imageType=materials.push(['Image','이미지','image'])-1;
 const fluid=l=>EmberAquatic.entries[l.type-firstFluid];
 const materialOrder=[...fluidIds,...waveIds,...effectIds,...originalOrder].filter(i=>!retired.has(materials[i][0]));
 const isWave=l=>l.type>=firstWave&&l.type<firstEffect;
 const isEffect=l=>l.type>=firstEffect&&l.type<firstFluid;
-const hasSection=l=>l.type>=firstWave;
+const hasSection=l=>l.type>=firstWave&&l.type!==imageType;
 function lengthCurves(l){
  return !!fluid(l)?.width||isWave(l)||isEffect(l)&&EmberEffects.entries[l.type-firstEffect].family==='Beams';
 }
@@ -39,6 +40,7 @@ const tileMethods={
  cellular:'Periodic Cellular',mirror:'Mirror',blend:'Offset Blend',beam:'Axis + Fade'
 };
 function tileMethod(layer){
+ if(layer.type===imageType)return 'uv';
  if(layer.tileMethod && layer.tileMethod!=='auto')return layer.tileMethod;
  const [name,,category]=materials[layer.type];
  if(fluid(layer))return 'periodic';
@@ -123,6 +125,10 @@ function validate(input){
  const method=l.tileMethod??(input.tiling===true&&input.tileX===undefined?'blend':'auto');
  if(typeof method!=='string'||!Object.hasOwn(tileMethods,method))throw Error('알 수 없는 타일링 방식입니다.');
  v.tileMethod=method;
+ if(type===imageType){
+  if(!/^[a-f0-9]{64}$/.test(l.image)||!['rgba','luma','r','g','b','a'].includes(l.imageChannel)||l.values!==undefined)throw Error('이미지 레이어 설정 오류');
+  v.image=l.image;v.imageChannel=l.imageChannel;
+ }
  if(fluid(l)?.kernel==='trail')for(const k of ['headCurve','lengthCurve'])if(l[k]!==undefined)v[k]=EmberWave.validate(l[k]);
  if(lengthCurves(l))for(const k of ['widthCurve','fadeCurve'])if(l[k]!==undefined)v[k]=EmberWave.validate(l[k]);
  if(l.profile!==undefined)v.profile=EmberWave.validate(l.profile);
@@ -180,9 +186,9 @@ function validate(input){
 function parse(data){
  if(data?.format==='ember-texture-studio'&&data.version===2)return validate(data.state);
  if(data?.format==='ember-texture'&&data.version===1&&data.state){const old=data.state,s=defaults(),map=[4,1,0,3,9,2];if(!Number.isInteger(old.type)||map[old.type]===undefined)throw Error('이전 프리셋의 소재가 올바르지 않습니다.');s.layers=[layer(map[old.type])];const l=s.layers[0];for(const [to,from]of [['noise','scale'],['distort','distortion'],['seed','seed']])if(typeof old[from]==='number')l[to]=old[from];l.scaleX=Math.max(.1,Math.min(3,(old.width||.55)/.55));s.stops=stops(palettes[['Fire','Ice','Plasma','Toxic','B/W'][old.palette]||'Fire']);s.resolution=data.resolution||512;s.time=data.phase||0;return validate(s);}
- throw Error('Ember 프리셋 JSON 파일을 선택해주세요.');
+ throw Error('VKFX 프리셋 JSON 파일을 선택해주세요.');
 }
 function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size,axis)=>(tileable===true||tileable?.[axis])?(tileable?.tileLock===false?((n%(size-1)+(size-1))%(size-1)):(n+size)%size):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h,'tileY')*w+coord(x,w,'tileX'))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
 function pack(image,normal,channels){const result=new Uint8ClampedArray(image.data.length),source={r:0,g:1,b:2,a:3};for(let i=0;i<result.length;i+=4)for(let c=0;c<4;c++){const key=channels[c];result[i+c]=key==='one'?255:key==='zero'?0:key==='nx'?normal.data[i]:key==='ny'?normal.data[i+1]:key==='nz'?normal.data[i+2]:image.data[i+source[key]];}return{data:result,width:image.width,height:image.height};}
-globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firstEffect,isEffect,hasSection,isWave,defaultProfile,nativeTile,locked,tileLayer,supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
+globalThis.EmberModel={imageType,lengthCurves,lengthPoints,dimensions,fluid,firstWave,firstEffect,isEffect,hasSection,isWave,defaultProfile,nativeTile,locked,tileLayer,supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
 })();

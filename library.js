@@ -54,12 +54,14 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  const searchTerms=new Map(presetOrder.map(id=>{
   const [name,label,cat]=M.materials[id],group=groupOf(id);
   const words=[name,nameOf(id),label,G.modeName({type:id}),group.title,group.usage,G.familyOf(id),oldCategories.get(cat)];
+  if(group.title==='Beam Strip')words.push('Trail 빔');
+  if(name==='DistortionWave')words.push('Water');
   if(name==='Twirl'||name==='DistortionWave')words.push('Warp');
   return [id,words.join(' ').toLowerCase()];
  }));
- const activeMode=()=>groupOf(layer().type).modes.find(m=>m.name===G.modeName(layer()));
+ const activeMode=()=>G.groupFor(layer()).modes.find(m=>m.name===G.modeName(layer()));
  $('flow-mode').onchange=e=>{
-  const mode=groupOf(layer().type).modes[Number(e.target.value)];
+  const mode=G.groupFor(layer()).modes[Number(e.target.value)];
   selectType(mode.types[0],$('keep-settings').checked,true);
  };
  $('reset-flow-mode').onclick=e=>{
@@ -105,6 +107,48 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   cards.set(id,{card,pick,star,label,canvas,browse});
  }
 
+ const bank=VKFXImages;
+ async function useImage(item){
+  try{
+   await bank.decode(item);
+   applyLayer({...M.layer(M.imageType),name:item.name.slice(0,32),blend:'normal',image:item.id,imageChannel:'rgba'});
+   status(item.name+' · '+item.bitmap.width+' × '+item.bitmap.height+(item.stored===false?' · 임시 사용 중, JSON으로 보관하세요.':''));
+  }catch(e){status(e.message);}
+ }
+ function images(query){
+  const list=$('image-list');
+  list.replaceChildren();
+  for(const entry of [...bank.assets.values()].reverse()){
+   if(!entry.name.toLowerCase().includes(query))continue;
+   const row=document.createElement('div'),b=button('',()=>useImage(entry)),img=document.createElement('img'),label=document.createElement('span');
+   row.className='material-card';img.loading='lazy';img.alt='';
+   img.src=entry.url??=URL.createObjectURL(entry.blob);
+   label.textContent=entry.name;b.title=entry.name;
+   b.setAttribute('aria-pressed',String(layer().image===entry.id));
+   b.append(img,label);row.append(b);list.append(row);
+  }
+  return list.childElementCount;
+ }
+ async function importFiles(files){
+  if(!files.length)return;
+  await bank.ready;
+  let first,failed=0,error;
+  for(const file of files){
+   try{const asset=await bank.register(file,file.name);first??=asset;}
+   catch(e){failed++;error=e.message;}
+  }
+  $('search').value='';
+  showTab('images');
+  if(first)await useImage(first);
+  if(failed)status(failed+'장 불러오기 실패 · '+error);
+ }
+ $('import-image').onclick=()=>$('image-files').click();
+ $('image-files').onchange=e=>{importFiles([...e.target.files]);e.target.value='';};
+ for(const root of [$('library'),$('stage')]){
+  root.ondragover=e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault();};
+  root.ondrop=e=>{e.preventDefault();if(!document.querySelector('dialog[open]'))importFiles([...e.dataTransfer.files]);};
+ }
+ bank.ready.then(()=>{if(tab==='images')filter();});
  function filter(){
   const query=$('search').value.trim().toLowerCase(),category=$('category').value;
   lastFilteredType=layer().type;
@@ -114,9 +158,19 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   // A user can star multiple presets from one generator.
   const grouped=tab==='generators'&&mode==='all';
   $('materials').classList.toggle('grouped',grouped);
-  $('materials').hidden=tab==='saved';
+  const imageTab=tab==='images';
+  $('category').disabled=imageTab;
+  $('image-list').hidden=!imageTab;
+  $('materials').hidden=tab==='saved'||imageTab;
   $('saved-list').hidden=tab!=='saved';
-  document.querySelector('.library-modes').hidden=tab==='saved';
+  document.querySelector('.library-modes').hidden=tab==='saved'||imageTab;
+  if(imageTab){
+   const n=images(query);
+   $('library-results').textContent=n+' / '+bank.assets.size;
+   $('empty-library').hidden=n>0;
+   $('empty-library').textContent=bank.assets.size?'검색 결과가 없습니다.':'이미지를 이곳에 놓거나 아래에서 불러오세요.';
+   return;
+  }
   // Show the actual matched preset, including its thumbnail and favorite,
   // rather than always showing the first member of the generator.
   const visible=new Map();
@@ -153,7 +207,12 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
     if(!(record.name+' '+groupOf(id).title+' '+nameOf(id)).toLowerCase().includes(query))continue;
     count++;
     const row=document.createElement('div');
-    const load=button(record.name,()=>{remember(id);applyLayer(M.clone(record.layer));});
+    const load=button(record.name,async()=>{
+     try{
+      if(record.layer.image)await bank.decode(bank.get(record.layer.image));else remember(id);
+      applyLayer(M.clone(record.layer));
+     }catch(e){status(e.message);}
+    });
     const detail=document.createElement('small');
     detail.textContent=groupOf(id).title+' · '+nameOf(id);
     load.append(detail);
@@ -212,7 +271,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   }catch(e){$('preset-error').textContent=e.message;}
  };
  function sync(){
-  const group=groupOf(layer().type);
+  const group=G.groupFor(layer());
   const mode=activeMode();
   if(lastGroup!==group){
    lastGroup=group;
@@ -235,6 +294,8 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   }else if(!custom)placeholder?.remove();
   $('material').value=custom?'':layer().type;
   if(lastFilteredType!==layer().type)filter();
+  else if(tab==='images')for(const el of $('image-list').querySelectorAll('button'))
+   el.setAttribute('aria-pressed',String(!!layer().image&&bank.get(layer().image)?.url===el.querySelector('img').src));
  }
  function thumbnails(){
   const scene=M.newScene();

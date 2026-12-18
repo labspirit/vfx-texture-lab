@@ -11,12 +11,50 @@ globalThis.EmberVFX=(()=>{
   check(raw&&typeof raw==='object'&&!Array.isArray(raw));
   const out={...defaults,...raw};
   const layer=k=>typeof k==='string'&&/^layer[0-7]$/.test(k)&&Number(k[5])<count;
-  check(Array.isArray(out.pack)&&out.pack.length===4&&out.pack.every(k=>typeof k==='string'&&(Object.hasOwn(inputs,k)||layer(k))));
+  const captures={};
+  if(raw.captures!==undefined){
+   check(raw.captures&&typeof raw.captures==='object'&&!Array.isArray(raw.captures));
+   for(const [id,parts] of Object.entries(raw.captures)){
+    check(/^capture[0-3]$/.test(id)&&Array.isArray(parts)&&parts.length>0&&parts.length<=32);
+    captures[id]=parts.map(({scene,mode,bypass,weight})=>{
+     check(scene&&!scene.game?.captures&&typeof bypass==='boolean'&&Number.isFinite(weight)&&weight>=0&&weight<=1);
+     check(['luma','a','mask','edge','dissolve','flow','warp','game','solo0','solo1','solo2','solo3'].includes(mode));
+     return {scene:EmberModel.validate(scene),mode,bypass,weight};
+    });
+   }
+  }
+  check(Array.isArray(out.pack)&&out.pack.length===4&&out.pack.every(k=>typeof k==='string'&&(Object.hasOwn(inputs,k)||layer(k)||Object.hasOwn(captures,k))));
   check(out.source==='a'||layer(out.source));
   for(const [k,[a,b]] of Object.entries(ranges))check(Number.isFinite(out[k])&&out[k]>=a&&out[k]<=b);
   for(const [k,v] of Object.entries(defaults))if(typeof v==='boolean')check(typeof out[k]==='boolean');
   check(['curl','gradient'].includes(out.vector)&&['add','alpha','premul'].includes(out.blend)&&['dark','light','check'].includes(out.background));
-  return Object.fromEntries(Object.keys(defaults).map(k=>[k,k==='pack'?out.pack.slice():out[k]]));
+  const clean=Object.fromEntries(Object.keys(defaults).map(k=>[k,k==='pack'?out.pack.slice():out[k]]));
+  if(raw.captures)clean.captures=captures;
+  return clean;
+ }
+ // Store frozen procedural inputs, not viewport pixels. This keeps output resolution
+ // independent of preview quality and keeps the preset portable. Flatten RGB mixes.
+ const luma=[.2126,.7152,.0722];
+ function capture(state,index,mode,channel,bypass){
+  const {captures={},...game}=state.game??defaults;
+  const frozen=EmberModel.clone({...state,game:{...game,pack:game.pack.map(k=>captures[k]?'zero':k)}});
+  const parts=new Map();
+  function add(view,amount){
+   const saved=view.startsWith('solo')&&captures[game.pack[Number(view[4])]];
+   for(const {scene,mode,bypass:fx,weight} of saved||[{scene:frozen,mode:view,bypass,weight:1}]){
+    const key=JSON.stringify([scene,mode,fx]);
+    const item=parts.get(key)||{scene,mode,bypass:fx,weight:0};
+    item.weight=Math.min(1,item.weight+amount*weight);
+    parts.set(key,item);
+   }
+  }
+  if(mode==='packedRGB')luma.forEach((v,i)=>add('solo'+i,v));
+  else add(mode==='base'?(channel==='alpha'?'a':'luma'):mode,1);
+  if(parts.size>32)throw Error('합성한 캡처가 너무 많습니다. 원본 보기에서 패킹하세요.');
+  const id='capture'+index;
+  const settings=state.game??=EmberModel.clone(defaults);
+  settings.captures={...captures,[id]:[...parts.values()]};
+  settings.pack[index]=id;
  }
  function remap(settings,old,next){
   function key(k,fallback){
@@ -104,6 +142,7 @@ globalThis.EmberVFX=(()=>{
  const buffers=new WeakMap();
  function render(renderer,scene,options,mode){
   const g=scene.game??defaults,cache=Object.create(null);
+  const {resolution:sceneResolution,dimensions:sceneDimensions}=scene;
   const [width,height]=EmberModel.dimensions(scene,options.size);
   let target=buffers.get(renderer);
   if(!target){target=document.createElement('canvas');buffers.set(renderer,target);}
@@ -115,6 +154,18 @@ globalThis.EmberVFX=(()=>{
   const image=()=>composite??=read(scene);
   function get(k){
    if(cache[k])return cache[k];
+   if(k.startsWith('capture')){
+    const sums=new Float32Array(width*height);
+    for(const part of g.captures[k]){
+     const scene={...part.scene,resolution:sceneResolution};
+     if(sceneDimensions)scene.dimensions=sceneDimensions;else delete scene.dimensions;
+     const opts={...options,time:scene.time,bypass:part.bypass};
+     const pixels=render(renderer,scene,opts,part.mode).data;
+     for(let i=0,j=0;i<sums.length;i++,j+=4)
+      sums[i]+=part.weight*(pixels[j]*luma[0]+pixels[j+1]*luma[1]+pixels[j+2]*luma[2])*pixels[j+3]/255;
+    }
+    return cache[k]=new Uint8ClampedArray(sums);
+   }
    if(k.startsWith('layer')){
     // Preserve GPU slots across isolated draws so layers reuse their field cache.
     const index=Number(k[5]);
@@ -146,6 +197,7 @@ globalThis.EmberVFX=(()=>{
    }
   }
   const mono=k=>write([k,k,k,'one']);
+  if(mode==='luma')return image();
   if(mode==='pack')write(g.pack);
   else if(mode==='packedRGB')write([...g.pack.slice(0,3),'one']);
   else if(mode.startsWith('solo'))mono(g.pack[Number(mode[4])]);
@@ -173,5 +225,5 @@ globalThis.EmberVFX=(()=>{
   }else mono(mode);
   return {width,height,data};
  }
- return {defaults,inputs,ranges,validate,remap,png,dissolve,flow,render};
+ return {defaults,inputs,ranges,validate,capture,remap,png,dissolve,flow,render};
 })();

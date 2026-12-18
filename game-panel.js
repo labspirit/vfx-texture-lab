@@ -1,4 +1,4 @@
-globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange}){
+globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange,baseChannel}){
  const V=EmberVFX,$=id=>document.getElementById(id);
  const root=$('game-panel'),controls=[],letters='RGBA';
  const views={base:'원본',packedRGB:'패킹 · RGB',solo0:'패킹 · R',solo1:'패킹 · G',solo2:'패킹 · B',solo3:'패킹 · A',
@@ -21,6 +21,11 @@ globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange})
   mode=next;preview.value=mode;
   $('vfx-open').textContent=mode==='base'?'VFX':views[mode]+' ×';
   $('vfx-open').setAttribute('aria-pressed',String(mode!=='base'));
+  for(const b of document.querySelectorAll('[data-solo]'))b.setAttribute('aria-pressed',String(mode==='solo'+b.dataset.solo));
+  for(const b of document.querySelectorAll('[data-channel]')){
+   if(mode==='base')b.setAttribute('aria-pressed',String(b.dataset.channel===baseChannel()));
+   else b.setAttribute('aria-pressed','false');
+  }
   for(const b of document.querySelectorAll('[data-vfx]'))b.setAttribute('aria-pressed',String(b.dataset.vfx===mode));
   requestDraw();
  }
@@ -78,6 +83,7 @@ globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange})
  auto.onclick=()=>update(g=>g.pack=Array.from(letters,(_,i)=>state().layers[i]?'layer'+i:i===3?'one':'zero'));
  packed.append(auto);
  number(packed,'normal','노멀 강도',.1);choice(packed,'normalFlip','노멀 Y 반전');
+ hint(packed,'1~4 채널 보기 · Ctrl 또는 Shift + 1~4 현재 프레임 고정. 컬러는 알파를 반영한 밝기로 저장됩니다.');
  hint(packed,'레이어는 표시 여부와 관계없이 개별 농도를 사용합니다. 공통 후처리는 합성 결과에만 적용됩니다.');
  const src=$('vfx-source');
  const source=choice(src,'source','입력 마스크',{});
@@ -104,11 +110,13 @@ globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange})
  function sync(){
   const g=settings(),s=state();
   const names=s.layers.map((l,i)=>[i+1,l.name,EmberModel.materials[l.type][0]].join(' · '));
-  const next=JSON.stringify(names);
+  for(const b of document.querySelectorAll('[data-solo]'))b.classList.toggle('captured',g.pack[Number(b.dataset.solo)].startsWith('capture'));
+  const shots=Object.fromEntries(Object.keys(g.captures??{}).map(k=>[k,'고정 이미지 · '+letters[k.slice(-1)]]));
+  const next=JSON.stringify([names,shots]);
   if(signature!==next){
    const layers=Object.fromEntries(names.map((label,i)=>['layer'+i,label]));
    options(source,{a:'합성 농도',...layers});
-   for(const pair of packInputs)for(const el of pair)options(el,{...layers,...V.inputs});
+   for(const pair of packInputs)for(const el of pair)options(el,{...shots,...layers,...V.inputs});
    signature=next;
   }
   for(const [key,el] of controls){

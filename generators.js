@@ -15,7 +15,7 @@
   ['Ripple','Ripple Concentric Pulse'],
   ['Spark','Spark Flare Cross StarFlare'],
   ['Spiral','Spiral SpiralV2 Swirl'],
-  ['Beams',''],['Trail',''],
+  ['Beams',''],['Beam Strip',''],['Trail',''],
   ['Petals','Flower'],
   ['Tiles','RandomTiles PyramidPattern Bricks Mosaic'],
   ['Lines','Zigzag Crosshatch Scanline FlowLines Stripe'],
@@ -35,8 +35,8 @@
   Lines:'Pattern',Symmetry:'Pattern',Grunge:'Noise',Ripple:'Ring',Portal:'Spiral',
   Petals:'Radial Burst',Spark:'Radial Burst',Fabric:'Grid',
   PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',FractalCamo:'Noise',MarbleNoise:'Flow',
-  Lava:'Clouds',Squiggles:'Grunge',Wood:'Ripple',Aurora:'Energy Wave',
-  Twirl:'Portal',DistortionWave:'Water'
+  Clouds:'Noise',Lava:'Noise',Squiggles:'Grunge',Wood:'Ripple',Aurora:'Energy Wave',
+  Twirl:'Portal',DistortionWave:'Flow'
  };
  const groups=[],byType=new Map(),sourceByType=new Map();
  const familyOf=id=>sourceByType.get(id)??byType.get(id).title;
@@ -65,7 +65,10 @@
    modes.push(...modes.splice(0,3));
    modes.unshift(...EmberEffects.families.Spotlight.map(m=>m[0]));
   }
-  const added=EmberAquatic.entries.filter(e=>e.group===title).map(e=>e.name);
+  const added=EmberAquatic.entries.filter(e=>{
+   if(e.kernel==='trail')return title===(EmberParameters[e.name][0][4]<2?'Beam Strip':'Trail');
+   return e.group===title;
+  }).map(e=>e.name);
   const existing=[...modes,...names.split(' ').filter(Boolean)];
   if(title==='Flow')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='filaments')-Number(EmberAquatic.byName.get(a).kernel==='filaments'));
   if(title==='Water')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='sheet')-Number(EmberAquatic.byName.get(a).kernel==='sheet'));
@@ -81,7 +84,7 @@
  }
 
  // Sort the library by construction method, keeping every saved material ID.
- const order=['Shape','Gradient','Pattern','Noise','Voronoi','Clouds','Flow','Water','Ring','Spiral','Radial Burst','Beams','Trail','Energy Wave','Electric','Glitch'];
+ const order=['Shape','Gradient','Pattern','Noise','Voronoi','Flow','Water','Ring','Spiral','Radial Burst','Beams','Beam Strip','Trail','Energy Wave','Electric','Glitch'];
  groups.sort((a,b)=>order.indexOf(a.title)-order.indexOf(b.title));
  for(const [id,[name]] of M.materials.entries())if(!byType.has(id))byType.set(id,{title:name,primary:id,types:[id]});
 
@@ -95,6 +98,11 @@
  for(const [mode,names] of [
   ['Base Noise','PerlinNoise FbmNoise SimplexNoise'],
   ['Grunge','Grunge GrungeV2 Squiggles'],
+  ['Clouds','Cloud Smoke ToxicCloud'],
+  ['Ridge','Wrinkle AbsNoise Lava'],
+  ['Cells','VoronoiNoise VoronoiCell Cell'],
+  ['Cell Edge','CellularEdge Crystal'],
+  ['Marble','MarbleNoise'],
   ['Ring','Ring EnergyRing AuraRing Halo'],
   ['Wave Ring','WaveRingSine WaveRingNoisy WaveRingSquare WaveRingDouble'],
   ['Ripple','Ripple Concentric Pulse'],
@@ -104,10 +112,10 @@
  ])for(const name of names.split(' '))variants.set(name,mode);
  const uses=[
   ['형태 · 마스크',['Shape','Gradient','Pattern']],
-  ['노이즈 · 디졸브',['Noise','Voronoi','Clouds']],
+  ['노이즈 · 디졸브',['Noise','Voronoi']],
   ['흐름 · 왜곡',['Flow','Water','Spiral']],
   ['타격 · 폭발',['Ring','Radial Burst']],
-  ['광선 · 궤적',['Beams','Trail','Energy Wave']],
+  ['광선 · 궤적',['Beams','Beam Strip','Trail','Energy Wave']],
   ['전기 · 글리치',['Electric','Glitch']]
  ];
  for(const [label,names] of uses)for(const title of names)groups.find(g=>g.title===title).usage=label;
@@ -115,7 +123,9 @@
   const {type}=layer,entry=M.fluid(layer),name=M.materials[type][0];
   const labels=indexedModes(entry?.kernel);
   if(labels)return labels[layer.values?.[0]??EmberParameters[name][0][4]];
-  if(entry?.group==='Water')return EmberAquatic.waterFamilies[entry.kernel];
+  if(entry?.kernel==='pyro')return 'Clouds';
+  if(['curl','advect'].includes(entry?.kernel)||name==='DistortionWave')return 'Distortion';
+  if(entry?.group==='Water')return ['web','liquid'].includes(entry.kernel)?'Stylized Caustics':EmberAquatic.waterFamilies[entry.kernel];
   if(M.isEffect(layer)){
    const {kernel}=EmberEffects.entries[type-M.firstEffect];
    if(kernel==='Ring')return 'Energy Ring';
@@ -142,6 +152,12 @@
    const rank=m=>labels.includes(m.name)?labels.indexOf(m.name):labels.length;
    group.modes.sort((a,b)=>rank(a)-rank(b));
   }
+ }
+ // Old files could switch the shader mode without changing the preset ID.
+ function groupFor(layer){
+  if(M.fluid(layer)?.kernel==='trail'&&layer.values)
+   return groups.find(g=>g.title===(layer.values[0]<2?'Beam Strip':'Trail'));
+  return byType.get(layer.type);
  }
  function carrySettings(current,next){
   if(!current.values||!next.values)return;
@@ -218,5 +234,5 @@
   }
   return result;
  }
- globalThis.EmberGenerators={groups,byType,familyOf,modeName,indexedModes,carrySettings,controls,initial,sections,validate};
+ globalThis.EmberGenerators={groups,byType,groupFor,familyOf,modeName,indexedModes,carrySettings,controls,initial,sections,validate};
 })();

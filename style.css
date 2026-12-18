@@ -1,4 +1,4 @@
-/* Ember workspace: library | viewport | layer stack and properties */
+/* VKFX workspace: library | viewport | layer stack and properties */
 #profile .curve-tools,#profile .curve-coords,#profile .curve-coords label{display:flex;align-items:center;gap:5px}
 #profile select,#profile .curve-coords input{flex:1;min-width:0}
 #profile .curve-coords label{flex:1;min-width:0}
@@ -71,7 +71,7 @@ small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 .library-modes button{height:21px;background:transparent;color:#bbb}
 .library-modes button[aria-pressed=true]{background:#454545;color:white}
 .asset-scroll,.prop-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
-#materials{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(70px,5.6em),1fr));padding:2px 9px 10px;gap:7px;align-content:start}
+#materials,#image-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(70px,5.6em),1fr));padding:2px 9px 10px;gap:7px;align-content:start}
 .material-card{position:relative;min-width:0}
 .material-card>button:first-child{display:block;width:100%;height:auto;background:#393939;padding:4px;font-size:.9em}
 .material-card>button:first-child:hover{background:#545454}
@@ -135,7 +135,7 @@ small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 .prop-body nav button:hover{background:#393939}
 .prop-body nav button[aria-pressed=true]{background:#494949;box-shadow:inset 2px 0 #74a9ef}
 .prop-body nav button .icon{width:19px;height:19px}
-[data-prop="0"]{color:#f2a665}[data-prop="1"]{color:#83caff}[data-prop="2"]{color:#88c69e}
+[data-prop="0"]{color:#f2a665}[data-prop="1"]{color:#83caff}
 [data-prop="3"]{color:#eb8f92}[data-prop="4"]{color:#c3a0ed}[data-prop="5"]{color:#84c2ee}
 .prop-scroll{padding:8px;font-size:.93em}
 .prop-scroll details,.tc-panel{background:#393939;border-radius:5px;overflow:hidden;margin-bottom:6px}
@@ -235,3 +235,29 @@ progress{width:100%}
 #bolt-endpoints button+button{border-color:#ffbb6e;background:#713c19de}
 #bolt-endpoints button:active{cursor:grabbing}
 #bolt-endpoints button:hover{outline:2px solid #fff}
+
+/* Flipbook playback */
+#export-dialog:has(#sheet-player:not([hidden])){width:min(952px,96vw);max-width:96vw;display:grid;grid-template-columns:minmax(330px,395px) minmax(0,1fr);gap:0 18px}
+#export-dialog .dialog-head{grid-column:1/-1}
+#export-dialog .dialog-content{min-width:0}
+#sheet-player{min-width:0;display:flex;flex-direction:column;gap:10px;background:#262626;border-radius:5px;padding:12px}
+.player-row,.player-row label{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.player-row select{padding:1px 4px}
+.player-row output{font-size:12px;font-variant-numeric:tabular-nums;color:#c4d8ef}
+#fp-frame{min-width:92px;text-align:right}
+#fp-time{flex:1;min-width:70px}
+#fp-stage{height:clamp(215px,37vh,360px);background:#0c0e12;display:grid;overflow:auto;place-items:safe center}
+#fp-stage[data-bg=check]{background:repeating-conic-gradient(#343434 0 25%,#555 0 50%) 0/24px 24px}
+#fp-stage[data-bg=light]{background:#ddd}
+#fp-canvas{display:block;max-width:none}
+#sheet-player small{line-height:1.5}
+#channel-keys button{min-width:23px;padding:0 4px}
+#channel-keys button.captured{box-shadow:inset 0 -2px #e59846}
+@media(max-width:850px){
+ #export-dialog:has(#sheet-player:not([hidden])){grid-template-columns:100%;max-width:520px;row-gap:10px}
+}
+
+#image-list img{width:100%;display:block;aspect-ratio:1;object-fit:contain;border-radius:3px;background:repeating-conic-gradient(#1b1b1b 0 25%,#333 0 50%) 0/16px 16px}
+#image-options{display:grid;gap:6px}
+#image-name{overflow-wrap:anywhere}
+#library #import-image,#library #save-layer{font-size:.93em;padding:0 4px}

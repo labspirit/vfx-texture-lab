@@ -2,16 +2,24 @@
 
 ## 지금 사용할 수 있는 구성
 
-191개 프리셋을 16개 생성기와 91개 모드로 정리했다. 용도 필터는 라이브러리에서 찾는 위치만 결정한다. 한 이미지에 여러 용도를 조합할 때는 레이어별로 생성기를 선택한다.
+191개 프리셋을 16개 생성기와 79개 모드로 정리했다. 용도 필터는 라이브러리에서 찾는 위치만 결정한다. 한 이미지에 여러 용도를 조합할 때는 레이어별로 생성기를 선택한다.
 
 | 용도 | 생성기 | 시작 예시 |
 | --- | --- | --- |
 | 형태 · 마스크 | Shape, Gradient, Pattern | Circle의 Profile로 중심 발광 폭을 정하고 Dots로 점무늬를 추가한다. |
-| 노이즈 · 디졸브 | Noise, Voronoi, Clouds | Base Noise로 큰 덩어리를 만들고 CellularEdge로 경계를 강조한다. 흑백 마스크를 내보내 게임에서 임계값을 움직인다. |
+| 노이즈 · 디졸브 | Noise, Voronoi | Base Noise로 큰 덩어리를 만들고 CellularEdge로 경계를 강조한다. 흑백 마스크를 내보내 게임에서 임계값을 움직인다. |
 | 흐름 · 왜곡 | Flow, Water, Spiral | Filament나 Surface Caustics로 흐르는 농도 무늬를 만든다. |
 | 타격 · 폭발 | Ring, Radial Burst | Energy Ring의 Shockwave 위에 Energy Burst의 Impact Burst를 더한다. |
-| 광선 · 궤적 | Beams, Trail, Energy Wave | 2:1 또는 4:1에서 Slash Trail을 선택하고 Width와 Fade를 편집한다. |
+| 광선 · 궤적 | Beams, Beam Strip, Trail, Energy Wave | 2:1 또는 4:1에서 Slash Trail을 선택하고 Width와 Fade를 편집한다. |
 | 전기 · 글리치 | Electric, Glitch | Fork Lightning의 양 끝을 뷰포트에서 맞춘다. |
+
+### 소재 찾기
+
+- 세로 조명은 **Beams**, 가로 방향의 Beam과 Beam Trail 6종은 **Beam Strip**에서 찾는다. Trail에는 Ghost, Slash, Stinger, Sword가 남았다.
+- **Noise → Clouds**에서 Cloud, Smoke, ToxicCloud, Pyroclastic Billow를 선택한다. Ridge에는 Wrinkle, AbsNoise, Lava가 있다.
+- **Voronoi**는 Cells, Cell Edge, VoronoiFluid로 나뉜다. **Flow → Distortion**에는 Curl Noise, Flow Turbulence, DistortionWave가 있고 Marble에는 Liquid Marble과 MarbleNoise가 있다.
+- **Water**에서는 Surface, Refractive, Stylized Caustics를 선택한다. Stylized Caustics 안에 Voronoi와 Flow 기반의 네 프리셋이 있다.
+- **이미지** 탭에서 PNG, JPEG, BMP, WebP, GIF 첫 장, TGA를 선택 레이어에 적용한다. 패킹 원본의 A가 0인 영역에서 RGB를 읽을 때는 이미지 입력을 R, G, B 중 하나로 설정한다. 이때 알파에 가려진 성분을 마스크로 볼 수 있다.
 
 ## 게임 VFX 패널
 
@@ -25,6 +33,10 @@
 - 레이어 이동과 복제 후에도 원본을 따라간다. 원본을 삭제하면 해당 채널은 0, 디졸브와 Flow 입력은 합성 농도로 돌아간다. Ctrl+Z로 복구할 수 있다.
 - RGB 보기는 A를 1로 두어 투명 영역의 값도 보여준다. R/G/B/A는 개별 채널을 흑백으로 검사한다. 단독 보기 중에도 **채널 패킹 PNG**는 네 채널을 모두 저장한다.
 - [패킹 예시](../preview-game-pack.png)는 R에 링, G에 노이즈, B에 경계, A에 0을 배치했다. 일반 이미지 뷰어에서는 전부 투명해 보인다. 게임에서 데이터로 읽을 때는 sRGB 변환과 자동 알파 선곱을 피하고 채널을 따로 샘플링한다.
+
+### 뷰포트에서 채널 고정하기
+
+뷰포트에서 Ctrl+1, 2, 3, 4로 현재 이미지를 각각 R, G, B, A에 고정한다. 프레임과 생성 설정을 복사하므로 이후 레이어를 바꿔도 저장한 이미지가 유지된다. 컬러는 알파가 반영된 밝기로 변환된다. 게임 합성이나 왜곡 체크 화면을 고정하면 그 미리보기 색도 반영된다. 가이드와 뷰포트 격자는 포함하지 않는다. 숫자만 누르면 해당 채널을 확인할 수 있고, 같은 키로 원본 보기로 돌아간다. 브라우저의 탭 전환과 겹치면 Shift+숫자나 Ctrl+채널 버튼 클릭을 사용한다.
 
 ### 2. Dissolve
 
@@ -67,6 +79,15 @@
 - **픽셀 확장**을 켜면 네 변과 모서리의 가장 가까운 픽셀을 여백 끝까지 복제한다. 알파도 그대로 복사한다. 끄면 투명 RGBA 출력은 투명한 여백, 검정 배경과 흑백 출력은 검은 여백을 남긴다.
 - **UV 경계 보호**를 켜면 샘플링 범위를 원본의 첫 픽셀 중심에서 마지막 픽셀 중심까지 제한한다. 끄면 원본의 바깥 경계까지 사용한다. UV는 내보내기 창과 JSON에 기록되며 PNG의 원본 픽셀은 그대로다. 심한 축소를 위해 큰 밉 레벨을 쓰면 여백보다 넓은 범위를 읽을 수 있으므로 엔진에서 실제 표시 크기로 확인한다.
 - **재생 정보와 UV 저장**을 켜면 파일 생성 후 PNG와 JSON 링크가 각각 표시된다. 기존 시트 플러그인에서 전체 셀만 샘플링한다면 여백을 0으로 놓는다.
+
+### 내보내기 전 재생
+
+1. **시트 미리보기**를 누르면 파일 생성에 쓰는 해상도로 시트를 그린다. 설정을 변경하면 미리보기가 닫힌다. 다시 열어 새 시트를 확인한다.
+2. [재생 창](../preview-vkfx-player.png)에서 프레임 보간을 켜고 타임라인을 드래그한다. 보간은 두 프레임의 색을 섞는다. 반복을 켜면 마지막과 첫 프레임도 이어진다. 속도와 배경은 확인용이다.
+3. 축소에서 1/4, 1/8, 1/16 등을 고른다. 시트 전체로 생성한 해당 밉 레벨을 읽는다. 보기 배율을 올리면 축소된 픽셀을 크게 볼 수 있다.
+4. [경계 혼입 위험 표시](../preview-vkfx-mip.png)를 켜면 필터 범위가 프레임과 확장 부분을 넘어갈 수 있는 위치를 표시한다. 빨간색은 번짐이 실제로 보인다는 판정은 아니다. 표시를 끈 뒤 밝은 배경과 어두운 배경에서 비교한다. 필요하면 여백을 더 넣고 픽셀 확장을 켠다.
+
+WebGL 2에서 재생한다. 엔진에서 사용하는 압축, 밉 생성 필터, HDR과 셰이더가 다르면 결과도 다를 수 있다.
 
 ### 재생할 때 UV 적용하기
 

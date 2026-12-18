@@ -1,5 +1,5 @@
 {
-  "total": 1144,
+  "total": 1149,
   "failures": 0,
   "results": [
     {
@@ -5711,6 +5711,31 @@
       "name": "VFX trail filter",
       "pass": true,
       "detail": "blur MAE 4.738"
+    },
+    {
+      "name": "Frozen VKFX channels",
+      "pass": true,
+      "detail": "0 changed samples after edit and JSON roundtrip"
+    },
+    {
+      "name": "Image opacity",
+      "pass": true,
+      "detail": "black and transparent"
+    },
+    {
+      "name": "Image data channels",
+      "pass": true,
+      "detail": "hidden blue 207"
+    },
+    {
+      "name": "Image alpha mask",
+      "pass": true,
+      "detail": "inverted alpha"
+    },
+    {
+      "name": "TGA RLE",
+      "pass": true,
+      "detail": "true color"
     },
     {
       "name": "Flipbook transparent padding",

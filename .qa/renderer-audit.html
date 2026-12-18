@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../energy-wave.js"></script><script src="../energy-effects.js"></script><script src="../flow.js"></script><script src="../trail-shape.js"></script><script src="../paths.js"></script><script src="../aquatic.js"></script><script src="../model.js"></script><script src="../generators.js"></script><script src="../generator-shader.js"></script><script src="../post-shader.js"></script><script src="../tiling.js"></script><script src="../renderer.js"></script><script src="../vfx.js"></script><script src="../flipbook.js"></script><script>
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Ember 렌더러 검증</title><style>body{background:#17191f;color:#ddd;font:14px/1.6 sans-serif;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:5px 12px}.pass{color:#8ee4a8}.fail{color:#ff9b92}canvas{width:160px;height:160px;background:#08090a;margin:12px}</style><h1>Ember GPU 출력 검증</h1><p id="summary">검사 중…</p><table><thead><tr><th>검사</th><th>결과</th><th>출력 차이 / 경계 오차</th></tr></thead><tbody id="results"></tbody></table><div id="pictures"></div><script src="../catalog.js"></script><script src="../parameters.js"></script><script src="../fields.js"></script><script src="../shapes.js"></script><script src="../patterns.js"></script><script src="../energy-wave.js"></script><script src="../energy-effects.js"></script><script src="../flow.js"></script><script src="../trail-shape.js"></script><script src="../paths.js"></script><script src="../aquatic.js"></script><script src="../model.js"></script><script src="../generators.js"></script><script src="../generator-shader.js"></script><script src="../post-shader.js"></script><script src="../tiling.js"></script><script src="../renderer.js"></script><script src="../vfx.js"></script><script src="../images.js"></script><script src="../flipbook.js"></script><script>
 (async()=>{
  const M=EmberModel,renderer=new EmberRenderer(),canvas=document.createElement('canvas');let failures=0,total=0;const results=[];
  const s=M.defaults();s.layers=[{...M.layer(0),offsetX:.13,offsetY:-.08,radius:.57},{...M.layer(1),opacity:.32,seed:87},{...M.layer(3),opacity:.4,offsetY:.2,rotation:19}];for(const effect of Object.values(s.effects))effect.enabled=false;
@@ -493,6 +493,50 @@
   const filtered=render(t,256);blade.values[52]=0;
   const blur=difference(filtered,render(t,256));
   row('VFX trail filter',blur.changed>100&&blur.mean<10,'blur MAE '+blur.mean.toFixed(3));
+ }
+ {
+  const scene=M.newScene();
+  const V=EmberVFX;
+  scene.layers=[M.procedural(127)];scene.time=.25;
+  const mask=V.render(renderer,scene,{size:96},'a');
+  V.capture(scene,0,'base','alpha',false);
+  scene.layers=[M.procedural(78)];scene.time=.55;
+  V.capture(scene,1,'base','rgba',false);
+  V.capture(scene,2,'solo0','rgba',false);
+  const before=V.render(renderer,scene,{size:96},'packedRGB');
+  V.capture(scene,3,'packedRGB','rgba',false);
+  scene.time=.93;scene.layers[0].invert=true;
+  const packed=V.render(renderer,M.validate(M.clone(scene)),{size:96},'pack');
+  let errors=0;
+  for(let i=0;i<packed.data.length;i+=4){
+   const d=packed.data;
+   if(d[i]!==mask.data[i]||d[i]!==d[i+2]||d[i+1]!==before.data[i+1])errors++;
+   if(Math.abs(d[i+3]-(d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722))>1)errors++;
+  }
+  row('Frozen VKFX channels',errors===0,errors+' changed samples after edit and JSON roundtrip');
+ }
+ {
+  const pixels=new Uint8Array(4*64*64);
+  for(let i=0;i<4096;i++)pixels.set(i<2048?[88,15,207,0]:[0,0,0,255],4*i);
+  const blob=await EmberVFX.png({width:64,height:64,data:pixels});
+  const bitmap=await createImageBitmap(blob,{premultiplyAlpha:'none'});
+  const id='b'.repeat(64);
+  VKFXImages.assets.set(id,{bitmap,blob,name:'test.png',id});
+  const scene=M.newScene(),layer={...M.layer(M.imageType),image:id,imageChannel:'rgba'};
+  scene.layers=[layer];
+  const original=render(scene,64);
+  row('Image opacity',original.data[3]===0&&original.data[4*4095+3]===255&&original.data[4*4095]===0,'black and transparent');
+  layer.imageChannel='b';
+  const blue=render(scene,64);
+  row('Image data channels',blue.data[3]===207&&blue.data[4*4095+3]===0,'hidden blue '+blue.data[3]);
+  layer.imageChannel='a';layer.invert=true;
+  const inverted=render(scene,64);
+  row('Image alpha mask',inverted.data[3]===255&&inverted.data[4*4095+3]===0,'inverted alpha');
+  VKFXImages.assets.delete(id);bitmap.close();
+  const tga=new Uint8Array(18+1+3);
+  tga[2]=10;tga[12]=3;tga[14]=1;tga[16]=24;tga.set([130,13,7,245],18);
+  const decoded=VKFXImages.decodeTGA(tga);
+  row('TGA RLE',decoded.width===3&&decoded.data.join()===Array(3).fill('245,7,13,255').join(),'true color');
  }
  {
   // Off-size, asymmetric RGBA cells expose swapped axes and corner bleed.

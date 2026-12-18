@@ -48,6 +48,21 @@ const M=globalThis.EmberModel;
  const l=s.layers[0],next=[{},l];
  V.remap(g,[l],next);assert.equal(g.pack[0],'layer1');assert.equal(g.source,'layer1');
  V.remap(g,next,next.slice(0,1));assert.equal(g.pack[0],'zero');assert.equal(g.source,'a');
+ const shot=M.newScene();
+ V.capture(shot,0,'base','rgba',false);
+ shot.time=.62;shot.layers[0].invert=true;
+ V.capture(shot,1,'base','alpha',true);
+ V.capture(shot,2,'solo0','rgba',false);
+ V.capture(shot,3,'packedRGB','rgba',false);
+ const restored=M.validate(M.clone(shot));
+ assert.deepEqual(restored.game.pack,['capture0','capture1','capture2','capture3']);
+ assert.notEqual(restored.game.captures.capture0[0].scene.time,shot.time);
+ assert.equal(restored.game.captures.capture1[0].mode,'a');
+ assert.deepEqual(restored.game.captures.capture2,restored.game.captures.capture0);
+ assert.equal(restored.game.captures.capture3.length,2);
+ assert.throws(()=>V.validate({pack:['capture0','g','b','a']},1));
+ restored.game.captures.capture1[0].scene.game.captures={};
+ assert.throws(()=>M.validate(restored));
  const heights=Uint8Array.of(0,128,255,0,128,255,0,128,255);
  for(const reverse of [false,true]){
   const opts={...g,timeline:true,reverse,soft:0,progress:.9};
@@ -72,7 +87,7 @@ const M=globalThis.EmberModel;
  assert.deepEqual([...inflateSync(file.subarray(41,41+file.readUInt32BE(33)))],[0,255,94,17,0,0,17,213,11,189]);
 }
 assert.equal(EmberCatalog.groups.flatMap(g=>g[2].split(' ')).length,117);
-assert.equal(M.materials.length,219);assert.equal(new Set(M.materialOrder).size,191);
+assert.equal(M.materials.length,220);assert.equal(new Set(M.materialOrder).size,191);
 for(const [name]of M.materials.slice(12,M.firstWave))assert.equal(typeof EmberCatalog.fields[name],'string',name+' needs a procedural field');
 assert.equal(Object.values(EmberParameters).flat().length,3259);
 for(const index of M.materialOrder){
@@ -122,7 +137,12 @@ for(const [title,count] of Object.entries({Pattern:7,Noise:10,Ring:6,Spiral:3,Gr
  assert.equal(EmberGenerators.groups.find(g=>g.title===title).modes.length,count,title);
 }
 const trailGroup=EmberGenerators.groups.find(g=>g.title==='Trail');
-assert.deepEqual(trailGroup.modes.map(m=>m.types.length),[3,3,3,3,2,8]);
+assert.deepEqual(trailGroup.modes.map(m=>m.types.length),[3,3,2,8]);
+const strips=EmberGenerators.groups.find(g=>g.title==='Beam Strip');
+assert.deepEqual(strips.types,[189,190,191,192,193,218]);
+assert.deepEqual(strips.modes.map(m=>m.name),['Beam','Beam Trail']);
+const legacyBeam=M.procedural(189);legacyBeam.values[0]=5;
+assert.equal(EmberGenerators.groupFor(legacyBeam),trailGroup);
 for(const layer of trailGroup.modes.map(mode=>M.procedural(mode.types[0]))){
  const project=M.newScene();project.layers=[layer];
  layer.headCurve=[[0,.15],[.19,.77],[1,.3]];
@@ -139,7 +159,7 @@ for(const layer of trailGroup.modes.map(mode=>M.procedural(mode.types[0]))){
 }
 assert.equal(M.materials[205][0],'Lightning Bolt');
 assert.equal(M.materials[218][0],'Razor Echo');
-for(const type of trailGroup.modes[3].types){
+for(const type of trailGroup.modes[1].types){
  const scene=M.newScene(),slash=M.procedural(type);
  scene.layers=[slash];
  assert.equal(slash.values.length,66);
@@ -163,7 +183,7 @@ assert.deepEqual(M.validate({...M.newScene(),layers:[razor]}).layers[0],razor);
 assert.deepEqual(EmberModel.lengthPoints(M.procedural(216),'headCurve'),EmberTrailShape.curves.Torn);
 assert.deepEqual(EmberModel.lengthPoints(M.procedural(213),'lengthCurve'),EmberTrailShape.curves.Sweep);
 assert.ok(trailGroup.types.filter(i=>i<=204).every(i=>M.procedural(i).values[53]===0));
-const bladeScene=M.newScene(),blade=M.procedural(trailGroup.modes[5].types[1]);
+const bladeScene=M.newScene(),blade=M.procedural(trailGroup.modes[3].types[1]);
 bladeScene.layers=[blade];blade.values.splice(24,8,8,.63,.27,0,.023,.3,1,.15);
 assert.deepEqual(M.validate(M.clone(bladeScene)),bladeScene);
 blade.values[24]=3.1;assert.throws(()=>M.validate(bladeScene));
@@ -219,7 +239,8 @@ assert.equal(M.materials[EmberGenerators.groups.find(g=>g.title==='Water').prima
 for(const entry of EmberAquatic.entries){
  const type=M.materials.findIndex(([name])=>entry.name===name);
  const layer=M.procedural(type);
- assert.equal(EmberGenerators.byType.get(type).title,entry.group);
+ const group=entry.kernel==='trail'&&layer.values[0]<2?'Beam Strip':entry.group==='Clouds'?'Noise':entry.group;
+ assert.equal(EmberGenerators.byType.get(type).title,group);
  assert.equal(M.fluid(layer),entry);
  assert.ok(M.nativeTile(layer,{tiling:true,tileLock:true}));
  assert.ok(layer.values.length<=66);
@@ -302,8 +323,16 @@ for(const key of Object.keys(M.tileDefaults))delete migrated[key];
 delete migrated.layers[0].tileMethod;
 assert.equal(M.validate(migrated).layers[0].tileMethod,'blend');
 assert.equal(M.validate(migrated).temporal,false);
-assert.equal(EmberGenerators.byType.size,219);
+assert.equal(EmberGenerators.byType.size,220);
 assert.equal(EmberGenerators.groups.length,16);
+assert.equal(EmberGenerators.groups.reduce((n,g)=>n+g.modes.length,0),79);
+assert.deepEqual(['Noise','Voronoi','Flow','Water'].map(t=>EmberGenerators.groups.find(g=>g.title===t).modes.length),[10,3,7,3]);
+const imageScene=M.newScene();
+imageScene.layers=[{...M.layer(M.imageType),image:'f'.repeat(64),imageChannel:'rgba'}];
+assert.deepEqual(M.validate(imageScene),imageScene);
+imageScene.layers[0].imageChannel='x';
+assert.throws(()=>M.validate(imageScene));
+
 for(const [title,name] of Object.entries({Ring:'Broken Energy Ring',Spiral:'Energy Spiral',Beams:'Spotlight'})){
  const group=EmberGenerators.groups.find(g=>g.title===title);
  assert.equal(M.materials[group.primary][0],name);
@@ -318,8 +347,8 @@ for(const [name,title] of Object.entries({
 }
 for(const [name,title] of Object.entries({Flower:'Radial Burst',Spark:'Radial Burst',
  Fabric:'Pattern',Weave:'Pattern',PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',
- FractalCamo:'Noise',MarbleNoise:'Flow',Lava:'Clouds',Squiggles:'Noise',Wood:'Ring',
- Aurora:'Energy Wave',Twirl:'Spiral',DistortionWave:'Water'})){
+ FractalCamo:'Noise',MarbleNoise:'Flow',Lava:'Noise',Squiggles:'Noise',Wood:'Ring',
+ Aurora:'Energy Wave',Twirl:'Spiral',DistortionWave:'Flow'})){
  const id=M.materials.findIndex(m=>m[0]===name);
  assert.equal(EmberGenerators.byType.get(id).title,title,name);
  assert.notEqual(EmberGenerators.familyOf(id),title);
@@ -363,8 +392,12 @@ const qa=path.join(root,'.qa');fs.mkdirSync(qa,{recursive:true});
 const gif=new EmberGifEncoder(32,32,true,true);
 for(let f=0;f<3;f++){const frame=new Uint8ClampedArray(32*32*4);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;frame[i]=f===0?255:x*8;frame[i+1]=f===1?255:y*8;frame[i+2]=f===2?255:0;frame[i+3]=(x<8&&y<8)?0:255;}gif.addFrame(frame,10);}
 fs.writeFileSync(path.join(qa,'encoder.gif'),new Uint8Array(await gif.finish().arrayBuffer()));
-const bundle=fs.readFileSync(path.join(root,'Ember.html'),'utf8');assert(!/<script[^>]+src=|<link[^>]+href=/.test(bundle),'Standalone bundle must have no external files');
+const bundle=fs.readFileSync(path.join(root,'VKFX.html'),'utf8');
+assert.equal(bundle,fs.readFileSync(path.join(root,'Ember.html'),'utf8'));
+assert(bundle.includes('<title>VKFX · Texture Studio</title>'));
+assert(!bundle.includes('data-prop="2"')&&!bundle.includes('data-page="2"'));
+assert(!/<script[^>]+src=|<link[^>]+href=/.test(bundle),'Standalone bundle must have no external files');
 const ids=Array.from(bundle.split('<script>')[0].matchAll(/\bid="([^"]+)"/g),m=>m[1]);
 assert.equal(ids.length,new Set(ids).size,'duplicate workspace control');
-for(const id of ['library','browse-types','collapse-library','layers','stage','timeline','prop-title','anim-mods','pivot-controls','open-export','sheet-padding','sheet-expand','sheet-protect'])assert(ids.includes(id),id);
+for(const id of ['library','browse-types','collapse-library','layers','stage','timeline','prop-title','anim-mods','pivot-controls','open-export','sheet-padding','sheet-expand','sheet-protect','sheet-preview','fp-canvas','fp-mip','fp-alert','fp-blend','channel-keys','tiling-panel'])assert(ids.includes(id),id);
 console.log('Passed: preset roundtrip, invalid inputs, normal map, data PNG, layer routing, dissolve, flow vectors, channel pack, flipbook layout and UVs, standalone bundle. Wrote GIF decoder fixture.');

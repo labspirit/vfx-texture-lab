@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="브라우저에서 이펙트 텍스처를 합성하고 애니메이션, 후처리, PNG·GIF·시트로 내보내는 도구"><title>Ember · Texture Studio</title><style>/* Ember workspace: library | viewport | layer stack and properties */
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="브라우저에서 이펙트 텍스처를 합성하고 애니메이션, 후처리, PNG·GIF·시트로 내보내는 도구"><title>VKFX · Texture Studio</title><style>/* VKFX workspace: library | viewport | layer stack and properties */
 #profile .curve-tools,#profile .curve-coords,#profile .curve-coords label{display:flex;align-items:center;gap:5px}
 #profile select,#profile .curve-coords input{flex:1;min-width:0}
 #profile .curve-coords label{flex:1;min-width:0}
@@ -72,7 +72,7 @@ small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 .library-modes button{height:21px;background:transparent;color:#bbb}
 .library-modes button[aria-pressed=true]{background:#454545;color:white}
 .asset-scroll,.prop-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
-#materials{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(70px,5.6em),1fr));padding:2px 9px 10px;gap:7px;align-content:start}
+#materials,#image-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(70px,5.6em),1fr));padding:2px 9px 10px;gap:7px;align-content:start}
 .material-card{position:relative;min-width:0}
 .material-card>button:first-child{display:block;width:100%;height:auto;background:#393939;padding:4px;font-size:.9em}
 .material-card>button:first-child:hover{background:#545454}
@@ -136,7 +136,7 @@ small,.hint,.effect-hint,#effective-duration{color:#bbb;font-size:.9em}
 .prop-body nav button:hover{background:#393939}
 .prop-body nav button[aria-pressed=true]{background:#494949;box-shadow:inset 2px 0 #74a9ef}
 .prop-body nav button .icon{width:19px;height:19px}
-[data-prop="0"]{color:#f2a665}[data-prop="1"]{color:#83caff}[data-prop="2"]{color:#88c69e}
+[data-prop="0"]{color:#f2a665}[data-prop="1"]{color:#83caff}
 [data-prop="3"]{color:#eb8f92}[data-prop="4"]{color:#c3a0ed}[data-prop="5"]{color:#84c2ee}
 .prop-scroll{padding:8px;font-size:.93em}
 .prop-scroll details,.tc-panel{background:#393939;border-radius:5px;overflow:hidden;margin-bottom:6px}
@@ -236,10 +236,36 @@ progress{width:100%}
 #bolt-endpoints button+button{border-color:#ffbb6e;background:#713c19de}
 #bolt-endpoints button:active{cursor:grabbing}
 #bolt-endpoints button:hover{outline:2px solid #fff}
+
+/* Flipbook playback */
+#export-dialog:has(#sheet-player:not([hidden])){width:min(952px,96vw);max-width:96vw;display:grid;grid-template-columns:minmax(330px,395px) minmax(0,1fr);gap:0 18px}
+#export-dialog .dialog-head{grid-column:1/-1}
+#export-dialog .dialog-content{min-width:0}
+#sheet-player{min-width:0;display:flex;flex-direction:column;gap:10px;background:#262626;border-radius:5px;padding:12px}
+.player-row,.player-row label{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.player-row select{padding:1px 4px}
+.player-row output{font-size:12px;font-variant-numeric:tabular-nums;color:#c4d8ef}
+#fp-frame{min-width:92px;text-align:right}
+#fp-time{flex:1;min-width:70px}
+#fp-stage{height:clamp(215px,37vh,360px);background:#0c0e12;display:grid;overflow:auto;place-items:safe center}
+#fp-stage[data-bg=check]{background:repeating-conic-gradient(#343434 0 25%,#555 0 50%) 0/24px 24px}
+#fp-stage[data-bg=light]{background:#ddd}
+#fp-canvas{display:block;max-width:none}
+#sheet-player small{line-height:1.5}
+#channel-keys button{min-width:23px;padding:0 4px}
+#channel-keys button.captured{box-shadow:inset 0 -2px #e59846}
+@media(max-width:850px){
+ #export-dialog:has(#sheet-player:not([hidden])){grid-template-columns:100%;max-width:520px;row-gap:10px}
+}
+
+#image-list img{width:100%;display:block;aspect-ratio:1;object-fit:contain;border-radius:3px;background:repeating-conic-gradient(#1b1b1b 0 25%,#333 0 50%) 0/16px 16px}
+#image-options{display:grid;gap:6px}
+#image-name{overflow-wrap:anywhere}
+#library #import-image,#library #save-layer{font-size:.93em;padding:0 4px}
 </style></head><body>
 <div id="tc-layout-proposals"><div id="studio" class="tc-app tc-classic">
 <header class="tc-header">
- <strong class="tc-brand">Ember</strong>
+ <strong class="tc-brand">VKFX</strong>
  <details class="menu"><summary>파일</summary><div><button id="load-preset">불러오기</button><button id="save-preset">프리셋 저장</button></div></details>
  <details class="menu"><summary>화면</summary><div><div class="ui-controls"><label for="ui-scale">UI 크기</label><input id="ui-scale" type="range" min="80" max="140" step="5" value="100" aria-label="UI 크기"><output id="ui-scale-value" for="ui-scale">100%</output><button id="reset-ui">UI 초기화</button></div></div></details>
  <select id="samples" aria-label="샘플 프리셋"><option value="">✦ 샘플</option><option value="energy">에너지 링</option><option value="electric">번개</option><option value="smoke">연기</option></select>
@@ -253,18 +279,19 @@ progress{width:100%}
  <div class="head"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><b>소재 라이브러리</b><small id="library-results"></small><span class="spacer"></span><button id="collapse-library" aria-label="라이브러리 접기 (T)" title="라이브러리 접기 (T)"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
  <div class="browser-filters">
  <div class="library-filter"><input id="search" type="search" placeholder="소재 검색" aria-label="소재 검색"><select id="category" aria-label="VFX 용도 및 생성기"><option value="all">전체 용도</option></select></div>
- <div class="generator-tabs"><button data-tab="generators" aria-pressed="true">생성기</button><button data-tab="presets" aria-pressed="false">프리셋</button><button data-tab="saved" aria-pressed="false">내 소재</button></div>
+ <div class="generator-tabs"><button data-tab="generators" aria-pressed="true">생성기</button><button data-tab="presets" aria-pressed="false">프리셋</button><button data-tab="images" aria-pressed="false">이미지</button><button data-tab="saved" aria-pressed="false">내 소재</button></div>
  <div class="library-modes"><button data-library-mode="all" aria-pressed="true">전체</button><button data-library-mode="favorites" aria-pressed="false">즐겨찾기</button><button data-library-mode="recent" aria-pressed="false">최근 사용</button></div>
  </div>
- <div class="asset-scroll"><div id="saved-list" hidden></div><p id="empty-library" hidden></p><div id="materials" class="tc-type-grid"></div></div>
- <div class="head"><small>선택 레이어에 적용</small><span class="spacer"></span><button id="save-layer" title="현재 레이어를 이 브라우저에 저장">＋ 내 소재 저장</button></div>
+ <div class="asset-scroll"><div id="image-list" class="tc-type-grid" hidden></div><div id="saved-list" hidden></div><p id="empty-library" hidden></p><div id="materials" class="tc-type-grid"></div></div>
+ <div class="head"><button type="button" id="import-image" title="선택 레이어에 적용 · 여러 장 또는 드래그 지원">＋ 이미지 불러오기</button><input hidden id="image-files" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,.tga"><span class="spacer"></span><button id="save-layer" title="현재 레이어를 이 브라우저에 저장">＋ 내 소재 저장</button></div>
 </aside>
 <div id="left-splitter" class="panel-resizer" role="separator" aria-label="라이브러리 너비" aria-orientation="vertical" tabindex="0"></div>
 <main class="tc-center">
  <div class="head view-head">
  <button id="browse-types" aria-label="소재 라이브러리 열기 / 접기" aria-controls="library" title="소재 라이브러리 열기 / 접기 (T)"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>소재</span></button>
  <div class="seg"><button data-channel="rgba" aria-pressed="true">RGBA</button><button data-channel="alpha" aria-pressed="false">알파</button><button data-channel="rgb" aria-pressed="false">RGB</button></div>
-    <div id="preview-counts"></div>
+    <div class="seg" id="channel-keys"><button type="button" data-solo="0" aria-pressed="false" title="1 · R 채널 보기 / Ctrl+클릭 · 현재 이미지 패킹">R</button><button type="button" data-solo="1" aria-pressed="false" title="2 · G 채널 보기 / Ctrl+클릭 · 현재 이미지 패킹">G</button><button type="button" data-solo="2" aria-pressed="false" title="3 · B 채널 보기 / Ctrl+클릭 · 현재 이미지 패킹">B</button><button type="button" data-solo="3" aria-pressed="false" title="4 · A 채널 보기 / Ctrl+클릭 · 현재 이미지 패킹">A</button></div>
+    <div id="preview-counts" title="Space · 타일 보기 전환"></div>
  <span class="spacer"></span>
  <details class="menu align-right"><summary>보기</summary><div>
  <label class="boundary-control"><input id="show-boundary" type="checkbox" checked>경계 표시</label>   <label class="tc-check"><span>이음새 강조</span><input type="checkbox" id="highlight-seams"></label>
@@ -279,7 +306,7 @@ progress{width:100%}
  <div class="zoom"><button id="fit-view" aria-label="화면 맞춤" title="화면 맞춤"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M3 15v6h6"/></svg></button><button id="actual-view" title="실제 크기 100%"><span id="zoom-label">100%</span></button></div>
  </div>
  <div class="tc-transport">
- <div class="head"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2"/></svg><span class="wide">타임라인</span><span class="spacer"></span><button id="rewind" aria-label="시작으로 이동">↤</button><button id="play" aria-label="애니메이션 재생">▶</button><label title="반복 재생"><input type="checkbox" id="loop" checked>반복</label><span class="spacer"></span><span id="time-read" class="tc-time-read">0.00 / 2.00 s</span><label title="초당 프레임 수"><select id="fps"><option>8</option><option selected>16</option><option>24</option><option>30</option></select> fps</label></div>
+ <div class="head"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2"/></svg><span class="wide">타임라인</span><span class="spacer"></span><button id="rewind" aria-label="시작으로 이동">↤</button><button id="play" title="재생 / 정지 (P)" aria-label="애니메이션 재생">▶</button><label title="반복 재생"><input type="checkbox" id="loop" checked>반복</label><span class="spacer"></span><span id="time-read" class="tc-time-read">0.00 / 2.00 s</span><label title="초당 프레임 수"><select id="fps"><option>8</option><option selected>16</option><option>24</option><option>30</option></select> fps</label></div>
  <div class="timeline-track"><div id="ticks"></div><div id="frame-line"><span></span></div><input id="timeline" type="range" min="0" max="1" step=".001" value="0" aria-label="시간 탐색"></div>
  </div>
 </main>
@@ -289,7 +316,7 @@ progress{width:100%}
  <div class="head"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><b>레이어</b><span class="spacer"></span><button id="move-up" aria-label="레이어 위로">↑</button><button id="move-down" aria-label="레이어 아래로">↓</button><button id="add-layer" aria-label="레이어 추가" title="레이어 추가"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></button><button id="duplicate" aria-label="레이어 복제" title="레이어 복제"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h13v13H3zM8 16v5h13V8h-5"/></svg></button><button id="remove-layer" aria-label="레이어 삭제" title="레이어 삭제 (Del)" aria-keyshortcuts="Delete"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 3h6M6 7l1 14h10l1-14M10 10v7M14 10v7"/></svg></button></div>
  <div id="layers"></div></div>
  <div class="head prop-head"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h4m4 0h8M8 4h4v4H8zM14 10h4v4h-4zM8 16h4v4H8z"/></svg><b id="prop-title">소재</b><span class="spacer"></span><small id="prop-scope">선택 레이어</small></div>
- <div class="prop-body"><nav aria-label="속성 탭"><button data-prop="0" title="소재" aria-label="소재" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-9 9 0 18 9-9 0-18"/></svg></button><button data-prop="1" title="변형" aria-label="변형" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button><button data-prop="2" title="심리스 타일링" aria-label="심리스 타일링" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button><button data-prop="3" title="색상" aria-label="색상" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13ZM9 15q0 3 3 3"/></svg></button><button data-prop="4" title="후처리" aria-label="후처리" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 2l2 8 8 2-8 2-2 8-2-8-7-2 7-2zM19 2v6m-3-3h6"/></svg></button><button data-prop="5" title="애니메이션" aria-label="애니메이션" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2"/></svg></button><button data-prop="6" title="게임 VFX" aria-label="게임 VFX" aria-pressed="false">VFX</button></nav>
+ <div class="prop-body"><nav aria-label="속성 탭"><button data-prop="0" title="소재" aria-label="소재" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-9 9 0 18 9-9 0-18"/></svg></button><button data-prop="1" title="변형 · 심리스" aria-label="변형 · 심리스" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button><button data-prop="3" title="색상" aria-label="색상" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13ZM9 15q0 3 3 3"/></svg></button><button data-prop="4" title="후처리" aria-label="후처리" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 2l2 8 8 2-8 2-2 8-2-8-7-2 7-2zM19 2v6m-3-3h6"/></svg></button><button data-prop="5" title="애니메이션" aria-label="애니메이션" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2"/></svg></button><button data-prop="6" title="게임 VFX" aria-label="게임 VFX" aria-pressed="false">VFX</button></nav>
  <div class="prop-scroll">
  <section data-page="0">
  <details open><summary>레이어 합성</summary><div class="fields"><label class="tc-field">레이어 이름<input id="layer-name" maxlength="32" type="text"></label><label class="tc-field">합성 모드<select id="blend"><option value="normal">일반 (Normal)</option><option value="add">더하기 (Add)</option><option value="multiply">곱하기 (Multiply)</option><option value="screen">스크린 (Screen)</option><option value="mask">마스크 (Mask)</option></select></label><div id="opacity-control"></div></div></details>
@@ -297,15 +324,19 @@ progress{width:100%}
  <label class="tc-field mode-field" id="flow-row">모드<select id="flow-mode" aria-label="모드"></select><button id="reset-flow-mode" type="button" title="현재 모드 기본값" aria-label="현재 모드 기본값">↺</button></label>
  <label class="tc-field" id="preset-row" hidden>프리셋<select id="material" aria-label="프리셋"></select></label>
  <label class="tc-check" id="keep-row" title="모드 전환 시 공통 파라미터와 호환되는 커브를 유지합니다"><span>설정 유지</span><input type="checkbox" id="keep-settings"></label>
- <div id="procedural-controls"></div><div id="source-controls"></div><div id="circle-controls"></div><div class="seed-row"><label for="seed">시드</label><input id="seed" type="number" min="0" max="99999" step="1"><button id="random-seed" aria-label="랜덤 시드">⤨</button></div><button id="reset-layer" class="full-button">↺ 기본값</button>
+ <div id="image-options" hidden>
+ <small id="image-name"></small>
+ <label class="tc-field">입력<select id="image-channel"><option value="rgba">원본 RGBA</option><option value="luma">밝기 × 알파</option><option value="r">R</option><option value="g">G</option><option value="b">B</option><option value="a">A</option></select></label>
+ <button id="image-size" class="full-button" title="프로젝트 해상도 변경 · 최대 2048px">원본 비율로 해상도 맞추기</button>
+ </div><div id="procedural-controls"></div><div id="source-controls"></div><div id="circle-controls"></div><div class="seed-row"><label for="seed">시드</label><input id="seed" type="number" min="0" max="99999" step="1"><button id="random-seed" aria-label="랜덤 시드">⤨</button></div><button id="reset-layer" class="full-button">↺ 기본값</button>
  </div></details>
  <details id="blade-controls" open hidden><summary>칼날 · 잔상</summary><div class="fields" id="blade-fields"></div></details>
  <div id="wave-groups"></div><div class="mod-section" id="modifier-groups"></div>
  </section>
  <section data-page="1" hidden><details open><summary>이동 · 회전 · 크기</summary><div id="transform-controls" class="fields"></div></details>
  <div id="pivot-controls" class="mod-section"></div>
- <details open><summary>좌표 변환</summary><div class="fields"><label class="tc-check"><span>극좌표 변환</span><input id="polar" type="checkbox" title="현재 레이어 이미지 전체를 원형으로 감쌉니다"></label><label class="tc-check"><span>흑백 반전</span><input id="invert" type="checkbox"></label></div></details></section>
- <section data-page="2" id="tiling-panel" hidden><details open><summary>심리스 설정</summary><div class="fields">  <label class="tc-check"><span>공간 심리스</span><input id="tileable" type="checkbox"></label>
+ <details open><summary>좌표 변환</summary><div class="fields"><label class="tc-check"><span>극좌표 변환</span><input id="polar" type="checkbox" title="현재 레이어 이미지 전체를 원형으로 감쌉니다"></label><label class="tc-check"><span>흑백 반전</span><input id="invert" type="checkbox"></label></div></details>
+ <div id="tiling-panel"><details open><summary>심리스 설정</summary><div class="fields">  <label class="tc-check"><span>공간 심리스</span><input id="tileable" type="checkbox"></label>
   <label class="tc-check"><span>시간 심리스</span><input id="temporal" type="checkbox"></label>
   <label class="tc-check" id="noise-mode" title="선택 레이어에 5차 보간과 정규화를 적용합니다. 시간 심리스를 켜면 지원 모드에서 주기적 3D 노이즈를 사용합니다."><span>고급 노이즈</span><input id="smooth-noise" type="checkbox"></label>
   <div id="spatial-options">
@@ -318,7 +349,7 @@ progress{width:100%}
    <label class="tc-check"><span>XY 횟수 연결</span><input id="linkRepeat" type="checkbox"></label>
    <label class="tc-check"><span>이동 시 경계 순환</span><input id="wrapTransform" type="checkbox"></label>
    <div id="tile-blend-control"></div>
-  </div></div></details></section>
+  </div></div></details></div></section>
  <section data-page="3" hidden><section class="tc-panel"><div class="tc-panel-title">그라데이션 램프<input id="gradient-enabled" type="checkbox" checked aria-label="그라데이션 사용"></div><div class="tc-panel-inner"><div id="ramp" class="tc-ramp" aria-label="그라데이션 미리보기"></div><div id="gradient-stops"></div><div class="gradient-edit"><label>위치 <input id="stop-position" type="number" min="0" max="100" step="1" aria-label="색 정지점 위치">%</label><input id="stop-color" type="color" aria-label="선택한 정지점 색"><button id="add-stop" aria-label="색 정지점 추가">＋</button><button id="delete-stop" aria-label="선택 정지점 삭제">삭제</button></div><div id="palettes" class="tc-palettes"></div></div></section></section>
  <section data-page="4" hidden><div id="effects"></div></section>
  <section data-page="5" hidden><details open><summary>재생 설정</summary><div class="fields">
@@ -330,7 +361,7 @@ progress{width:100%}
  </section>
  </div></div>
 </aside></div>
-<footer class="tc-footer"><span id="status" role="status" aria-live="polite">T　라이브러리　　W　이동　　E　회전　　R　크기　　Space　재생</span><span id="view-position"></span><span id="animation-info">16 FPS · 2초 · 32프레임</span></footer></div></div>
+<footer class="tc-footer"><span id="status" role="status" aria-live="polite">T　라이브러리　　W　이동　　E　회전　　R　크기　　Space　타일 보기　　1–4　RGBA　　Ctrl+1–4　패킹　　P　재생</span><span id="view-position"></span><span id="animation-info">16 FPS · 2초 · 32프레임</span></footer></div></div>
 <input id="preset-file" type="file" accept=".json,application/json" hidden>
 <dialog id="dimensions-dialog"><form id="dimensions-form">
  <div class="dialog-head"><strong>출력 해상도</strong><button type="button" id="dimensions-close">×</button></div>
@@ -349,7 +380,28 @@ progress{width:100%}
   <div id="sheet-info" aria-live="polite"></div>
  </section>
  <label class="tc-check"><span>재생 정보와 UV 저장 (JSON)</span><input id="sheet-json" type="checkbox" checked></label>
- <small id="sheet-hint"></small></div><div id="gif-options" hidden><p class="hint">GIF는 최대 512px · 128프레임입니다. 색상은 256색이며 투명도는 켜짐/꺼짐으로 저장됩니다.</p></div><div id="normal-options" hidden><label class="dialog-field">노멀 강도<input id="normal-strength" type="number" min=".1" max="20" step=".1" value="3"></label><label class="tc-check"><span>Y 채널 반전</span><input id="normal-flip" type="checkbox"></label></div><div id="pack-options" hidden></div><p id="export-summary" class="export-summary" aria-live="polite"></p></div><div id="export-progress" hidden><label id="progress-label" for="progress">준비 중</label><progress id="progress" max="1" value="0"></progress></div><div class="dialog-buttons"><button id="cancel-export" type="button" hidden>생성 취소</button><button id="start-export" class="accent-button" type="button">파일 만들기</button></div></div></dialog>
+ <small id="sheet-hint"></small></div><div id="gif-options" hidden><p class="hint">GIF는 최대 512px · 128프레임입니다. 색상은 256색이며 투명도는 켜짐/꺼짐으로 저장됩니다.</p></div><div id="normal-options" hidden><label class="dialog-field">노멀 강도<input id="normal-strength" type="number" min=".1" max="20" step=".1" value="3"></label><label class="tc-check"><span>Y 채널 반전</span><input id="normal-flip" type="checkbox"></label></div><div id="pack-options" hidden></div><p id="export-summary" class="export-summary" aria-live="polite"></p></div><div id="export-progress" hidden><label id="progress-label" for="progress">준비 중</label><progress id="progress" max="1" value="0"></progress></div><div class="dialog-buttons"><button id="cancel-export" type="button" hidden>생성 취소</button><button type="button" id="sheet-preview" hidden>▶ 시트 미리보기</button><button id="start-export" class="accent-button" type="button">파일 만들기</button></div></div>
+<section id="sheet-player" hidden aria-label="Flipbook 재생 미리보기">
+ <div class="player-row"><strong>Flipbook</strong><output id="fp-info"></output><span class="spacer"></span><button id="fp-close" type="button" title="미리보기 닫기">×</button></div>
+ <div id="fp-stage"><canvas id="fp-canvas" aria-label="시트 재생"></canvas></div>
+ <div class="player-row">
+  <button id="fp-back" title="이전 프레임">◀</button><button id="fp-play" title="재생 / 정지">Ⅱ</button><button id="fp-next" title="다음 프레임">▶</button>
+  <input id="fp-time" type="range" min="0" step=".001" value="0" aria-label="프레임 탐색">
+  <output id="fp-frame"></output>
+ </div>
+ <div class="player-row">
+  <label><input id="fp-blend" type="checkbox" checked> 프레임 보간</label>
+  <label><input id="fp-loop" type="checkbox"> 반복</label>
+  <label>속도 <select id="fp-speed"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select></label>
+ </div>
+ <div class="player-row">
+  <label>축소 <select id="fp-mip"><option value="0">원본</option><option value="1">1/2</option><option value="2">1/4</option><option value="3">1/8</option><option value="4">1/16</option><option value="5">1/32</option></select></label>
+  <label>보기 <select id="fp-zoom"><option value="0">맞춤</option><option value="1">1×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select></label>
+  <label>배경 <select id="fp-bg"><option value="dark">어두움</option><option value="check">체크</option><option value="light">밝음</option></select></label>
+ </div>
+ <label class="player-row"><input id="fp-alert" type="checkbox"> 경계 혼입 위험 표시</label>
+ <small>빨간색은 필터가 프레임과 확장 영역 밖을 읽을 수 있는 위치입니다. 끄면 실제 색을 확인할 수 있습니다.</small>
+</section></dialog>
 <script>/* Reference names/categories; procedural formulas are independently authored. */
 (() => {
 'use strict';
@@ -3007,11 +3059,12 @@ const effectIds=EmberEffects.entries.map(({name,label,family})=>materials.push([
 for(const entry of EmberEffects.entries)if(['Fire','Electric'].includes(entry.family))retired.add(entry.name);
 const firstFluid=materials.length;
 const fluidIds=EmberAquatic.entries.map(({name,label,group})=>materials.push([name,label,group==="Noise"?"noise":"natural"])-1);
+const imageType=materials.push(['Image','이미지','image'])-1;
 const fluid=l=>EmberAquatic.entries[l.type-firstFluid];
 const materialOrder=[...fluidIds,...waveIds,...effectIds,...originalOrder].filter(i=>!retired.has(materials[i][0]));
 const isWave=l=>l.type>=firstWave&&l.type<firstEffect;
 const isEffect=l=>l.type>=firstEffect&&l.type<firstFluid;
-const hasSection=l=>l.type>=firstWave;
+const hasSection=l=>l.type>=firstWave&&l.type!==imageType;
 function lengthCurves(l){
  return !!fluid(l)?.width||isWave(l)||isEffect(l)&&EmberEffects.entries[l.type-firstEffect].family==='Beams';
 }
@@ -3033,6 +3086,7 @@ const tileMethods={
  cellular:'Periodic Cellular',mirror:'Mirror',blend:'Offset Blend',beam:'Axis + Fade'
 };
 function tileMethod(layer){
+ if(layer.type===imageType)return 'uv';
  if(layer.tileMethod && layer.tileMethod!=='auto')return layer.tileMethod;
  const [name,,category]=materials[layer.type];
  if(fluid(layer))return 'periodic';
@@ -3117,6 +3171,10 @@ function validate(input){
  const method=l.tileMethod??(input.tiling===true&&input.tileX===undefined?'blend':'auto');
  if(typeof method!=='string'||!Object.hasOwn(tileMethods,method))throw Error('알 수 없는 타일링 방식입니다.');
  v.tileMethod=method;
+ if(type===imageType){
+  if(!/^[a-f0-9]{64}$/.test(l.image)||!['rgba','luma','r','g','b','a'].includes(l.imageChannel)||l.values!==undefined)throw Error('이미지 레이어 설정 오류');
+  v.image=l.image;v.imageChannel=l.imageChannel;
+ }
  if(fluid(l)?.kernel==='trail')for(const k of ['headCurve','lengthCurve'])if(l[k]!==undefined)v[k]=EmberWave.validate(l[k]);
  if(lengthCurves(l))for(const k of ['widthCurve','fadeCurve'])if(l[k]!==undefined)v[k]=EmberWave.validate(l[k]);
  if(l.profile!==undefined)v.profile=EmberWave.validate(l.profile);
@@ -3174,11 +3232,11 @@ function validate(input){
 function parse(data){
  if(data?.format==='ember-texture-studio'&&data.version===2)return validate(data.state);
  if(data?.format==='ember-texture'&&data.version===1&&data.state){const old=data.state,s=defaults(),map=[4,1,0,3,9,2];if(!Number.isInteger(old.type)||map[old.type]===undefined)throw Error('이전 프리셋의 소재가 올바르지 않습니다.');s.layers=[layer(map[old.type])];const l=s.layers[0];for(const [to,from]of [['noise','scale'],['distort','distortion'],['seed','seed']])if(typeof old[from]==='number')l[to]=old[from];l.scaleX=Math.max(.1,Math.min(3,(old.width||.55)/.55));s.stops=stops(palettes[['Fire','Ice','Plasma','Toxic','B/W'][old.palette]||'Fire']);s.resolution=data.resolution||512;s.time=data.phase||0;return validate(s);}
- throw Error('Ember 프리셋 JSON 파일을 선택해주세요.');
+ throw Error('VKFX 프리셋 JSON 파일을 선택해주세요.');
 }
 function normalMap(image,strength=3,flipY=false,tileable=false){const{width:w,height:h,data}=image,out=new Uint8ClampedArray(data.length);const coord=(n,size,axis)=>(tileable===true||tileable?.[axis])?(tileable?.tileLock===false?((n%(size-1)+(size-1))%(size-1)):(n+size)%size):Math.min(size-1,Math.max(0,n));const val=(x,y)=>data[(coord(y,h,'tileY')*w+coord(x,w,'tileX'))*4+3]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(val(x+1,y)-val(x-1,y))*strength,dy=(val(x,y+1)-val(x,y-1))*strength*(flipY?-1:1),length=Math.hypot(dx,dy,1),at=(y*w+x)*4;out[at]=(-dx/length*.5+.5)*255;out[at+1]=(dy/length*.5+.5)*255;out[at+2]=(1/length*.5+.5)*255;out[at+3]=255;}return{data:out,width:w,height:h};}
 function pack(image,normal,channels){const result=new Uint8ClampedArray(image.data.length),source={r:0,g:1,b:2,a:3};for(let i=0;i<result.length;i+=4)for(let c=0;c<4;c++){const key=channels[c];result[i+c]=key==='one'?255:key==='zero'?0:key==='nx'?normal.data[i]:key==='ny'?normal.data[i+1]:key==='nz'?normal.data[i+2]:image.data[i+source[key]];}return{data:result,width:image.width,height:image.height};}
-globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firstEffect,isEffect,hasSection,isWave,defaultProfile,nativeTile,locked,tileLayer,supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
+globalThis.EmberModel={imageType,lengthCurves,lengthPoints,dimensions,fluid,firstWave,firstEffect,isEffect,hasSection,isWave,defaultProfile,nativeTile,locked,tileLayer,supportsNoise,tileMethods,tileMethod,tileDefaults,materials,materialOrder,categories,effects,palettes,bounds,clone,layer,stops,defaults,procedural,newScene,sample,validate,parse,normalMap,pack};
 })();
 </script><script>// Family membership uses stable preset names. Numeric IDs in saved files stay intact.
 (() => {
@@ -3197,7 +3255,7 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
   ['Ripple','Ripple Concentric Pulse'],
   ['Spark','Spark Flare Cross StarFlare'],
   ['Spiral','Spiral SpiralV2 Swirl'],
-  ['Beams',''],['Trail',''],
+  ['Beams',''],['Beam Strip',''],['Trail',''],
   ['Petals','Flower'],
   ['Tiles','RandomTiles PyramidPattern Bricks Mosaic'],
   ['Lines','Zigzag Crosshatch Scanline FlowLines Stripe'],
@@ -3217,8 +3275,8 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
   Lines:'Pattern',Symmetry:'Pattern',Grunge:'Noise',Ripple:'Ring',Portal:'Spiral',
   Petals:'Radial Burst',Spark:'Radial Burst',Fabric:'Grid',
   PixelNoise:'Noise',StripeNoise:'Noise',GeoRelief:'Noise',FractalCamo:'Noise',MarbleNoise:'Flow',
-  Lava:'Clouds',Squiggles:'Grunge',Wood:'Ripple',Aurora:'Energy Wave',
-  Twirl:'Portal',DistortionWave:'Water'
+  Clouds:'Noise',Lava:'Noise',Squiggles:'Grunge',Wood:'Ripple',Aurora:'Energy Wave',
+  Twirl:'Portal',DistortionWave:'Flow'
  };
  const groups=[],byType=new Map(),sourceByType=new Map();
  const familyOf=id=>sourceByType.get(id)??byType.get(id).title;
@@ -3247,7 +3305,10 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
    modes.push(...modes.splice(0,3));
    modes.unshift(...EmberEffects.families.Spotlight.map(m=>m[0]));
   }
-  const added=EmberAquatic.entries.filter(e=>e.group===title).map(e=>e.name);
+  const added=EmberAquatic.entries.filter(e=>{
+   if(e.kernel==='trail')return title===(EmberParameters[e.name][0][4]<2?'Beam Strip':'Trail');
+   return e.group===title;
+  }).map(e=>e.name);
   const existing=[...modes,...names.split(' ').filter(Boolean)];
   if(title==='Flow')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='filaments')-Number(EmberAquatic.byName.get(a).kernel==='filaments'));
   if(title==='Water')added.sort((a,b)=>Number(EmberAquatic.byName.get(b).kernel==='sheet')-Number(EmberAquatic.byName.get(a).kernel==='sheet'));
@@ -3263,7 +3324,7 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
  }
 
  // Sort the library by construction method, keeping every saved material ID.
- const order=['Shape','Gradient','Pattern','Noise','Voronoi','Clouds','Flow','Water','Ring','Spiral','Radial Burst','Beams','Trail','Energy Wave','Electric','Glitch'];
+ const order=['Shape','Gradient','Pattern','Noise','Voronoi','Flow','Water','Ring','Spiral','Radial Burst','Beams','Beam Strip','Trail','Energy Wave','Electric','Glitch'];
  groups.sort((a,b)=>order.indexOf(a.title)-order.indexOf(b.title));
  for(const [id,[name]] of M.materials.entries())if(!byType.has(id))byType.set(id,{title:name,primary:id,types:[id]});
 
@@ -3277,6 +3338,11 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
  for(const [mode,names] of [
   ['Base Noise','PerlinNoise FbmNoise SimplexNoise'],
   ['Grunge','Grunge GrungeV2 Squiggles'],
+  ['Clouds','Cloud Smoke ToxicCloud'],
+  ['Ridge','Wrinkle AbsNoise Lava'],
+  ['Cells','VoronoiNoise VoronoiCell Cell'],
+  ['Cell Edge','CellularEdge Crystal'],
+  ['Marble','MarbleNoise'],
   ['Ring','Ring EnergyRing AuraRing Halo'],
   ['Wave Ring','WaveRingSine WaveRingNoisy WaveRingSquare WaveRingDouble'],
   ['Ripple','Ripple Concentric Pulse'],
@@ -3286,10 +3352,10 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
  ])for(const name of names.split(' '))variants.set(name,mode);
  const uses=[
   ['형태 · 마스크',['Shape','Gradient','Pattern']],
-  ['노이즈 · 디졸브',['Noise','Voronoi','Clouds']],
+  ['노이즈 · 디졸브',['Noise','Voronoi']],
   ['흐름 · 왜곡',['Flow','Water','Spiral']],
   ['타격 · 폭발',['Ring','Radial Burst']],
-  ['광선 · 궤적',['Beams','Trail','Energy Wave']],
+  ['광선 · 궤적',['Beams','Beam Strip','Trail','Energy Wave']],
   ['전기 · 글리치',['Electric','Glitch']]
  ];
  for(const [label,names] of uses)for(const title of names)groups.find(g=>g.title===title).usage=label;
@@ -3297,7 +3363,9 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
   const {type}=layer,entry=M.fluid(layer),name=M.materials[type][0];
   const labels=indexedModes(entry?.kernel);
   if(labels)return labels[layer.values?.[0]??EmberParameters[name][0][4]];
-  if(entry?.group==='Water')return EmberAquatic.waterFamilies[entry.kernel];
+  if(entry?.kernel==='pyro')return 'Clouds';
+  if(['curl','advect'].includes(entry?.kernel)||name==='DistortionWave')return 'Distortion';
+  if(entry?.group==='Water')return ['web','liquid'].includes(entry.kernel)?'Stylized Caustics':EmberAquatic.waterFamilies[entry.kernel];
   if(M.isEffect(layer)){
    const {kernel}=EmberEffects.entries[type-M.firstEffect];
    if(kernel==='Ring')return 'Energy Ring';
@@ -3324,6 +3392,12 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
    const rank=m=>labels.includes(m.name)?labels.indexOf(m.name):labels.length;
    group.modes.sort((a,b)=>rank(a)-rank(b));
   }
+ }
+ // Old files could switch the shader mode without changing the preset ID.
+ function groupFor(layer){
+  if(M.fluid(layer)?.kernel==='trail'&&layer.values)
+   return groups.find(g=>g.title===(layer.values[0]<2?'Beam Strip':'Trail'));
+  return byType.get(layer.type);
  }
  function carrySettings(current,next){
   if(!current.values||!next.values)return;
@@ -3400,7 +3474,7 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
   }
   return result;
  }
- globalThis.EmberGenerators={groups,byType,familyOf,modeName,indexedModes,carrySettings,controls,initial,sections,validate};
+ globalThis.EmberGenerators={groups,byType,groupFor,familyOf,modeName,indexedModes,carrySettings,controls,initial,sections,validate};
 })();
 </script><script>// Shared layer processing. Generate named scalar uniforms only for active shader inputs.
 (() => {
@@ -3583,7 +3657,7 @@ varying vec2 uv;uniform sampler2D src;
 uniform vec4 stops[8];uniform float stopCount;uniform vec2 resolution;
 uniform vec4 fx1,fx2,fx3;
 uniform vec2 directional,tileAxes,repetitions;
-uniform float edgeFade,tileLock;
+uniform float edgeFade,tileLock,imageAlpha;
 uniform float blur,bloom,sharp,mask,gradient,channel,bypass,opaque,seamless,blendWidth;
 vec3 bandsAt(vec2 p){if(seamless>.5)p=mix(p,fract(p),tileAxes);return texture2D(src,clamp(p,.0001,.9999)).rgb;}
 float val(vec2 p){return bandsAt(p).g;}
@@ -3591,7 +3665,7 @@ vec3 color(float v){if(gradient<.5)return vec3(1.);vec3 result=stops[0].rgb;for(
 #ifdef NO_EFFECTS
 vec4 samplePost(vec2 q){
  vec3 v=bandsAt(q);
- return vec4(vec3(color(v.r).r,color(v.g).g,color(v.b).b)*v,max(v.r,max(v.g,v.b)));
+ return vec4(vec3(color(v.r).r,color(v.g).g,color(v.b).b)*v,imageAlpha>.5?texture2D(src,q).a:max(v.r,max(v.g,v.b)));
 }
 #else
 float gaussian(vec2 p,float radius){vec2 d=vec2(radius,0.)/resolution,dy=vec2(0.,radius)/resolution;return (val(p)*4.+2.*(val(p+d)+val(p-d)+val(p+dy)+val(p-dy))+val(p+d+dy)+val(p+d-dy)+val(p-d+dy)+val(p-d-dy))/16.;}
@@ -3600,7 +3674,7 @@ vec2 mapped(vec2 p){if(bypass>.5)return p;if(fx2.z>.5)p=abs(p-.5)*2.;vec2 z=p-.5
 float softened(vec2 p){return blur>.001?gaussian(p,blur):val(p);}
 float directionalBlur(vec2 p){vec2 d=vec2(cos(directional.y),sin(directional.y))*directional.x/resolution;float v=0.;for(int i=0;i<13;i++)v+=softened(p+d*(float(i)/12.-.5));return v/13.;}
 float filtered(vec2 p){float v=val(p);if(bypass>.5)return v;v=directional.x>.001?directionalBlur(p):softened(p);if(sharp>.001)v=clamp(v+(v-gaussian(p,1.5))*sharp*3.,0.,1.);if(bloom>.001)v=clamp(v+gaussian(p,3.+bloom*4.)*bloom*.9,0.,1.);if(fx3.y>.001)v=clamp(sobel(p)*fx3.y,0.,1.);if(fx3.z>1.){float levels=max(1.,floor(fx3.z)-1.);v=floor(clamp(v,0.,1.)*levels+.5)/levels;}return clamp(v,0.,1.);}
-vec4 samplePost(vec2 q){vec2 p=mapped(q);float v=filtered(p);float vr=v,vb=v;if(bypass<.5&&fx1.y>.001){vec2 d=vec2(fx1.y/resolution.x,0.);vr=filtered(p+d);vb=filtered(p-d);}vec3 bands=bandsAt(p);vr=clamp(vr+(bands.r-bands.g),0.,1.);vb=clamp(vb+(bands.b-bands.g),0.,1.);float a=max(v,max(vr,vb));vec3 premul=vec3(color(vr).r*vr,color(v).g*v,color(vb).b*vb);if(bypass<.5){float attenuation=1.-fx1.z*smoothstep(.15,.7,length(q-.5));if(fx2.x>.001)attenuation*=1.-fx2.x*(1.-step(1.,mod(floor(q.y*min(resolution.y,512.)),3.)));if(mask>.5)attenuation*=1.-smoothstep(.32,.68,length(q-.5));premul*=attenuation;a*=attenuation;}return vec4(premul,a);}
+vec4 samplePost(vec2 q){vec2 p=mapped(q);float v=filtered(p);float vr=v,vb=v;if(bypass<.5&&fx1.y>.001){vec2 d=vec2(fx1.y/resolution.x,0.);vr=filtered(p+d);vb=filtered(p-d);}vec3 bands=bandsAt(p);vr=clamp(vr+(bands.r-bands.g),0.,1.);vb=clamp(vb+(bands.b-bands.g),0.,1.);float a=max(v,max(vr,vb));if(imageAlpha>.5)a=max(a,texture2D(src,p).a+v-bands.g);vec3 premul=vec3(color(vr).r*vr,color(v).g*v,color(vb).b*vb);if(bypass<.5){float attenuation=1.-fx1.z*smoothstep(.15,.7,length(q-.5));if(fx2.x>.001)attenuation*=1.-fx2.x*(1.-step(1.,mod(floor(q.y*min(resolution.y,512.)),3.)));if(mask>.5)attenuation*=1.-smoothstep(.32,.68,length(q-.5));premul*=attenuation;a*=attenuation;}return vec4(premul,a);}
 #endif
 void main(){
  vec4 result;
@@ -3776,12 +3850,41 @@ void main(){float total=0.;for(int i=7;i>=0;i--){vec4 l=layers[i];if(l.z>.5&&abs
  gl_FragColor=vec4(vec3(profileAt(adjustOutput(total))),1.);
 }`;
 const post = globalThis.EmberPostShader;
+const imported=source.slice(0,source.indexOf('float field('))+`
+ uniform sampler2D bitmap;
+ uniform float imageMode,negative;
+ uniform vec4 place;
+ uniform float turn;
+ void main(){
+  vec2 pivot=vec2(gen_pivotX,gen_pivotY),p=uv-.5-place.xy-pivot;
+  float c=cos(turn),s=sin(turn);
+  p=modifyPoint(2.*(mat2(c,-s,s,c)*p/place.zw+pivot),time)*.5+.5;
+  p=mix(p,fract(p),wrapAxes);
+  if(any(lessThan(p,vec2(0.)))||any(greaterThan(p,vec2(1.)))){gl_FragColor=vec4(0.);return;}
+  vec4 sampleColor=texture2D(bitmap,vec2(p.x,1.-p.y));
+  vec3 rgb=sampleColor.rgb;
+  if(imageMode==0.){
+   if(negative>.5)rgb=1.-rgb;
+   rgb=vec3(profileAt(adjustOutput(rgb.r)),profileAt(adjustOutput(rgb.g)),profileAt(adjustOutput(rgb.b)));
+   gl_FragColor=vec4(rgb*sampleColor.a,sampleColor.a);
+  }else{
+   float k=imageMode==1.?dot(rgb,vec3(.2126,.7152,.0722))*sampleColor.a:
+    imageMode==2.?rgb.r:imageMode==3.?rgb.g:imageMode==4.?rgb.b:sampleColor.a;
+   k=profileAt(adjustOutput(negative>.5?1.-k:k));
+   gl_FragColor=vec4(vec3(k),1.);
+  }
+ }`;
 const composite = `precision highp float;varying vec2 uv;
 uniform sampler2D image0,image1,image2,image3,image4,image5,image6,image7;
 uniform vec4 layers[8];uniform float polar[8],resolution;
-vec3 sampleImage(sampler2D image,float polarEnabled){vec2 p=uv;float mask=1.;if(polarEnabled>.5){vec2 q=(uv-.5)*2.;float r=length(q);if(r>=1.)return vec3(0.);p=vec2(fract(atan(q.y,q.x)/6.28318530718+.5),r);mask=1.-smoothstep(1.-2./resolution,1.,r);}return texture2D(image,p).rgb*mask;}
-vec3 blend(vec3 total,vec3 value,vec4 l){float o=l.y;if(l.w<.5)return mix(total,value,o);if(l.w<1.5)return total+value*o;if(l.w<2.5)return total*mix(vec3(1.),value,o);if(l.w<3.5)return 1.-(1.-total)*(1.-value*o);return total*mix(vec3(1.),value,o);}
-void main(){vec3 v=vec3(0.);
+vec4 sampleImage(sampler2D image,float polarEnabled){vec2 p=uv;float mask=1.;if(polarEnabled>.5){vec2 q=(uv-.5)*2.;float r=length(q);if(r>=1.)return vec4(0.);p=vec2(fract(atan(q.y,q.x)/6.28318530718+.5),r);mask=1.-smoothstep(1.-2./resolution,1.,r);}return texture2D(image,p)*mask;}
+vec4 blend(vec4 total,vec4 value,vec4 l){
+ float o=l.y;
+ if(l.x<0.){
+  if(l.w<.5)return total*(1.-value.a*o)+value*o;
+ }else value.a=max(value.r,max(value.g,value.b));
+ if(l.w<.5)return mix(total,value,o);if(l.w<1.5)return total+value*o;if(l.w<2.5)return total*mix(vec4(1.),value,o);if(l.w<3.5)return 1.-(1.-total)*(1.-value*o);return total*mix(vec4(1.),value,o);}
+void main(){vec4 v=vec4(0.);
 if(layers[7].z>.5)v=blend(v,sampleImage(image7,polar[7]),layers[7]);
 if(layers[6].z>.5)v=blend(v,sampleImage(image6,polar[6]),layers[6]);
 if(layers[5].z>.5)v=blend(v,sampleImage(image5,polar[5]),layers[5]);
@@ -3790,7 +3893,7 @@ if(layers[3].z>.5)v=blend(v,sampleImage(image3,polar[3]),layers[3]);
 if(layers[2].z>.5)v=blend(v,sampleImage(image2,polar[2]),layers[2]);
 if(layers[1].z>.5)v=blend(v,sampleImage(image1,polar[1]),layers[1]);
 if(layers[0].z>.5)v=blend(v,sampleImage(image0,polar[0]),layers[0]);
-gl_FragColor=vec4(clamp(v,0.,1.),1.);}`;
+gl_FragColor=clamp(v,0.,1.);}`;
 // Keep the original shader for saved layers that predate material-specific controls.
 const kernels={...EmberShapes,...EmberPatterns,...EmberFields};
 // Time-independent fields keep their GPU texture across playback frames.
@@ -3807,6 +3910,10 @@ function animated(layer){
 // Keep temporal mode and duration in the key even for a frozen layer.
 const speedSlot={trail:19,bolt:16,filaments:15,gabor:9,hybrid:7,curl:5,advect:8,pyro:7,refract:18,web:12,liquid:16,sheet:13};
 function needsFrame(layer){
+ if(layer.image){
+  const m=layer.mods||{};
+  return m.rate!==0&&!!((m.warp&&m.evolution)||(m.flowAmount&&m.flowSpeed!==0));
+ }
  if(!layer.values||!EmberModel.hasSection(layer))return animated(layer);
  const v=layer.values,m=layer.mods||{},kernel=EmberModel.fluid(layer)?.kernel;
  // Strike and growth use the timeline phase independently of drift speed.
@@ -3893,6 +4000,8 @@ class Renderer {
    }
    return this.programs.get(name);
   };
+  this.bitmaps=new Map();
+  this.imageProgram=()=>this.imported??=make(imported);
   this.tile=make(EmberTileShader);
   this.frames=[this.makeTexture(),this.makeTexture()];
   this.frameSizes=[0,0];
@@ -3963,6 +4072,33 @@ class Renderer {
   });
   gl.uniform1i(program.loc('profileMap'),0);
   gl.uniform1f(program.loc('useProfile'),layer.profile||EmberModel.hasSection(layer)?1:0);
+ }
+ drawImageLayer(layer,seconds,axes){
+  const gl=this.gl,program=this.imageProgram();
+  this.use(program);this.bindProfile(program,layer);
+  EmberGeneratorShader.upload(gl,program,layer);
+  gl.activeTexture(gl.TEXTURE2);
+  let tex=this.bitmaps.get(layer.image);
+  if(!tex){
+   const asset=VKFXImages.get(layer.image);
+   if(!asset)throw Error('이미지를 불러올 수 없습니다. 원본을 라이브러리에 다시 추가하세요.');
+   if(this.bitmaps.size>=8){
+    const id=this.bitmaps.keys().next().value;
+    gl.deleteTexture(this.bitmaps.get(id));this.bitmaps.delete(id);
+   }
+   tex=this.makeTexture();
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,asset.bitmap);
+   this.bitmaps.set(layer.image,tex);
+  }else gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.uniform1i(program.loc('bitmap'),2);
+  gl.uniform1f(program.loc('imageMode'),['rgba','luma','r','g','b','a'].indexOf(layer.imageChannel));
+  gl.uniform1f(program.loc('negative'),Number(layer.invert));
+  gl.uniform1f(program.loc('turn'),layer.rotation*Math.PI/180);
+  gl.uniform1f(program.loc('time'),seconds*(layer.mods?.rate??1)+(layer.mods?.phase??0));
+  gl.uniform2fv(program.loc('wrapAxes'),axes);
+  gl.uniform4f(program.loc('place'),layer.offsetX,layer.offsetY,layer.scaleX,layer.scaleY);
+  gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.activeTexture(gl.TEXTURE0);
  }
  drawField(layer,seconds,wrap,period,loopGrid,locked,size,flowSamples,adaptive,cycle,fastTrail){
   const gl=this.gl;
@@ -4048,6 +4184,12 @@ class Renderer {
   const fastTrail=EmberModel.fluid(layer)?.kernel==='trail'&&layer.values[52]>0&&
     !mods.warp&&!mods.twist&&!mods.flowAmount;
   const weight=state.temporal&&moving&&!periodicTime&&!cycle?phase*phase*(3-2*phase):0;
+  if(layer.image){
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,output,0);
+   const clock=state.temporal?(1-Math.cos(phase*2*Math.PI))/Math.PI:phase;
+   this.drawImageLayer(layer,clock*state.duration,axes);
+   return;
+  }
   const resolve=fastTrail||(state.tiling&&!direct)||weight>0;
   for(let pass=0;pass<(weight>0?2:1);pass++){
    let texture=output;
@@ -4127,9 +4269,9 @@ class Renderer {
   const layers=sourceLayers.map(l=>EmberModel.tileLayer(l,state));
   const locked=EmberModel.locked(state)&&options.material===undefined;
   const direct=locked&&layers.every(l=>!l.visible||EmberModel.nativeTile(l,state));
-  const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
+  const a=[],p=[],tr=[],m=[],seeds=[];for(let i=0;i<8;i++){const l=layers[i];a.push(...(l?[l.imageChannel==='rgba'?-1:l.type,l.opacity,l.visible?1:0,blends[l.blend]]:[0,0,0,0]));const disk=l?.type===2&&l.softness!==undefined;
   p.push(...(l?[l.radius,disk?-l.power:l.noise,disk?l.softness:l.distort,l.rotation*Math.PI/180]:[.6,4,.3,0]));tr.push(...(l?[l.offsetX,l.offsetY,l.scaleX,l.scaleY]:[0,0,1,1]));m.push(...(l?[0,0,l.polar?1:0,l.invert?1:0]:[0,0,0,0]));seeds.push(l?.seed??42);}
-  if(layers.some(l=>l.visible&&!l.values)){
+  if(layers.some(l=>l.visible&&!l.values&&!l.image)){
    this.use(this.source);
    for(const [key,value]of [['layers',a],['params',p],['transforms',tr],['motion',m]])gl.uniform4fv(this.source.loc(key+'[0]'),new Float32Array(value));gl.uniform1fv(this.source.loc('seeds[0]'),new Float32Array(seeds));gl.uniform1f(this.source.loc('time'),time);gl.uniform1f(this.source.loc('loop'),state.loop?1:0);
   }
@@ -4176,6 +4318,7 @@ class Renderer {
   }
   this.stats.posts++;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);const output=this.getPost(state,options);this.use(output);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bank.texture);gl.uniform1i(output.loc('src'),0);
+  gl.uniform1f(output.loc('imageAlpha'),layers.some(l=>l.visible&&l.imageChannel==='rgba')?1:0);
   const pot=(width&(width-1))===0&&(height&(height-1))===0;
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,locked&&pot&&state.tileX?gl.REPEAT:gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,locked&&pot&&state.tileY?gl.REPEAT:gl.CLAMP_TO_EDGE);
@@ -4247,11 +4390,11 @@ class Layout {
   byId('collapse-library').onclick=byId('browse-types').onclick=toggleLibrary;
   const tabs=[...root.querySelectorAll('[data-prop]')];
   const pages=[...root.querySelectorAll('[data-page]')];
-  for(const [index,button] of tabs.entries())button.onclick=()=>{
+  for(const button of tabs)button.onclick=()=>{
    tabs.forEach(b=>b.setAttribute('aria-pressed',String(button===b)));
-   pages.forEach((p,i)=>p.hidden=i!==index);
+   pages.forEach(p=>p.hidden=p.dataset.page!==button.dataset.prop);
    byId('prop-title').textContent=button.title;
-   byId('prop-scope').textContent=index<2?'선택 레이어':(index===2||index===5)?'프로젝트 · 레이어':'프로젝트';
+   byId('prop-scope').textContent=button.dataset.prop==='0'?'선택 레이어':['1','5'].includes(button.dataset.prop)?'프로젝트 · 레이어':'프로젝트';
    root.querySelector('.prop-scroll').scrollTop=0;
   };
   const menus=root.querySelectorAll('.menu');
@@ -4291,10 +4434,10 @@ const zoomAt=(view,next,point)=>{const zoom=Math.min(16,Math.max(.02,next)),rati
 class Viewport {
  constructor(stage,source,onChange){
   this.stage=stage;this.source=source;this.onChange=onChange;this.imageHeight=this.resolution=512;this.repeat=false;this.count=1;this.highlight=false;this.checker=true;this.boundary=true;this.view={zoom:1,x:0,y:0};this.fitMode=true;this.width=1;this.height=1;this.drag=null;
-  this.canvas=document.createElement('canvas');this.canvas.id='view-canvas';this.canvas.setAttribute('role','img');this.canvas.setAttribute('aria-label','텍스처 작업 영역. 휠로 확대·축소하고 왼쪽 또는 가운데 버튼으로 드래그해 이동합니다.');stage.prepend(this.canvas);this.ctx=this.canvas.getContext('2d');
+  this.canvas=document.createElement('canvas');this.canvas.id='view-canvas';this.canvas.tabIndex=0;this.canvas.setAttribute('role','img');this.canvas.setAttribute('aria-label','텍스처 작업 영역. 휠로 확대·축소하고 왼쪽 또는 가운데 버튼으로 드래그해 이동합니다.');stage.prepend(this.canvas);this.ctx=this.canvas.getContext('2d');
   const pattern=document.createElement('canvas');pattern.width=pattern.height=24;const p=pattern.getContext('2d');p.fillStyle='#181818';p.fillRect(0,0,24,24);p.fillStyle='#303030';p.fillRect(0,0,12,12);p.fillRect(12,12,12,12);this.pattern=this.ctx.createPattern(pattern,'repeat');
   this.canvas.addEventListener('wheel',e=>{e.preventDefault();const r=this.canvas.getBoundingClientRect(),factor=e.deltaMode===1?16:e.deltaMode===2?this.height:1;this.view=zoomAt(this.view,this.view.zoom*Math.exp(-e.deltaY*factor*.0015),{x:e.clientX-r.left-this.width/2,y:e.clientY-r.top-this.height/2});this.fitMode=false;this.paint();},{passive:false});
-  this.canvas.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;e.preventDefault();this.drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX:this.view.x,panY:this.view.y};this.canvas.setPointerCapture(e.pointerId);this.canvas.classList.add('panning');});
+  this.canvas.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;e.preventDefault();this.canvas.focus({preventScroll:true});this.drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX:this.view.x,panY:this.view.y};this.canvas.setPointerCapture(e.pointerId);this.canvas.classList.add('panning');});
   this.canvas.addEventListener('pointermove',e=>{if(!this.drag||this.drag.id!==e.pointerId)return;this.view.x=this.drag.panX+e.clientX-this.drag.x;this.view.y=this.drag.panY+e.clientY-this.drag.y;this.fitMode=false;this.paint();});
   const end=e=>{if(!this.drag||e.pointerId!==this.drag.id)return;if(this.canvas.hasPointerCapture(e.pointerId))this.canvas.releasePointerCapture(e.pointerId);this.drag=null;this.canvas.classList.remove('panning');};
   for(const type of ['pointerup','pointercancel','lostpointercapture'])this.canvas.addEventListener(type,end);
@@ -4658,12 +4801,14 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  const searchTerms=new Map(presetOrder.map(id=>{
   const [name,label,cat]=M.materials[id],group=groupOf(id);
   const words=[name,nameOf(id),label,G.modeName({type:id}),group.title,group.usage,G.familyOf(id),oldCategories.get(cat)];
+  if(group.title==='Beam Strip')words.push('Trail 빔');
+  if(name==='DistortionWave')words.push('Water');
   if(name==='Twirl'||name==='DistortionWave')words.push('Warp');
   return [id,words.join(' ').toLowerCase()];
  }));
- const activeMode=()=>groupOf(layer().type).modes.find(m=>m.name===G.modeName(layer()));
+ const activeMode=()=>G.groupFor(layer()).modes.find(m=>m.name===G.modeName(layer()));
  $('flow-mode').onchange=e=>{
-  const mode=groupOf(layer().type).modes[Number(e.target.value)];
+  const mode=G.groupFor(layer()).modes[Number(e.target.value)];
   selectType(mode.types[0],$('keep-settings').checked,true);
  };
  $('reset-flow-mode').onclick=e=>{
@@ -4709,6 +4854,48 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   cards.set(id,{card,pick,star,label,canvas,browse});
  }
 
+ const bank=VKFXImages;
+ async function useImage(item){
+  try{
+   await bank.decode(item);
+   applyLayer({...M.layer(M.imageType),name:item.name.slice(0,32),blend:'normal',image:item.id,imageChannel:'rgba'});
+   status(item.name+' · '+item.bitmap.width+' × '+item.bitmap.height+(item.stored===false?' · 임시 사용 중, JSON으로 보관하세요.':''));
+  }catch(e){status(e.message);}
+ }
+ function images(query){
+  const list=$('image-list');
+  list.replaceChildren();
+  for(const entry of [...bank.assets.values()].reverse()){
+   if(!entry.name.toLowerCase().includes(query))continue;
+   const row=document.createElement('div'),b=button('',()=>useImage(entry)),img=document.createElement('img'),label=document.createElement('span');
+   row.className='material-card';img.loading='lazy';img.alt='';
+   img.src=entry.url??=URL.createObjectURL(entry.blob);
+   label.textContent=entry.name;b.title=entry.name;
+   b.setAttribute('aria-pressed',String(layer().image===entry.id));
+   b.append(img,label);row.append(b);list.append(row);
+  }
+  return list.childElementCount;
+ }
+ async function importFiles(files){
+  if(!files.length)return;
+  await bank.ready;
+  let first,failed=0,error;
+  for(const file of files){
+   try{const asset=await bank.register(file,file.name);first??=asset;}
+   catch(e){failed++;error=e.message;}
+  }
+  $('search').value='';
+  showTab('images');
+  if(first)await useImage(first);
+  if(failed)status(failed+'장 불러오기 실패 · '+error);
+ }
+ $('import-image').onclick=()=>$('image-files').click();
+ $('image-files').onchange=e=>{importFiles([...e.target.files]);e.target.value='';};
+ for(const root of [$('library'),$('stage')]){
+  root.ondragover=e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault();};
+  root.ondrop=e=>{e.preventDefault();if(!document.querySelector('dialog[open]'))importFiles([...e.dataTransfer.files]);};
+ }
+ bank.ready.then(()=>{if(tab==='images')filter();});
  function filter(){
   const query=$('search').value.trim().toLowerCase(),category=$('category').value;
   lastFilteredType=layer().type;
@@ -4718,9 +4905,19 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   // A user can star multiple presets from one generator.
   const grouped=tab==='generators'&&mode==='all';
   $('materials').classList.toggle('grouped',grouped);
-  $('materials').hidden=tab==='saved';
+  const imageTab=tab==='images';
+  $('category').disabled=imageTab;
+  $('image-list').hidden=!imageTab;
+  $('materials').hidden=tab==='saved'||imageTab;
   $('saved-list').hidden=tab!=='saved';
-  document.querySelector('.library-modes').hidden=tab==='saved';
+  document.querySelector('.library-modes').hidden=tab==='saved'||imageTab;
+  if(imageTab){
+   const n=images(query);
+   $('library-results').textContent=n+' / '+bank.assets.size;
+   $('empty-library').hidden=n>0;
+   $('empty-library').textContent=bank.assets.size?'검색 결과가 없습니다.':'이미지를 이곳에 놓거나 아래에서 불러오세요.';
+   return;
+  }
   // Show the actual matched preset, including its thumbnail and favorite,
   // rather than always showing the first member of the generator.
   const visible=new Map();
@@ -4757,7 +4954,12 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
     if(!(record.name+' '+groupOf(id).title+' '+nameOf(id)).toLowerCase().includes(query))continue;
     count++;
     const row=document.createElement('div');
-    const load=button(record.name,()=>{remember(id);applyLayer(M.clone(record.layer));});
+    const load=button(record.name,async()=>{
+     try{
+      if(record.layer.image)await bank.decode(bank.get(record.layer.image));else remember(id);
+      applyLayer(M.clone(record.layer));
+     }catch(e){status(e.message);}
+    });
     const detail=document.createElement('small');
     detail.textContent=groupOf(id).title+' · '+nameOf(id);
     load.append(detail);
@@ -4816,7 +5018,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   }catch(e){$('preset-error').textContent=e.message;}
  };
  function sync(){
-  const group=groupOf(layer().type);
+  const group=G.groupFor(layer());
   const mode=activeMode();
   if(lastGroup!==group){
    lastGroup=group;
@@ -4839,6 +5041,8 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   }else if(!custom)placeholder?.remove();
   $('material').value=custom?'':layer().type;
   if(lastFilteredType!==layer().type)filter();
+  else if(tab==='images')for(const el of $('image-list').querySelectorAll('button'))
+   el.setAttribute('aria-pressed',String(!!layer().image&&bank.get(layer().image)?.url===el.querySelector('img').src));
  }
  function thumbnails(){
   const scene=M.newScene();
@@ -5023,12 +5227,50 @@ globalThis.EmberVFX=(()=>{
   check(raw&&typeof raw==='object'&&!Array.isArray(raw));
   const out={...defaults,...raw};
   const layer=k=>typeof k==='string'&&/^layer[0-7]$/.test(k)&&Number(k[5])<count;
-  check(Array.isArray(out.pack)&&out.pack.length===4&&out.pack.every(k=>typeof k==='string'&&(Object.hasOwn(inputs,k)||layer(k))));
+  const captures={};
+  if(raw.captures!==undefined){
+   check(raw.captures&&typeof raw.captures==='object'&&!Array.isArray(raw.captures));
+   for(const [id,parts] of Object.entries(raw.captures)){
+    check(/^capture[0-3]$/.test(id)&&Array.isArray(parts)&&parts.length>0&&parts.length<=32);
+    captures[id]=parts.map(({scene,mode,bypass,weight})=>{
+     check(scene&&!scene.game?.captures&&typeof bypass==='boolean'&&Number.isFinite(weight)&&weight>=0&&weight<=1);
+     check(['luma','a','mask','edge','dissolve','flow','warp','game','solo0','solo1','solo2','solo3'].includes(mode));
+     return {scene:EmberModel.validate(scene),mode,bypass,weight};
+    });
+   }
+  }
+  check(Array.isArray(out.pack)&&out.pack.length===4&&out.pack.every(k=>typeof k==='string'&&(Object.hasOwn(inputs,k)||layer(k)||Object.hasOwn(captures,k))));
   check(out.source==='a'||layer(out.source));
   for(const [k,[a,b]] of Object.entries(ranges))check(Number.isFinite(out[k])&&out[k]>=a&&out[k]<=b);
   for(const [k,v] of Object.entries(defaults))if(typeof v==='boolean')check(typeof out[k]==='boolean');
   check(['curl','gradient'].includes(out.vector)&&['add','alpha','premul'].includes(out.blend)&&['dark','light','check'].includes(out.background));
-  return Object.fromEntries(Object.keys(defaults).map(k=>[k,k==='pack'?out.pack.slice():out[k]]));
+  const clean=Object.fromEntries(Object.keys(defaults).map(k=>[k,k==='pack'?out.pack.slice():out[k]]));
+  if(raw.captures)clean.captures=captures;
+  return clean;
+ }
+ // Store frozen procedural inputs, not viewport pixels. This keeps output resolution
+ // independent of preview quality and keeps the preset portable. Flatten RGB mixes.
+ const luma=[.2126,.7152,.0722];
+ function capture(state,index,mode,channel,bypass){
+  const {captures={},...game}=state.game??defaults;
+  const frozen=EmberModel.clone({...state,game:{...game,pack:game.pack.map(k=>captures[k]?'zero':k)}});
+  const parts=new Map();
+  function add(view,amount){
+   const saved=view.startsWith('solo')&&captures[game.pack[Number(view[4])]];
+   for(const {scene,mode,bypass:fx,weight} of saved||[{scene:frozen,mode:view,bypass,weight:1}]){
+    const key=JSON.stringify([scene,mode,fx]);
+    const item=parts.get(key)||{scene,mode,bypass:fx,weight:0};
+    item.weight=Math.min(1,item.weight+amount*weight);
+    parts.set(key,item);
+   }
+  }
+  if(mode==='packedRGB')luma.forEach((v,i)=>add('solo'+i,v));
+  else add(mode==='base'?(channel==='alpha'?'a':'luma'):mode,1);
+  if(parts.size>32)throw Error('합성한 캡처가 너무 많습니다. 원본 보기에서 패킹하세요.');
+  const id='capture'+index;
+  const settings=state.game??=EmberModel.clone(defaults);
+  settings.captures={...captures,[id]:[...parts.values()]};
+  settings.pack[index]=id;
  }
  function remap(settings,old,next){
   function key(k,fallback){
@@ -5116,6 +5358,7 @@ globalThis.EmberVFX=(()=>{
  const buffers=new WeakMap();
  function render(renderer,scene,options,mode){
   const g=scene.game??defaults,cache=Object.create(null);
+  const {resolution:sceneResolution,dimensions:sceneDimensions}=scene;
   const [width,height]=EmberModel.dimensions(scene,options.size);
   let target=buffers.get(renderer);
   if(!target){target=document.createElement('canvas');buffers.set(renderer,target);}
@@ -5127,6 +5370,18 @@ globalThis.EmberVFX=(()=>{
   const image=()=>composite??=read(scene);
   function get(k){
    if(cache[k])return cache[k];
+   if(k.startsWith('capture')){
+    const sums=new Float32Array(width*height);
+    for(const part of g.captures[k]){
+     const scene={...part.scene,resolution:sceneResolution};
+     if(sceneDimensions)scene.dimensions=sceneDimensions;else delete scene.dimensions;
+     const opts={...options,time:scene.time,bypass:part.bypass};
+     const pixels=render(renderer,scene,opts,part.mode).data;
+     for(let i=0,j=0;i<sums.length;i++,j+=4)
+      sums[i]+=part.weight*(pixels[j]*luma[0]+pixels[j+1]*luma[1]+pixels[j+2]*luma[2])*pixels[j+3]/255;
+    }
+    return cache[k]=new Uint8ClampedArray(sums);
+   }
    if(k.startsWith('layer')){
     // Preserve GPU slots across isolated draws so layers reuse their field cache.
     const index=Number(k[5]);
@@ -5158,6 +5413,7 @@ globalThis.EmberVFX=(()=>{
    }
   }
   const mono=k=>write([k,k,k,'one']);
+  if(mode==='luma')return image();
   if(mode==='pack')write(g.pack);
   else if(mode==='packedRGB')write([...g.pack.slice(0,3),'one']);
   else if(mode.startsWith('solo'))mono(g.pack[Number(mode[4])]);
@@ -5185,9 +5441,129 @@ globalThis.EmberVFX=(()=>{
   }else mono(mode);
   return {width,height,data};
  }
- return {defaults,inputs,ranges,validate,remap,png,dissolve,flow,render};
+ return {defaults,inputs,ranges,validate,capture,remap,png,dissolve,flow,render};
 })();
-</script><script>globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange}){
+</script><script>// Runtime image bank. Preset files embed only referenced originals, once per hash.
+globalThis.VKFXImages=(()=>{
+ const assets=new Map();
+ let db;
+ const ready=new Promise(resolve=>{
+  try{
+   const req=indexedDB.open('vkfx-images-v1',1);
+   req.onupgradeneeded=()=>req.result.createObjectStore('images',{keyPath:'id'});
+   req.onerror=req.onblocked=()=>resolve();
+   req.onsuccess=()=>{
+    db=req.result;
+    const all=db.transaction('images').objectStore('images').getAll();
+    all.onerror=()=>resolve();
+    all.onsuccess=()=>{for(const item of all.result)if(!assets.has(item.id))assets.set(item.id,item);resolve();};
+   };
+  }catch{resolve();}
+ });
+ function save({id,name,blob}){
+  return new Promise(resolve=>{
+   if(!db)return resolve(false);
+   try{
+    const transaction=db.transaction('images','readwrite');
+    transaction.oncomplete=()=>resolve(true);
+    transaction.onabort=transaction.onerror=()=>resolve(false);
+    transaction.objectStore('images').put({id,name,blob});
+   }catch{resolve(false);}
+  });
+ }
+ function checkSize(w,h){
+  if(!w||!h||w>4096||h>4096)throw Error('이미지는 가로·세로 최대 4096px입니다.');
+ }
+ // TGA true color and grayscale, uncompressed or RLE. Normalize the origin.
+ function decodeTGA(bytes){
+  const header=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
+  const type=bytes[2],depth=bytes[16],gray=type===3||type===11;
+  if(bytes[1]||![2,3,10,11].includes(type)||(gray?depth!==8:![24,32].includes(depth))||(bytes[17]&192))
+   throw Error('지원하는 TGA는 8비트 흑백 또는 24/32비트 컬러입니다.');
+  const width=header.getUint16(12,true),height=header.getUint16(14,true);
+  checkSize(width,height);
+  const count=width*height,data=new Uint8Array(count*4);
+  let pos=18+bytes[0],i=0;
+  while(i<count){
+   const code=type>=10?bytes[pos++]:0,run=1+(code&127);
+   if(i+run>count)throw Error('TGA 픽셀 개수 오류');
+   for(let j=0;j<run;j++,i++){
+    if(pos+depth/8>bytes.length)throw Error('TGA 픽셀 데이터가 부족합니다.');
+    let x=i%width,y=Math.floor(i/width);
+    if(bytes[17]&16)x=width-1-x;
+    if(!(bytes[17]&32))y=height-1-y;
+    const p=4*(y*width+x);
+    data[p]=bytes[pos+(gray?0:2)];data[p+1]=bytes[pos+(gray?0:1)];
+    data[p+2]=bytes[pos];data[p+3]=depth===32?bytes[pos+3]:255;
+    if(!(code&128)||j===run-1)pos+=depth/8;
+   }
+  }
+  return {width,height,data};
+ }
+ async function decode(item){
+  if(!item)throw Error('이미지가 없습니다. 원본을 다시 불러오세요.');
+  if(!item.bitmap){
+   const bitmap=await createImageBitmap(item.blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+   checkSize(bitmap.width,bitmap.height);
+   item.bitmap=bitmap;
+  }
+  return item;
+ }
+ async function register(blob,name,expected){
+  if(blob.size>32*1024*1024)throw Error('이미지 한 장은 32MB까지 지원합니다.');
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  const magic=String.fromCharCode(...bytes.subarray(0,12));
+  const mime=magic.startsWith('\x89PNG')?'png':magic.startsWith('\xff\xd8')?'jpeg':
+   magic.startsWith('BM')?'bmp':magic.startsWith('GIF8')?'gif':magic.startsWith('RIFF')&&magic.endsWith('WEBP')?'webp':'';
+  if(!mime){
+   if(!expected&&/\.tga$/i.test(name))return register(await EmberVFX.png(decodeTGA(bytes)),name);
+   throw Error('PNG, JPEG, WebP, BMP, GIF 또는 TGA를 선택하세요.');
+  }
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  const id=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
+  if(expected&&expected!==id)throw Error('프리셋 이미지 확인 실패');
+  const item=await decode(assets.get(id)??{id,name:String(name).slice(0,90),blob:new Blob([bytes],{type:'image/'+mime})});
+  assets.set(id,item);
+  item.stored=await save(item);
+  return item;
+ }
+ function used(scene){
+  const ids=new Set();
+  function visit(s){
+   for(const l of s.layers)if(l.image)ids.add(l.image);
+   for(const parts of Object.values(s.game?.captures||{}))for(const p of parts)visit(p.scene);
+  }
+  visit(scene);
+  return ids;
+ }
+ async function restore(scene,images={}){
+  await ready;
+  for(const id of used(scene)){
+   if(!assets.has(id)&&images[id]){
+    const {name,data}=images[id];
+    const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+    await register(new Blob([bytes]),name,id);
+   }
+   await decode(assets.get(id));
+  }
+ }
+ async function embed(project){
+  const ids=used(project.state);
+  if(!ids.size)return project;
+  const images={};
+  for(const id of ids){
+   const {blob,name}=assets.get(id);
+   const data=await new Promise((resolve,reject)=>{
+    const r=new FileReader();r.onerror=()=>reject(r.error);
+    r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(blob);
+   });
+   images[id]={name,data};
+  }
+  return {...project,images};
+ }
+ return {ready,decodeTGA,restore,embed,register,decode,assets,get:id=>assets.get(id)};
+})();
+</script><script>globalThis.installGamePanel=function({state,change,requestDraw,range,syncRange,baseChannel}){
  const V=EmberVFX,$=id=>document.getElementById(id);
  const root=$('game-panel'),controls=[],letters='RGBA';
  const views={base:'원본',packedRGB:'패킹 · RGB',solo0:'패킹 · R',solo1:'패킹 · G',solo2:'패킹 · B',solo3:'패킹 · A',
@@ -5210,6 +5586,11 @@ globalThis.EmberVFX=(()=>{
   mode=next;preview.value=mode;
   $('vfx-open').textContent=mode==='base'?'VFX':views[mode]+' ×';
   $('vfx-open').setAttribute('aria-pressed',String(mode!=='base'));
+  for(const b of document.querySelectorAll('[data-solo]'))b.setAttribute('aria-pressed',String(mode==='solo'+b.dataset.solo));
+  for(const b of document.querySelectorAll('[data-channel]')){
+   if(mode==='base')b.setAttribute('aria-pressed',String(b.dataset.channel===baseChannel()));
+   else b.setAttribute('aria-pressed','false');
+  }
   for(const b of document.querySelectorAll('[data-vfx]'))b.setAttribute('aria-pressed',String(b.dataset.vfx===mode));
   requestDraw();
  }
@@ -5267,6 +5648,7 @@ globalThis.EmberVFX=(()=>{
  auto.onclick=()=>update(g=>g.pack=Array.from(letters,(_,i)=>state().layers[i]?'layer'+i:i===3?'one':'zero'));
  packed.append(auto);
  number(packed,'normal','노멀 강도',.1);choice(packed,'normalFlip','노멀 Y 반전');
+ hint(packed,'1~4 채널 보기 · Ctrl 또는 Shift + 1~4 현재 프레임 고정. 컬러는 알파를 반영한 밝기로 저장됩니다.');
  hint(packed,'레이어는 표시 여부와 관계없이 개별 농도를 사용합니다. 공통 후처리는 합성 결과에만 적용됩니다.');
  const src=$('vfx-source');
  const source=choice(src,'source','입력 마스크',{});
@@ -5293,11 +5675,13 @@ globalThis.EmberVFX=(()=>{
  function sync(){
   const g=settings(),s=state();
   const names=s.layers.map((l,i)=>[i+1,l.name,EmberModel.materials[l.type][0]].join(' · '));
-  const next=JSON.stringify(names);
+  for(const b of document.querySelectorAll('[data-solo]'))b.classList.toggle('captured',g.pack[Number(b.dataset.solo)].startsWith('capture'));
+  const shots=Object.fromEntries(Object.keys(g.captures??{}).map(k=>[k,'고정 이미지 · '+letters[k.slice(-1)]]));
+  const next=JSON.stringify([names,shots]);
   if(signature!==next){
    const layers=Object.fromEntries(names.map((label,i)=>['layer'+i,label]));
    options(source,{a:'합성 농도',...layers});
-   for(const pair of packInputs)for(const el of pair)options(el,{...layers,...V.inputs});
+   for(const pair of packInputs)for(const el of pair)options(el,{...shots,...layers,...V.inputs});
    signature=next;
   }
   for(const [key,el] of controls){
@@ -5365,13 +5749,158 @@ globalThis.EmberFlipbook=(()=>{
  }
  return {layout,frame,draw};
 })();
-</script><script>(() => {
+</script><script>// Sample the exported atlas, including its padding, as a single GPU texture.
+// Each frame is sampled separately so interpolation never sweeps across the grid.
+globalThis.installFlipbookPlayer=function(){
+ const $=id=>document.getElementById(id),panel=$('sheet-player'),canvas=$('fp-canvas');
+ const vertex=`#version 300 es
+ out vec2 uv;
+ void main(){
+  vec2 p=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);
+  gl_Position=vec4(2.*p-1.,0.,1.);
+  uv=vec2(p.x,1.-p.y);
+ }`;
+ const fragment=`#version 300 es
+ precision highp float;
+ uniform highp sampler2D atlas;
+ uniform vec4 currentUV,nextUV;
+ uniform float weight,margin;
+ uniform int mip;
+ uniform bool warn;
+ in vec2 uv;
+ out vec4 color;
+ vec4 sampleFrame(vec4 rect,out bool risk){
+  vec2 pos=mix(rect.xy,rect.zw,uv);
+  vec2 size=vec2(textureSize(atlas,mip));
+  vec2 full=vec2(textureSize(atlas,0));
+  vec2 pixel=pos*size-.5;
+  // Bilinear taps in this mip, converted back to base-level pixel bounds.
+  vec2 lo=max(vec2(0.),floor(pixel+.0001))*full/size;
+  vec2 hi=min(size,ceil(pixel-.0001)+1.)*full/size;
+  risk=any(lessThan(lo,rect.xy*full-margin-.001))||
+       any(greaterThan(hi,rect.zw*full+margin+.001));
+  return textureLod(atlas,pos,float(mip));
+ }
+ void main(){
+  bool a,b;
+  vec4 first=sampleFrame(currentUV,a);
+  vec4 second=sampleFrame(nextUV,b);
+  color=mix(first,second,weight);
+  if(warn&&(a||(b&&weight>0.)))color=mix(color,vec4(1.,.06,.03,1.),.84);
+ }`;
+ let gl,program,texture,frameId=0,time=0,last=0,playing=false,sheet=null;
+ function init(){
+  if(program)return;
+  gl=canvas.getContext('webgl2',{premultipliedAlpha:false,antialias:false,depth:false,preserveDrawingBuffer:true});
+  if(!gl)throw Error('시트 재생에는 WebGL 2가 필요합니다. PNG 내보내기는 그대로 사용할 수 있습니다.');
+  const p=gl.createProgram();
+  for(const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+   const shader=gl.createShader(kind);
+   gl.shaderSource(shader,source);gl.compileShader(shader);
+   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+   gl.attachShader(p,shader);gl.deleteShader(shader);
+  }
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+  gl.useProgram(p);
+  program=Object.fromEntries(['currentUV','nextUV','weight','margin','mip','warn'].map(k=>[k,gl.getUniformLocation(p,k)]));
+ }
+ function resize(){
+  const s=sheet.meta,mip=Number($('fp-mip').value),zoom=Number($('fp-zoom').value);
+  const w=Math.max(1,s.frameWidth>>mip),h=Math.max(1,s.frameHeight>>mip);
+  canvas.width=w;canvas.height=h;
+  gl.viewport(0,0,w,h);
+  const scale=zoom||Math.min(($('fp-stage').clientWidth-4)/w,($('fp-stage').clientHeight-4)/h);
+  canvas.style.width=w*scale+'px';canvas.style.height=h*scale+'px';
+  canvas.style.imageRendering=scale>1?'pixelated':'auto';
+  $('fp-info').textContent=w+' × '+h+' · Mip '+mip+' · '+Number(s.fps.toFixed(2))+' FPS';
+ }
+ function render(){
+  if(!sheet)return;
+  const s=sheet.meta,loop=$('fp-loop').checked,n=s.frameCount;
+  const i=Math.min(n-1,Math.floor(time)),j=i+1<n?i+1:loop?0:i;
+  const f=$('fp-blend').checked&&i!==j?time-i:0;
+  const uv=k=>[...s.frames[k].uvMin,...s.frames[k].uvMax];
+  gl.uniform4fv(program.currentUV,uv(i));gl.uniform4fv(program.nextUV,uv(j));
+  gl.uniform1f(program.weight,f);gl.uniform1f(program.margin,s.extrude+s.uvInset);
+  gl.uniform1i(program.mip,Number($('fp-mip').value));
+  gl.uniform1i(program.warn,$('fp-alert').checked);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  $('fp-time').value=time;
+  $('fp-frame').textContent=(i+1)+' / '+n+(f>0?' · '+Math.round(f*100)+'%':'');
+ }
+ function play(value){
+  cancelAnimationFrame(frameId);
+  playing=value;
+  $('fp-play').textContent=value?'Ⅱ':'▶';
+  if(value){
+   if(time>=sheet.meta.frameCount||(!$('fp-loop').checked&&time===sheet.meta.frameCount-1))time=0;
+   last=performance.now();frameId=requestAnimationFrame(tick);
+  }
+ }
+ function tick(now){
+  if(!playing||!sheet)return;
+  const s=sheet.meta;
+  time+=Math.max(0,now-last)*.001*s.fps*Number($('fp-speed').value);
+  last=now;
+  if(time>=s.frameCount){
+   if($('fp-loop').checked)time%=s.frameCount;
+   else{time=s.frameCount-1;play(false);}
+  }
+  render();
+  if(playing)frameId=requestAnimationFrame(tick);
+ }
+ function close(){
+  play(false);
+  if(texture)gl.deleteTexture(texture);
+  texture=null;
+  if(sheet)sheet.canvas.width=sheet.canvas.height=1;
+  sheet=null;panel.hidden=true;
+  $('sheet-preview').hidden=$('sheet-options').hidden||$('export-options').hidden;
+ }
+ function open(atlas,meta){
+  close();init();
+  if(Math.max(atlas.width,atlas.height)>gl.getParameter(gl.MAX_TEXTURE_SIZE))throw Error('시트가 미리보기 최대 크기를 초과합니다.');
+  texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+  for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  if(gl.getError()!==gl.NO_ERROR){close();throw Error('시트 텍스처 생성 실패. 크기를 줄여주세요.');}
+  sheet={canvas:atlas,meta};panel.hidden=false;time=0;
+  $('sheet-preview').hidden=true;
+  $('fp-loop').checked=meta.loop;
+  $('fp-time').max=meta.frameCount-.001;
+  resize();render();play(true);
+  if(matchMedia('(max-width:850px)').matches)panel.scrollIntoView({block:'nearest'});
+ }
+ $('fp-close').onclick=close;
+ $('fp-play').onclick=()=>play(!playing);
+ $('fp-time').oninput=e=>{play(false);time=Number(e.target.value);render();};
+ for(const [id,delta] of [['fp-back',-1],['fp-next',1]])$(id).onclick=()=>{
+  play(false);
+  const n=sheet.meta.frameCount,t=Math.floor(time)+delta;
+  time=$('fp-loop').checked?(t+n)%n:Math.min(n-1,Math.max(0,t));
+  render();
+ };
+ $('fp-bg').onchange=e=>$('fp-stage').dataset.bg=e.target.value;
+ for(const id of ['fp-blend','fp-loop','fp-alert'])$(id).onchange=render;
+ for(const id of ['fp-mip','fp-zoom'])$(id).onchange=()=>{resize();render();};
+ new ResizeObserver(()=>{if(sheet){resize();render();}}).observe($('fp-stage'));
+ $('export-dialog').addEventListener('close',close);
+ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();close();program=null;});
+ return {open,close,pause:()=>play(false),get sheet(){return sheet;}};
+};
+</script><script>(async() => {
 'use strict';
 const M=globalThis.EmberModel,$=id=>document.getElementById(id),clone=M.clone;
 const storageKey='ember-texture-studio-v2';let state=M.newScene(),renderer,playing=false,raf=0,last=0,elapsed=0,drawJob=0,saveTimer,selectedStop=1,viewChannel='rgba',bypass=false,busy=false,abortExport=false,pending=null;let resultUrls=[];let viewer;
 const undo=[],redo=[],ranges=new Map();
 function status(text){$('status').textContent=text;}
 try{const raw=localStorage.getItem(storageKey);if(raw){state=M.parse(JSON.parse(raw));status('마지막 편집 상태를 복원했습니다.');}}catch{status('새 작업으로 시작합니다. 프리셋 파일로 작업을 보관할 수 있습니다.');}
+try{await VKFXImages.restore(state);}
+catch(e){status('이전 이미지가 없습니다. 이미지가 포함된 JSON을 열어주세요.');state=M.newScene();}
 function persist(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(storageKey,JSON.stringify(project()));}catch{/* File/private browser storage may be unavailable. Explicit preset export remains available. */}},350);}
 function project(){return{format:'ember-texture-studio',version:2,state:clone(state)};}
 function layer(){return state.layers[state.selected];}
@@ -5492,7 +6021,9 @@ const syncProfile=installProfile({
 });
 const browser=createGeneratorLibrary({
  layer,selectType,status,renderer:()=>renderer,
- applyLayer(saved){document.querySelector('[data-prop="0"]').click();change(()=>state.layers[state.selected]=saved);}
+ applyLayer(saved){
+  if(saved.image){stop(false);gamePanel.view('base');}
+  document.querySelector('[data-prop="0"]').click();change(()=>state.layers[state.selected]=saved);}
 });
 $('close-layer-dialog').onclick=()=>$('layer-preset-dialog').close();
 function selectType(index,carry=false,reset=false){
@@ -5510,6 +6041,9 @@ function selectType(index,carry=false,reset=false){
   }
   if(!next.smoothNoise)delete current.smoothNoise;
   else if(!carry||current.smoothNoise===undefined)current.smoothNoise=true;
+  if(current.image)current.name='Layer '+(state.selected+1);
+  delete current.image;
+  delete current.imageChannel;
   current.type=index;
   delete current.softness;
   delete current.power;
@@ -5699,7 +6233,7 @@ function syncParameters(name){
  displayedSpec=spec;
  for(const key of ranges.keys())if(key.startsWith('slot-'))ranges.delete(key);
  $('procedural-controls').replaceChildren();$('wave-groups').replaceChildren();$('fine-ray-controls').replaceChildren();
- $('source-controls').hidden=!!spec;
+ $('source-controls').hidden=!!spec||!!layer().image;
  $('blade-fields').replaceChildren();
  $('blade-controls').hidden=trailMode!==5;
  const primary=trailMode===5?[1,2,20,21,22,53,38,39,44,24,31,25,33,6]:
@@ -5813,7 +6347,9 @@ for(const key of ['tileX','tileY']){
   if(!state.tileX&&!state.tileY)state[key==='tileX'?'tileY':'tileX']=true;
  });
 }
+let lastRepeat=3;
 function previewCount(count,fit){
+ if(count>1)lastRepeat=count;
  viewer.setRepeat(count);
  if(fit)viewer.fit();
  for(const b of $('preview-counts').children)b.setAttribute('aria-pressed',String(Number(b.value)===count));
@@ -5835,6 +6371,7 @@ function sync(){
  for(const key of ['temporal','tileLock','linkRepeat','wrapTransform'])$(key).checked=state[key];
  for(const key of ['tileX','tileY'])$(key).setAttribute('aria-pressed',String(state[key]));
  $('tile-method').value=layer().tileMethod;
+ $('tile-method').closest('label').hidden=!!layer().image;
  $('wrapTransform').closest('label').hidden=M.locked(state)||M.tileMethod(layer())!=='wrap';
  $('resolved-method').textContent=layer().tileMethod==='auto'?'Auto → '+(M.nativeTile(layer(),state)?'주기 생성':M.tileMethods[M.tileMethod(layer())]):'';
  $('spatial-options').hidden=!state.tiling;
@@ -5846,8 +6383,15 @@ function sync(){
  const disk=layer().type===2&&layer().softness!==undefined;
  $('circle-controls').hidden=!disk;
  for(const id of ['noise','distort'])ranges.get(id).slider.parentElement.hidden=disk;
- document.querySelector('.seed-row').hidden=disk||!!layer().values;
- $('param-title').textContent=G.byType.get(layer().type).title+' · Basic';
+ const asset=VKFXImages.get(layer().image);
+ $('image-options').hidden=!asset;
+ $('source-controls').hidden=!!asset||!!layer().values;
+ if(asset){
+  $('image-name').textContent=asset.name+' · '+asset.bitmap.width+' × '+asset.bitmap.height;
+  $('image-channel').value=layer().imageChannel;
+ }
+ document.querySelector('.seed-row').hidden=disk||!!layer().values||!!asset;
+ $('param-title').textContent=G.groupFor(layer()).title+' · Basic';
  syncModifiers();
  syncDependentParameters();
  for(const key of ranges.keys())syncRange(key);$('layer-name').value=layer().name;$('blend').value=layer().blend;$('polar').checked=layer().polar;$('invert').checked=layer().invert;$('seed').value=layer().seed;$('loop').checked=state.loop;$('tileable').checked=state.tiling;syncDimensions();$('fps').value=state.fps;$('duration').value=state.duration;$('gradient-enabled').checked=state.gradient;for(const [key]of M.effects){$('fx-'+key).checked=state.effects[key].enabled;document.querySelector(`[data-effect="${key}"]`).classList.toggle('active',state.effects[key].enabled);}browser.sync();$('selected-label').textContent=layer().name;syncLayers();syncGradient();}
@@ -5895,7 +6439,19 @@ function stop(redraw=true){playing=false;cancelAnimationFrame(raf);$('play').tex
 function tick(now){if(!playing)return;if(document.hidden){last=now;raf=requestAnimationFrame(tick);return;}elapsed+=Math.min(.15,(now-last)/1000);last=now;if(elapsed>=1/state.fps){state.time+=elapsed/duration();elapsed=0;if(state.time>=1){if(state.loop)state.time%=1;else{state.time=1;stop();persist();return;}}draw();}raf=requestAnimationFrame(tick);}
 $('play').onclick=()=>{if(playing){stop();persist();return;}if(state.time>=1)state.time=0;playing=true;elapsed=0;last=performance.now();$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','애니메이션 일시정지');raf=requestAnimationFrame(tick);};$('rewind').onclick=()=>{stop(false);state.time=0;draw();persist();};$('timeline').oninput=e=>{const time=Number(e.target.value);stop(false);state.time=time;requestDraw();};$('timeline').onchange=persist;
 $('layer-name').onchange=e=>change(()=>layer().name=e.target.value.trim()||'Layer');$('blend').onchange=e=>change(()=>layer().blend=e.target.value);for(const key of ['polar','invert'])$(key).onchange=e=>change(()=>layer()[key]=e.target.checked);$('seed').onchange=e=>change(()=>layer().seed=Math.round(Math.max(0,Math.min(99999,Number(e.target.value)||0))));$('random-seed').onclick=()=>change(()=>layer().seed=Math.floor(Math.random()*100000));
-$('reset-layer').onclick=()=>change(()=>{const l=layer();if(l.values){l.values=M.procedural(l.type).values;delete l.profile;delete l.rayProfile;delete l.widthCurve;delete l.fadeCurve;delete l.headCurve;delete l.lengthCurve;return;}state.layers[state.selected]={...M.procedural(l.type),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>changeStack(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>changeStack(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...clone(layer()),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>changeStack(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
+$('image-channel').onchange=e=>change(()=>layer().imageChannel=e.target.value);
+$('image-size').onclick=()=>{
+ const {width,height}=VKFXImages.get(layer().image).bitmap;
+ const scale=Math.max(64,Math.min(2048,Math.max(width,height)))/Math.max(width,height);
+ resizeProject([width,height].map(v=>Math.max(16,Math.round(v*scale))));
+};
+$('reset-layer').onclick=()=>change(()=>{const l=layer();
+ if(l.image){
+  const {image,type,name,blend,visible}=l;
+  state.layers[state.selected]={...M.layer(type),image,imageChannel:'rgba',name,blend,visible};
+  return;
+ }
+ if(l.values){l.values=M.procedural(l.type).values;delete l.profile;delete l.rayProfile;delete l.widthCurve;delete l.fadeCurve;delete l.headCurve;delete l.lengthCurve;return;}state.layers[state.selected]={...M.procedural(l.type),name:l.name,blend:l.blend,visible:l.visible};});$('add-layer').onclick=()=>changeStack(()=>{if(state.layers.length>=8)return;state.layers.unshift({...M.newScene().layers[0],name:'Layer '+(state.layers.length+1)});state.selected=0;});$('duplicate').onclick=()=>changeStack(()=>{if(state.layers.length>=8)return;state.layers.splice(state.selected,0,{...clone(layer()),name:(layer().name+' 복제').slice(0,32)});});$('remove-layer').onclick=()=>changeStack(()=>{if(state.layers.length<=1)return;state.layers.splice(state.selected,1);state.selected=Math.min(state.selected,state.layers.length-1);});
 for(const [id,delta]of [['move-up',-1],['move-down',1]])$(id).onclick=()=>changeStack(()=>{const from=state.selected,to=from+delta;if(to<0||to>=state.layers.length)return;[state.layers[from],state.layers[to]]=[state.layers[to],state.layers[from]];state.selected=to;});
 const outputSelect=$('resolution');
 for(const ratio of [2,4,8,.5,.25,.125]){
@@ -5968,10 +6524,25 @@ stopsBar.onlostpointercapture=()=>{
  dragStop=null;
 };
 $('ramp').onclick=e=>{if(state.stops.length>=8)return;const r=e.currentTarget.getBoundingClientRect(),position=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));change(()=>{const stop={position,color:state.stops[selectedStop].color};state.stops.push(stop);state.stops.sort((a,b)=>a.position-b.position);selectedStop=state.stops.indexOf(stop);});};
-$('checker-bg').onchange=e=>{viewer.checker=e.target.checked;viewer.paint();};$('fit-view').onclick=()=>viewer.fit();$('actual-view').onclick=()=>viewer.actual();document.querySelectorAll('[data-channel]').forEach(b=>b.onclick=()=>{gamePanel.view('base');viewChannel=b.dataset.channel;document.querySelectorAll('[data-channel]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));draw();});$('bypass').onclick=()=>{bypass=!bypass;$('bypass').setAttribute('aria-pressed',String(bypass));draw();};
+$('checker-bg').onchange=e=>{viewer.checker=e.target.checked;viewer.paint();};$('fit-view').onclick=()=>viewer.fit();$('actual-view').onclick=()=>viewer.actual();document.querySelectorAll('[data-channel]').forEach(b=>b.onclick=()=>{viewChannel=b.dataset.channel;gamePanel.view('base');document.querySelectorAll('[data-channel]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));draw();});$('bypass').onclick=()=>{bypass=!bypass;$('bypass').setAttribute('aria-pressed',String(bypass));draw();};
 $('show-boundary').onchange=e=>{viewer.boundary=e.target.checked;$('resolution-label').hidden=!viewer.boundary;viewer.paint();try{localStorage.setItem('ember-view-boundary',String(viewer.boundary));}catch{}};
 $('samples').onchange=e=>{if(!e.target.value)return;stop(false);change(()=>{state=M.sample(e.target.value);selectedStop=1;});draw();e.target.value='';status('샘플을 불러왔습니다. 이전 작업은 실행 취소로 복원할 수 있습니다.');};
 $('undo').onclick=()=>{if(!undo.length)return;stop(false);redo.push(clone(state));state=undo.pop();pending=null;sync();draw();persist();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;};$('redo').onclick=()=>{if(!redo.length)return;stop(false);undo.push(clone(state));state=redo.pop();pending=null;sync();draw();persist();$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;};
+function channelAction(index,pack){
+ if(!pack){
+  gamePanel.view(gamePanel.mode==='solo'+index?'base':'solo'+index);
+  return;
+ }
+ stop(false);
+ try{
+  change(()=>EmberVFX.capture(state,index,gamePanel.mode,viewChannel,bypass));
+  $('export-format').value='pack';
+  status('현재 프레임을 '+'RGBA'[index]+' 채널에 고정했습니다. '+(index+1)+' 키로 확인 · Ctrl+Z로 복원');
+ }catch(error){status(error.message);}
+}
+for(const b of document.querySelectorAll('[data-solo]')){
+ b.onclick=e=>channelAction(Number(b.dataset.solo),e.ctrlKey||e.metaKey||e.shiftKey);
+}
 document.addEventListener('keydown',e=>{
  if(busy||e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]')||
     e.target.isContentEditable||e.target.closest('input, textarea, select'))return;
@@ -5980,15 +6551,39 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
   $('remove-layer').click();
  }
- if(e.code==='Space'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&!document.activeElement.matches('button,summary')){e.preventDefault();$('play').click();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();}});
+ const number=/^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+ if(number&&!e.altKey){
+  e.preventDefault();
+  if(!e.repeat)channelAction(Number(number[1])-1,e.ctrlKey||e.metaKey||e.shiftKey);
+  return;
+ }
+ if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
+  if(e.code==='Space'&&(!e.target.matches('button,summary')||$('stage').matches(':hover')||e.target.closest('.view-head'))){
+   e.preventDefault();
+   if(!e.repeat)previewCount(viewer.count===1?lastRepeat:1,true);
+   return;
+  }
+  if(e.code==='KeyP'&&!e.repeat){e.preventDefault();$('play').click();return;}
+ }
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();}});
 const results=document.createElement('div');results.id='export-results';results.hidden=true;$('export-progress').after(results);
 function clearResults(){for(const url of resultUrls)URL.revokeObjectURL(url);resultUrls=[];results.replaceChildren();results.hidden=true;}
 function showResults(files){clearResults();results.hidden=false;for(const {blob,name}of files){const url=URL.createObjectURL(blob);resultUrls.push(url);const a=document.createElement('a');a.href=url;a.download=name;a.textContent=name+' 다운로드';a.onclick=()=>status(name+' 다운로드를 요청했습니다.');results.append(a);}}
 function jsonBlob(value){return new Blob([JSON.stringify(value,null,2)],{type:'application/json'});}
 function filename(){return (layer().name||'texture').replace(/[^a-zA-Z0-9가-힣_-]+/g,'-').slice(0,40)||'texture';}
-$('save-preset').onclick=()=>{stop();showResults([{blob:jsonBlob(project()),name:'ember-'+filename()+'.json'}]);$('export-options').hidden=true;$('export-progress').hidden=true;$('start-export').hidden=true;$('cancel-export').hidden=true;$('export-dialog').showModal();status('프리셋을 준비했습니다. 다운로드 링크를 눌러 보관하세요.');};$('load-preset').onclick=()=>$('preset-file').click();$('preset-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>256000)throw Error('프리셋은 256KB 이하 JSON 파일이어야 합니다.');const next=M.parse(JSON.parse(await file.text()));stop(false);change(()=>state=next);draw();status('프리셋을 불러왔습니다.');}catch(err){status('불러오기 실패: '+err.message);}e.target.value='';};
+$('save-preset').onclick=async()=>{
+ stop();$('sheet-preview').hidden=true;
+ try{
+  const name='VKFX-'+filename()+'.json',data=await VKFXImages.embed(project());
+  showResults([{blob:jsonBlob(data),name}]);
+ }catch(e){status('프리셋 저장 실패 · '+e.message);return;}
+ $('export-options').hidden=true;$('export-progress').hidden=true;$('start-export').hidden=true;$('cancel-export').hidden=true;$('export-dialog').showModal();status('프리셋을 준비했습니다. 다운로드 링크를 눌러 보관하세요.');};$('load-preset').onclick=()=>$('preset-file').click();$('preset-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>402653184)throw Error('프리셋 파일이 너무 큽니다.');
+ const data=JSON.parse(await file.text()),next=M.parse(data);
+ await VKFXImages.restore(next,data.images);
+ browser.filter();stop(false);change(()=>state=next);draw();status('프리셋을 불러왔습니다.');}catch(err){status('불러오기 실패: '+err.message);}e.target.value='';};
 // Export settings and bounded, cancellable offline image generation.
-const gamePanel=installGamePanel({state:()=>state,change,requestDraw,range,syncRange});
+const gamePanel=installGamePanel({state:()=>state,baseChannel:()=>viewChannel,change,requestDraw,range,syncRange});
+const player=installFlipbookPlayer();
 const gameFormats=['pack','mask','dissolve','edge','flow','pma'];
 function exportSettings(){
  const size=Number($('export-size').value),format=$('export-format').value;
@@ -6013,9 +6608,11 @@ function sheetInfo(s){
  $('sheet-hint').textContent=hint;
  return s.width+' × '+s.height+'px · '+s.columns+'열 × '+s.rows+'행 · '+s.frameCount+'프레임 · '+(s.frameCount/duration()).toFixed(2)+' FPS';
 }
-function exportUI(){
+function exportUI(event){
+ if(event?.target&&event.target.id!=='sheet-json')player.close();
  const format=$('export-format').value,raw=format==='normal'||gameFormats.includes(format);
  $('sheet-options').hidden=format!=='sheet';
+ $('sheet-preview').hidden=format!=='sheet'||!!player.sheet;
  $('gif-options').hidden=format!=='gif';
  $('normal-options').hidden=!(format==='normal'||format==='pack'&&(state.game??EmberVFX.defaults).pack.some(k=>k.startsWith('n')));
  $('pack-options').hidden=format!=='pack';
@@ -6037,17 +6634,18 @@ function exportUI(){
    e.transparent?'투명 RGBA':'검정 배경 RGB';
   summary.textContent=e.sheet?sheetInfo(e.sheet):e.width+' × '+e.height+'px · '+label;
   summary.classList.remove('error');
-  $('start-export').disabled=false;
+  $('sheet-preview').disabled=$('start-export').disabled=false;
   return e;
  }catch(error){
   summary.textContent=error.message;
   summary.classList.add('error');
-  $('start-export').disabled=true;
+  $('sheet-preview').disabled=$('start-export').disabled=true;
   return null;
  }
 }
 $('sheet-padding').oninput=exportUI;
 for(const b of document.querySelectorAll('[data-padding]'))b.onclick=()=>{
+ player.close();
  $('sheet-padding').value=b.dataset.padding;
  exportUI();
 };
@@ -6059,15 +6657,24 @@ $('cancel-export').onclick=()=>{abortExport=true;$('progress-label').textContent
 const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
 async function png(canvas){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG 변환에 실패했습니다.');return blob;}
 function put(canvas,image){if(canvas.width!==image.width||canvas.height!==image.height){canvas.width=image.width;canvas.height=image.height;}canvas.getContext('2d').putImageData(new ImageData(image.data,image.width,image.height),0,0);}
-$('start-export').onclick=async()=>{
+$('sheet-preview').onclick=()=>makeExport(true);
+$('start-export').onclick=()=>makeExport(false);
+async function makeExport(preview){
  if(busy)return;
  const e=exportUI();
  if(!e)return;
  clearResults();
- const scene=clone(state),savedView=viewChannel,name='ember-'+filename();busy=true;abortExport=false;$('export-options').hidden=true;$('export-progress').hidden=false;$('cancel-export').hidden=false;$('start-export').disabled=true;$('close-export').disabled=true;const cell=document.createElement('canvas'),out=document.createElement('canvas');let gif,metadata,dataMap;
+ const scene=clone(state),savedView=viewChannel,name='VKFX-'+filename();busy=true;abortExport=false;$('export-options').hidden=true;$('export-progress').hidden=false;$('cancel-export').hidden=false;$('start-export').disabled=true;$('close-export').disabled=true;const cell=document.createElement('canvas');
+ const cached=e.sheet&&player.sheet;
+ const out=cached?cached.canvas:document.createElement('canvas');
+ let gif,metadata=cached?.meta,dataMap;
+ $('sheet-preview').hidden=true;
+ player.pause();
+ $('sheet-player').inert=true;
+ $('progress-label').textContent=preview?'시트 미리보기 준비 중…':'파일 생성 중…';
  try{
   let sheetContext;
-  if(e.sheet){
+  if(e.sheet&&!cached){
    const s=e.sheet;
    out.width=s.width;out.height=s.height;
    sheetContext=out.getContext('2d');
@@ -6082,7 +6689,7 @@ $('start-export').onclick=async()=>{
     methods:scene.layers.map(l=>M.nativeTile(l,scene)?'native':M.tileMethod(l)),channel:e.channel,frames:[]};
   }
   if(e.format==='gif')gif=new EmberGifEncoder(e.width,e.height,e.transparent&&e.channel==='rgba',scene.loop);
-  for(let i=0;i<e.frames;i++){
+  for(let i=0;!cached&&i<e.frames;i++){
    if(abortExport)throw Error('EXPORT_CANCELLED');$('progress-label').textContent=`생성 중 ${i+1} / ${e.frames}`;$('progress').value=i/e.frames;await pause();
    const t=e.frames>1?i/e.frames:scene.time;if(gameFormats.includes(e.format)){
     dataMap=EmberVFX.render(renderer,scene,{size:e.size,time:t,finalQuality:true,bypass},e.format);
@@ -6097,12 +6704,22 @@ $('start-export').onclick=async()=>{
    else if(e.format==='gif'){const bytes=cell.getContext('2d').getImageData(0,0,e.width,e.height).data;const delay=Math.max(1,Math.round((i+1)*duration()*100/e.frames)-Math.round(i*duration()*100/e.frames));gif.addFrame(bytes,delay);}
    else if(raw){const image=cell.getContext('2d').getImageData(0,0,e.width,e.height),strength=Number($('normal-strength').value);if(!Number.isFinite(strength)||strength<.1||strength>20)throw Error('노멀 강도는 0.1~20 사이여야 합니다.');const normal=M.normalMap(image,strength,$('normal-flip').checked,scene.tiling?scene:false);put(out,normal);}
   }
-  if(abortExport)throw Error('EXPORT_CANCELLED');$('progress-label').textContent='파일 변환 중…';await pause();let blob,outputName;
+  if(abortExport)throw Error('EXPORT_CANCELLED');
+  if(preview){
+   $('export-options').hidden=false;
+   player.open(out,metadata);
+   $('export-progress').hidden=true;
+   return;
+  }
+  $('progress-label').textContent='파일 변환 중…';await pause();let blob,outputName;
   if(e.format==='gif'){blob=gif.finish();outputName=`${name}-${e.frames}frames.gif`;}
   else{blob=dataMap?await EmberVFX.png(dataMap):await png(['sheet','normal'].includes(e.format)?out:cell);outputName=e.format==='sheet'?`${name}-${e.sheet.columns}x${e.sheet.rows}-${e.frames}frames${e.sheet.padding?'-pad'+e.sheet.padding:''}.png`:`${name}-${e.format==='png'?e.channel:e.format}-${e.width}x${e.height}.png`;}
   if(abortExport)throw Error('EXPORT_CANCELLED');const files=[{blob,name:outputName}];if(metadata&&e.saveJSON)files.push({blob:jsonBlob(metadata),name:outputName.replace(/\.png$/,'.json')});showResults(files);$('progress').value=1;$('progress-label').textContent='생성 완료 · 아래 링크로 저장하세요';status(outputName+' 생성 완료');
  }catch(err){if(err.message==='EXPORT_CANCELLED'){status('파일 생성을 취소했습니다.');$('progress-label').textContent='생성을 취소했습니다.';}else{status('내보내기 실패: '+err.message);$('progress-label').textContent=err.message;}}
- finally{busy=false;cell.width=cell.height=1;out.width=out.height=1;gif=null;$('start-export').disabled=false;$('close-export').disabled=false;$('cancel-export').hidden=true;$('export-options').hidden=false;viewChannel=savedView;draw();}
+ finally{busy=false;cell.width=cell.height=1;if(player.sheet?.canvas!==out)out.width=out.height=1;
+  $('sheet-player').inert=false;
+  $('sheet-preview').hidden=!e.sheet||!!player.sheet;
+  gif=null;$('start-export').disabled=false;$('close-export').disabled=false;$('cancel-export').hidden=true;$('export-options').hidden=false;viewChannel=savedView;draw();}
 };
 for(const [id,label,value] of [['seed','시드',42],['fps','FPS',16],['duration','길이',2],['resolution','해상도',512]]){
  const input=$(id);
