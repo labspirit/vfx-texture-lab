@@ -379,10 +379,7 @@ globalThis.EmberPaths=(()=>{
  vec2 wf=lengthAt(u);
  float taper=mix(1.,max(0.,sin(PI*clamp(u,0.,1.))),P[9]);
  float w=P[6]*wf.x*taper;
- float b=boltPath(u,seed,t)*pin*spanScale;
- if(mode==2.)b+=spanScale*P[10]*1.6*u*(1.-u);
- float d=v-b;
- float result=zap(d,w,P[7]*taper);
+ float result;
  if(mode==4.){
   float ridge=0.,amp=1.;
   vec2 q=x+t*.06;
@@ -399,6 +396,10 @@ globalThis.EmberPaths=(()=>{
   float bend=boltPath(u,seed+mod(ray,count)*13.,t)*.25;
   result=zap((delta-bend)*max(.06,r)*TAU,w,P[7]*taper)*(1.-smoothstep(.81,1.,u));
  }else {
+  float b=boltPath(u,seed,t)*pin*spanScale;
+  if(mode==2.)b+=spanScale*P[10]*1.6*u*(1.-u);
+  float d=v-b;
+  result=zap(d,w,P[7]*taper);
   if(mode==3.){
    for(int j=1;j<=4;j++){
     float k=float(j);
@@ -409,11 +410,11 @@ globalThis.EmberPaths=(()=>{
   // Each child starts at its parent's local offset. Use a periodic distance
   // from the root so a branch can continue across the U boundary.
   for(int j=0;j<16;j++){
-   float k=float(j);if(k>=P[11])break;
+   float k=float(j);if(k>=P[11]||P[12]==0.)break;
    float id=seed+13.*k;
    float lengthU=max(.001,P[12]*(1.-P[14]*.78*pathRand(k,seed+48.)));
    float s=fract(u-pathRand(k,seed+15.))/lengthU;
-   if(s>=1.||P[12]==0.)continue;
+   if(s>=1.)continue;
    float dir=pathRand(k,seed+6.)>.5?1.:-1.;
    float q=d,scale=1.;
    for(int level=0;level<3;level++){

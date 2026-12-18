@@ -49,6 +49,12 @@ for(const group of EmberGenerators.groups){
   }
  }
 }
+const usage=new Set(EmberGenerators.groups.map(g=>g.usage));
+assert.equal(usage.size,6);
+assert.ok(!usage.has(undefined));
+for(const [title,count] of Object.entries({Pattern:7,Noise:10,Ring:6,Spiral:3,Gradient:2,'Radial Burst':4})){
+ assert.equal(EmberGenerators.groups.find(g=>g.title===title).modes.length,count,title);
+}
 const trailGroup=EmberGenerators.groups.find(g=>g.title==='Trail');
 assert.deepEqual(trailGroup.modes.map(m=>m.types.length),[3,3,3,3,2,8]);
 for(const layer of trailGroup.modes.map(mode=>M.procedural(mode.types[0]))){

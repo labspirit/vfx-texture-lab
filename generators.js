@@ -90,6 +90,27 @@
  function indexedModes(kernel){
   return kernel==='filaments'?EmberFlow.modes:EmberPaths.modes[kernel];
  }
+ // Menus only. Keep each preset's field, controls and saved type intact.
+ const variants=new Map();
+ for(const [mode,names] of [
+  ['Base Noise','PerlinNoise FbmNoise SimplexNoise'],
+  ['Grunge','Grunge GrungeV2 Squiggles'],
+  ['Ring','Ring EnergyRing AuraRing Halo'],
+  ['Wave Ring','WaveRingSine WaveRingNoisy WaveRingSquare WaveRingDouble'],
+  ['Ripple','Ripple Concentric Pulse'],
+  ['Burst','RayBurst Burst ImpactLines RadialLines StarBurst Glare'],
+  ['Spiral','Spiral SpiralV2 Swirl'],
+  ['Portal','CosmicPortal Wormhole Twirl']
+ ])for(const name of names.split(' '))variants.set(name,mode);
+ const uses=[
+  ['형태 · 마스크',['Shape','Gradient','Pattern']],
+  ['노이즈 · 디졸브',['Noise','Voronoi','Clouds']],
+  ['흐름 · 왜곡',['Flow','Water','Spiral']],
+  ['타격 · 폭발',['Ring','Radial Burst']],
+  ['광선 · 궤적',['Beams','Trail','Energy Wave']],
+  ['전기 · 글리치',['Electric','Glitch']]
+ ];
+ for(const [label,names] of uses)for(const title of names)groups.find(g=>g.title===title).usage=label;
  function modeName(layer){
   const {type}=layer,entry=M.fluid(layer),name=M.materials[type][0];
   const labels=indexedModes(entry?.kernel);
@@ -97,12 +118,16 @@
   if(entry?.group==='Water')return EmberAquatic.waterFamilies[entry.kernel];
   if(M.isEffect(layer)){
    const {kernel}=EmberEffects.entries[type-M.firstEffect];
+   if(kernel==='Ring')return 'Energy Ring';
+   if(kernel==='Radial Burst')return 'Energy Burst';
    if(kernel==='Beams')return EmberEffects.families.Beams.slice(0,3).some(([n])=>n===name)?'Light Shafts':'Volume Beam';
    if(kernel==='Spotlight')return 'Spotlight';
    if(kernel==='Ripple')return 'Wave Front';
    if(kernel==='Spiral')return 'Energy Spiral';
   }
-  return name;
+  const group=byType.get(type),family=familyOf(type);
+  if(group.title==='Pattern'||group.title==='Gradient'||family==='Spark')return family;
+  return variants.get(name)??name;
  }
  for(const group of new Set(byType.values())){
   const modes=new Map();

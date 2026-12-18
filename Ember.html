@@ -230,7 +230,7 @@ progress{width:100%}
 <aside id="library" aria-label="소재 라이브러리">
  <div class="head"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><b>소재 라이브러리</b><small id="library-results"></small><span class="spacer"></span><button id="collapse-library" aria-label="라이브러리 접기 (T)" title="라이브러리 접기 (T)"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
  <div class="browser-filters">
- <div class="library-filter"><input id="search" type="search" placeholder="소재 검색" aria-label="소재 검색"><select id="category" aria-label="소재 분류"><option value="all">전체 분류</option></select></div>
+ <div class="library-filter"><input id="search" type="search" placeholder="소재 검색" aria-label="소재 검색"><select id="category" aria-label="VFX 용도 및 생성기"><option value="all">전체 용도</option></select></div>
  <div class="generator-tabs"><button data-tab="generators" aria-pressed="true">생성기</button><button data-tab="presets" aria-pressed="false">프리셋</button><button data-tab="saved" aria-pressed="false">내 소재</button></div>
  <div class="library-modes"><button data-library-mode="all" aria-pressed="true">전체</button><button data-library-mode="favorites" aria-pressed="false">즐겨찾기</button><button data-library-mode="recent" aria-pressed="false">최근 사용</button></div>
  </div>
@@ -2548,10 +2548,7 @@ globalThis.EmberPaths=(()=>{
  vec2 wf=lengthAt(u);
  float taper=mix(1.,max(0.,sin(PI*clamp(u,0.,1.))),P[9]);
  float w=P[6]*wf.x*taper;
- float b=boltPath(u,seed,t)*pin*spanScale;
- if(mode==2.)b+=spanScale*P[10]*1.6*u*(1.-u);
- float d=v-b;
- float result=zap(d,w,P[7]*taper);
+ float result;
  if(mode==4.){
   float ridge=0.,amp=1.;
   vec2 q=x+t*.06;
@@ -2568,6 +2565,10 @@ globalThis.EmberPaths=(()=>{
   float bend=boltPath(u,seed+mod(ray,count)*13.,t)*.25;
   result=zap((delta-bend)*max(.06,r)*TAU,w,P[7]*taper)*(1.-smoothstep(.81,1.,u));
  }else {
+  float b=boltPath(u,seed,t)*pin*spanScale;
+  if(mode==2.)b+=spanScale*P[10]*1.6*u*(1.-u);
+  float d=v-b;
+  result=zap(d,w,P[7]*taper);
   if(mode==3.){
    for(int j=1;j<=4;j++){
     float k=float(j);
@@ -2578,11 +2579,11 @@ globalThis.EmberPaths=(()=>{
   // Each child starts at its parent's local offset. Use a periodic distance
   // from the root so a branch can continue across the U boundary.
   for(int j=0;j<16;j++){
-   float k=float(j);if(k>=P[11])break;
+   float k=float(j);if(k>=P[11]||P[12]==0.)break;
    float id=seed+13.*k;
    float lengthU=max(.001,P[12]*(1.-P[14]*.78*pathRand(k,seed+48.)));
    float s=fract(u-pathRand(k,seed+15.))/lengthU;
-   if(s>=1.||P[12]==0.)continue;
+   if(s>=1.)continue;
    float dir=pathRand(k,seed+6.)>.5?1.:-1.;
    float q=d,scale=1.;
    for(int level=0;level<3;level++){
@@ -3208,6 +3209,27 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
  function indexedModes(kernel){
   return kernel==='filaments'?EmberFlow.modes:EmberPaths.modes[kernel];
  }
+ // Menus only. Keep each preset's field, controls and saved type intact.
+ const variants=new Map();
+ for(const [mode,names] of [
+  ['Base Noise','PerlinNoise FbmNoise SimplexNoise'],
+  ['Grunge','Grunge GrungeV2 Squiggles'],
+  ['Ring','Ring EnergyRing AuraRing Halo'],
+  ['Wave Ring','WaveRingSine WaveRingNoisy WaveRingSquare WaveRingDouble'],
+  ['Ripple','Ripple Concentric Pulse'],
+  ['Burst','RayBurst Burst ImpactLines RadialLines StarBurst Glare'],
+  ['Spiral','Spiral SpiralV2 Swirl'],
+  ['Portal','CosmicPortal Wormhole Twirl']
+ ])for(const name of names.split(' '))variants.set(name,mode);
+ const uses=[
+  ['형태 · 마스크',['Shape','Gradient','Pattern']],
+  ['노이즈 · 디졸브',['Noise','Voronoi','Clouds']],
+  ['흐름 · 왜곡',['Flow','Water','Spiral']],
+  ['타격 · 폭발',['Ring','Radial Burst']],
+  ['광선 · 궤적',['Beams','Trail','Energy Wave']],
+  ['전기 · 글리치',['Electric','Glitch']]
+ ];
+ for(const [label,names] of uses)for(const title of names)groups.find(g=>g.title===title).usage=label;
  function modeName(layer){
   const {type}=layer,entry=M.fluid(layer),name=M.materials[type][0];
   const labels=indexedModes(entry?.kernel);
@@ -3215,12 +3237,16 @@ globalThis.EmberModel={lengthCurves,lengthPoints,dimensions,fluid,firstWave,firs
   if(entry?.group==='Water')return EmberAquatic.waterFamilies[entry.kernel];
   if(M.isEffect(layer)){
    const {kernel}=EmberEffects.entries[type-M.firstEffect];
+   if(kernel==='Ring')return 'Energy Ring';
+   if(kernel==='Radial Burst')return 'Energy Burst';
    if(kernel==='Beams')return EmberEffects.families.Beams.slice(0,3).some(([n])=>n===name)?'Light Shafts':'Volume Beam';
    if(kernel==='Spotlight')return 'Spotlight';
    if(kernel==='Ripple')return 'Wave Front';
    if(kernel==='Spiral')return 'Energy Spiral';
   }
-  return name;
+  const group=byType.get(type),family=familyOf(type);
+  if(group.title==='Pattern'||group.title==='Gradient'||family==='Spark')return family;
+  return variants.get(name)??name;
  }
  for(const group of new Set(byType.values())){
   const modes=new Map();
@@ -3679,6 +3705,19 @@ function animated(layer){
   !!(mods.wave&&mods.waveSpeed!==0)||!!(mods.rayMix&&mods.spin)||
   !!(mods.output||mods.algorithm||mods.fractal);
 }
+// Only omit the clock from the cache key when every time input is fixed.
+// Keep temporal mode and duration in the key even for a frozen layer.
+const speedSlot={trail:19,bolt:16,filaments:15,gabor:9,hybrid:7,curl:5,advect:8,pyro:7,refract:18,web:12,liquid:16,sheet:13};
+function needsFrame(layer){
+ if(!layer.values||!EmberModel.hasSection(layer))return animated(layer);
+ const v=layer.values,m=layer.mods||{},kernel=EmberModel.fluid(layer)?.kernel;
+ // Strike and growth use the timeline phase independently of drift speed.
+ if(kernel==='bolt'&&(v[17]||v[19]))return true;
+ if(m.rate===0)return false;
+ if((m.flowAmount&&m.flowSpeed!==0)||(m.warp&&m.evolution))return true;
+ if(EmberModel.isWave(layer))return v[14]!==0||v[15]!==0;
+ return v[EmberModel.isEffect(layer)?17:speedSlot[kernel]]!==0;
+}
 function fieldProgram(names,sectionShader,fluid,beam=false){
  const helpers=source.slice(0,source.indexOf('float field('));
  const functions=sectionShader?[]:names.map(name=>{
@@ -3767,33 +3806,51 @@ class Renderer {
   this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);this.zero=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.zero);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));this.fbo=gl.createFramebuffer();
   // Small library and layer thumbnails must not evict the working textures.
   const bank=()=>({texture:this.makeTexture(),layers:[],keys:[],size:0,composite:null});
-  this.profileMap=this.makeTexture();this.lengthMap=this.makeTexture();
+  this.profileMaps=new Map();this.lengthMaps=new Map();
   this.main=bank();
   this.thumbs=bank();
-  this.stats={layers:0,composites:0,posts:0};
+  this.stats={layers:0,composites:0,posts:0,curveUploads:0};
  }
  makeTexture(){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v]of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t;}
  use(prog){const gl=this.gl;gl.useProgram(prog.p);const a=gl.getAttribLocation(prog.p,'a');gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);}
+ // A project can use eight independent profiles plus thumbnail previews.
+ // Reuse the least recently bound texture once the cache reaches its limit.
+ bindCurve(cache,key,makeBytes){
+  const gl=this.gl;
+  let texture=cache.get(key);
+  if(texture){
+   cache.delete(key);
+   gl.bindTexture(gl.TEXTURE_2D,texture);
+  }else{
+   if(cache.size>=16){
+    const oldest=cache.keys().next().value;
+    texture=cache.get(oldest);
+    cache.delete(oldest);
+   }else texture=this.makeTexture();
+   gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,makeBytes());
+   this.stats.curveUploads++;
+  }
+  cache.set(key,texture);
+ }
  bindProfile(program,layer){
   const gl=this.gl;
   if(program.loc('lengthMap')!==null){
    const curves=['widthCurve','fadeCurve','headCurve','lengthCurve'].map(k=>EmberModel.lengthPoints(layer,k));
    const id=JSON.stringify(curves);
-   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.lengthMap);
-   if(this.lastLength!==id){
+   gl.activeTexture(gl.TEXTURE1);
+   this.bindCurve(this.lengthMaps,id,()=>{
     const bytes=new Uint8Array(1024),[width,fade,head,length]=curves.map(p=>EmberWave.curve(p));
     for(let i=0;i<256;i++){bytes[4*i]=width[i];bytes[4*i+1]=fade[i];bytes[4*i+2]=head[i];bytes[4*i+3]=length[i];}
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
-    this.lastLength=id;
-   }
+    return bytes;
+   });
    gl.uniform1i(program.loc('lengthMap'),1);
   }
   const points=layer.profile??EmberWave.profiles[EmberModel.defaultProfile(layer)];
   const rays=layer.rayProfile??EmberWave.profiles.Sharp;
   const key=JSON.stringify([points,rays]);
   gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D,this.profileMap);
-  if(this.lastCurve!==key){
+  this.bindCurve(this.profileMaps,key,()=>{
    // Red stores the beam, alpha the filament. Green/blue hold its integrated
    // profile so subpixel shafts can be averaged across each output pixel.
    const data=new Uint8Array(1024),base=EmberWave.curve(points),fine=EmberWave.curve(rays);
@@ -3803,9 +3860,8 @@ class Renderer {
     const sum=Math.round(area);
     data.set([base[i],sum>>8,sum&255,fine[i]],4*i);
    }
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
-   this.lastCurve=key;
-  }
+   return data;
+  });
   gl.uniform1i(program.loc('profileMap'),0);
   gl.uniform1f(program.loc('useProfile'),layer.profile||EmberModel.hasSection(layer)?1:0);
  }
@@ -3954,7 +4010,7 @@ class Renderer {
    const {name,opacity,blend,polar,visible,scrollX,scrollY,...field}=l;
    const flowSamples=EmberModel.fluid(l)?.kernel==='filaments'?(options.finalQuality||size>=512?12:size<=64?4:7):0;
    const key=JSON.stringify([extent,flowSamples,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
-    animated(l)?[time,state.temporal,state.duration,state.loop]:l.smoothNoise?[state.temporal]:null]);
+    needsFrame(l)?[time,state.temporal,state.duration,state.loop]:[null,state.temporal,state.duration,state.loop]]);
    composition.push([i,key,opacity,blend,polar]);
    if(bank.keys[i]===key)continue;
    const slot=bank.layers[i]??={texture:this.makeTexture(),size:0};
@@ -4419,7 +4475,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  const M=EmberModel,G=EmberGenerators,$=id=>document.getElementById(id);
  const shelf='ember-layer-presets-v1',prefs='ember-library-v1';
  const favorites=new Set(),recent=[];
- let mode='all',tab='generators',saved=[],lastGroup,lastMode;
+ let mode='all',tab='generators',saved=[],lastGroup,lastMode,lastFilteredType;
  const nameOf=id=>{
   const name=M.materials[id][0];
   return M.fluid({type:id})?.title??(['Lightning','Fork Lightning','Arc Cluster'].includes(name)?name+' (Legacy)':name);
@@ -4445,6 +4501,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   saved=readShelf();
  }catch{status('브라우저에 저장된 목록을 확인하세요.');}
  function remember(index){
+  if(mode==='recent')lastFilteredType=undefined;
   recent.splice(0,recent.length,index,...recent.filter(i=>i!==index).slice(0,23));
   store(prefs,{favorites:[...favorites],recent});
  }
@@ -4458,12 +4515,20 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  const generatorFilter=document.createElement('optgroup');
  generatorFilter.label='생성기';
  for(const group of G.groups)generatorFilter.append(new Option(group.title,'group-'+group.title));
- $('category').append(generatorFilter);
+ const usageFilter=document.createElement('optgroup');
+ usageFilter.label='VFX 용도';
+ for(const usage of new Set(G.groups.map(g=>g.usage)))usageFilter.append(new Option(usage,usage));
+ generatorFilter.hidden=true;
+ $('category').append(usageFilter,generatorFilter);
  const presetOrder=G.groups.flatMap(g=>g.types);
- const categoryFilter=document.createElement('optgroup');
- categoryFilter.label='소재 분류';
- for(const [id,title] of M.categories)categoryFilter.append(new Option(title,id));
- $('category').append(categoryFilter);
+ const inCategory=(id,category)=>category==='all'||category===groupOf(id).usage||category==='group-'+groupOf(id).title;
+ const oldCategories=new Map(M.categories);
+ const searchTerms=new Map(presetOrder.map(id=>{
+  const [name,label,cat]=M.materials[id],group=groupOf(id);
+  const words=[name,nameOf(id),label,G.modeName({type:id}),group.title,group.usage,G.familyOf(id),oldCategories.get(cat)];
+  if(name==='Twirl'||name==='DistortionWave')words.push('Warp');
+  return [id,words.join(' ').toLowerCase()];
+ }));
  const activeMode=()=>groupOf(layer().type).modes.find(m=>m.name===G.modeName(layer()));
  $('flow-mode').onchange=e=>{
   const mode=groupOf(layer().type).modes[Number(e.target.value)];
@@ -4483,7 +4548,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   canvas.width=canvas.height=64;
   const label=document.createElement('span');
   const pick=button('',()=>{
-   if(tab==='generators')selectType(id);
+   if(tab==='generators'&&mode==='all')selectType(id);
    else selectType(id,false,true);
   });
   pick.dataset.material=id;
@@ -4497,6 +4562,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   star.setAttribute('aria-label',name+' 즐겨찾기');
   const group=groupOf(id);
   const browse=button(group.types.length+' ›',()=>{
+   generatorFilter.hidden=false;
    $('category').value='group-'+group.title;
    $('search').value='';
    mode='all';
@@ -4513,16 +4579,12 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
 
  function filter(){
   const query=$('search').value.trim().toLowerCase(),category=$('category').value;
-  const matches=id=>{
-   const [name,label,cat]=M.materials[id];
-   const flowMode=G.modeName({type:id});
-   return (category==='all'||cat===category||category==='group-'+groupOf(id).title)&&
-    (name+' '+nameOf(id)+' '+label+' '+flowMode+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
-    (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
-  };
-
+  lastFilteredType=layer().type;
+  const matches=id=>inCategory(id,category)&&searchTerms.get(id).includes(query)&&
+   (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
   let count=0;
-  const grouped=tab==='generators';
+  // A user can star multiple presets from one generator.
+  const grouped=tab==='generators'&&mode==='all';
   $('materials').classList.toggle('grouped',grouped);
   $('materials').hidden=tab==='saved';
   $('saved-list').hidden=tab!=='saved';
@@ -4535,7 +4597,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
    if(!ids.length)continue;
    const exact=(query===group.title.toLowerCase()||group.title==='Water'&&query==='caustics')&&ids.includes(group.primary)?group.primary:
     ids.find(id=>nameOf(id).toLowerCase()===query)??ids.find(id=>G.familyOf(id).toLowerCase()===query);
-   const fallback=mode==='recent'?ids.reduce((a,b)=>recent.indexOf(a)<recent.indexOf(b)?a:b):ids[0];
+   const fallback=ids[0];
    visible.set(group,exact??(ids.includes(layer().type)?layer().type:fallback));
   }
   for(const [id,{card,pick,star,label,browse}] of cards){
@@ -4559,7 +4621,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
    $('saved-list').replaceChildren();
    for(const record of saved){
     const id=record.layer.type;
-    if(category!=='all'&&category!==M.materials[id][2]&&category!=='group-'+groupOf(id).title)continue;
+    if(!inCategory(id,category))continue;
     if(!(record.name+' '+groupOf(id).title+' '+nameOf(id)).toLowerCase().includes(query))continue;
     count++;
     const row=document.createElement('div');
@@ -4585,6 +4647,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  function showTab(next){
   if(next==='generators'&&$('category').value.startsWith('group-'))$('category').value='all';
   tab=next;
+  generatorFilter.hidden=next==='generators';
   for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(next===b.dataset.tab));
   filter();
   document.querySelector('.asset-scroll').scrollTop=0;
@@ -4643,7 +4706,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
    $('material').prepend(opt);
   }else if(!custom)placeholder?.remove();
   $('material').value=custom?'':layer().type;
-  filter();
+  if(lastFilteredType!==layer().type)filter();
  }
  function thumbnails(){
   const scene=M.newScene();
@@ -4855,10 +4918,14 @@ function resetValue(key,scope){
 function range(container,key,label,min,max,step,scope='layer'){
  const slot=scope==='parameter'?Number(key.slice(5)):null;
  function assign(value){
-  if(scope==='mod')setModifier(key.slice(4),value);
+  if(scope==='mod'){
+   const prop=key.slice(4);
+   setModifier(prop,value);
+   if(['warp','flowAmount','count','rayMix','duty','octaves'].includes(prop))syncModifierVisibility();
+  }
   else if(scope==='parameter'){
    layer().values[slot]=value;
-   if(slot===24||slot===54||slot===65)syncTrailControls();
+   if([4,7,9,10,11,12,18,23,24,38,43,53,54,64,65].includes(slot))syncDependentParameters();
   }
   else if(scope==='layer')layer()[key]=value;
   else if(scope==='state'){
@@ -5033,14 +5100,9 @@ function syncModifiers(){
   }
  }
  for(const el of document.querySelectorAll('.mod-section select'))el.value=modifierValue(el.dataset.mod);
+ syncModifierVisibility();
  const customNoise=modifierValue('algorithm')||modifierValue('fractal');
  const customCell=modifierValue('output');
- const inactive={stroke:modifierValue('fill')<2,metric:!customCell,jitter:!customCell,
-  edge:customCell!==5,smooth:customCell!==5,octaves:!customNoise,lacunarity:!customNoise,gain:!customNoise};
- for(const [key,hide] of Object.entries(inactive)){
-  const input=$('control-mod-'+key)||document.querySelector('[data-mod="'+key+'"]');
-  if(input)input.parentElement.hidden=hide;
- }
  const name=M.materials[layer().type][0];
  EmberParameters[name]?.forEach(([label],i)=>{
   const input=$('control-slot-'+i);
@@ -5049,7 +5111,7 @@ function syncModifiers(){
   if(M.fluid(layer())?.kernel==='bolt'){
    if(i===21)$('fluid-21').parentElement.hidden=!EmberPaths.hasEndpoints(layer());
    const mode=layer().values[0];
-   input.parentElement.hidden=(i===10&&![2,3,5].includes(mode))||(i>=11&&i<=15&&(mode===4||mode===6&&i!==11));
+   if(i===10)input.parentElement.hidden=![2,3,5].includes(mode);
    if(i===11){
     input.parentElement.querySelector('span').textContent=mode===6?'방사 수':label;
     $('fluid-11').parentElement.hidden=mode===4;
@@ -5060,8 +5122,66 @@ function syncModifiers(){
    !!modifierValue('fill')&&['Outline Width','Ring Width','Glow Power'].includes(label);
  });
 }
-function syncTrailControls(){
- if(M.fluid(layer())?.kernel!=='trail')return;
+function syncModifierVisibility(){
+ const off=key=>!modifierValue(key);
+ const hide=(keys,hidden)=>{
+  for(const key of keys.split(' ')){
+   const input=$('control-mod-'+key)||document.querySelector('[data-mod="'+key+'"]');
+   if(input)input.parentElement.hidden=hidden;
+  }
+ };
+ const cell=modifierValue('output');
+ const single=modifierValue('fractal')===1;
+ const base=off('algorithm')&&off('fractal');
+ hide('stroke',modifierValue('fill')<2);
+ hide('metric jitter',!cell);
+ hide('edge smooth',cell!==5);
+ hide('octaves',base||single);
+ hide('lacunarity gain',base||single||modifierValue('octaves')===1);
+ hide('scaleY',!off('link'));
+ hide('frequency iterations evolution',off('warp'));
+ hide('flowCells flowSpeed flowRough',off('flowAmount'));
+ hide('amplitude cycles waveSpeed',off('wave'));
+ hide('spacing decay',modifierValue('count')===1);
+ hide('rays rayWidth length center spin',off('rayMix'));
+ if($('controls-lengthVar'))$('controls-lengthVar').parentElement.hidden=off('rayMix');
+ hide('dash',modifierValue('duty')===1);
+}
+function syncDependentParameters(){
+ const kernel=M.fluid(layer())?.kernel;
+ if(!layer().values||(kernel!=='trail'&&kernel!=='bolt'&&!M.isEffect(layer())))return;
+ const v=layer().values;
+ const hide=(slots,hidden)=>{
+  for(const i of slots){
+   const input=$('control-slot-'+i);
+   if(input)input.parentElement.hidden=hidden;
+  }
+ };
+ if(M.isEffect(layer())){
+  const effect=EmberEffects.entries[layer().type-M.firstEffect].kernel;
+  if(effect==='Ring')hide([5],v[4]===1);
+  hide([11],!v[10]);
+  hide([12],!v[10]&&effect!=='Spotlight'&&effect!=='Fire');
+  if(v.length===27){
+   $('ray-variation').parentElement.hidden=!v[18];
+   hide([24,25,26],!v[23]);
+  }
+  return;
+ }
+ if(kernel==='bolt'){
+  hide([8],!v[7]);
+  hide([12],v[0]===6||!v[11]);
+  hide([13,14,15],v[0]===6||!v[11]||!v[12]);
+  return;
+ }
+ const slash=v[0]===3&&v.length===66&&!v[65];
+ hide([10],v[9]===1);
+ hide([12],v[0]===2);
+ hide([39,40,41,42],!v[38]&&!v[43]);
+ hide([60],slash);
+ hide([3,4,14],slash&&!v[64]);
+ hide([13],slash&&!v[64]&&!v[53]);
+ $('fluid-53').parentElement.hidden=!v[53];
  if(layer().values[0]===3&&layer().values.length===66){
   for(const slot of [62,63,64])$('control-slot-'+slot).parentElement.hidden=!!layer().values[65];
  }
@@ -5223,7 +5343,6 @@ function sync(){
 
  const [name,label,category]=M.materials[layer().type];
  syncParameters(name);
- syncTrailControls();
  syncProfile();
  const disk=layer().type===2&&layer().softness!==undefined;
  $('circle-controls').hidden=!disk;
@@ -5231,6 +5350,7 @@ function sync(){
  document.querySelector('.seed-row').hidden=disk||!!layer().values;
  $('param-title').textContent=G.byType.get(layer().type).title+' · Basic';
  syncModifiers();
+ syncDependentParameters();
  for(const key of ranges.keys())syncRange(key);$('layer-name').value=layer().name;$('blend').value=layer().blend;$('polar').checked=layer().polar;$('invert').checked=layer().invert;$('seed').value=layer().seed;$('loop').checked=state.loop;$('tileable').checked=state.tiling;syncDimensions();$('fps').value=state.fps;$('duration').value=state.duration;$('gradient-enabled').checked=state.gradient;for(const [key]of M.effects){$('fx-'+key).checked=state.effects[key].enabled;document.querySelector(`[data-effect="${key}"]`).classList.toggle('active',state.effects[key].enabled);}browser.sync();$('selected-label').textContent=layer().name;syncLayers();syncGradient();}
 const previewLimit=$('preview-limit');
 try{

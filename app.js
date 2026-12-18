@@ -38,10 +38,14 @@ function resetValue(key,scope){
 function range(container,key,label,min,max,step,scope='layer'){
  const slot=scope==='parameter'?Number(key.slice(5)):null;
  function assign(value){
-  if(scope==='mod')setModifier(key.slice(4),value);
+  if(scope==='mod'){
+   const prop=key.slice(4);
+   setModifier(prop,value);
+   if(['warp','flowAmount','count','rayMix','duty','octaves'].includes(prop))syncModifierVisibility();
+  }
   else if(scope==='parameter'){
    layer().values[slot]=value;
-   if(slot===24||slot===54||slot===65)syncTrailControls();
+   if([4,7,9,10,11,12,18,23,24,38,43,53,54,64,65].includes(slot))syncDependentParameters();
   }
   else if(scope==='layer')layer()[key]=value;
   else if(scope==='state'){
@@ -216,14 +220,9 @@ function syncModifiers(){
   }
  }
  for(const el of document.querySelectorAll('.mod-section select'))el.value=modifierValue(el.dataset.mod);
+ syncModifierVisibility();
  const customNoise=modifierValue('algorithm')||modifierValue('fractal');
  const customCell=modifierValue('output');
- const inactive={stroke:modifierValue('fill')<2,metric:!customCell,jitter:!customCell,
-  edge:customCell!==5,smooth:customCell!==5,octaves:!customNoise,lacunarity:!customNoise,gain:!customNoise};
- for(const [key,hide] of Object.entries(inactive)){
-  const input=$('control-mod-'+key)||document.querySelector('[data-mod="'+key+'"]');
-  if(input)input.parentElement.hidden=hide;
- }
  const name=M.materials[layer().type][0];
  EmberParameters[name]?.forEach(([label],i)=>{
   const input=$('control-slot-'+i);
@@ -232,7 +231,7 @@ function syncModifiers(){
   if(M.fluid(layer())?.kernel==='bolt'){
    if(i===21)$('fluid-21').parentElement.hidden=!EmberPaths.hasEndpoints(layer());
    const mode=layer().values[0];
-   input.parentElement.hidden=(i===10&&![2,3,5].includes(mode))||(i>=11&&i<=15&&(mode===4||mode===6&&i!==11));
+   if(i===10)input.parentElement.hidden=![2,3,5].includes(mode);
    if(i===11){
     input.parentElement.querySelector('span').textContent=mode===6?'방사 수':label;
     $('fluid-11').parentElement.hidden=mode===4;
@@ -243,8 +242,66 @@ function syncModifiers(){
    !!modifierValue('fill')&&['Outline Width','Ring Width','Glow Power'].includes(label);
  });
 }
-function syncTrailControls(){
- if(M.fluid(layer())?.kernel!=='trail')return;
+function syncModifierVisibility(){
+ const off=key=>!modifierValue(key);
+ const hide=(keys,hidden)=>{
+  for(const key of keys.split(' ')){
+   const input=$('control-mod-'+key)||document.querySelector('[data-mod="'+key+'"]');
+   if(input)input.parentElement.hidden=hidden;
+  }
+ };
+ const cell=modifierValue('output');
+ const single=modifierValue('fractal')===1;
+ const base=off('algorithm')&&off('fractal');
+ hide('stroke',modifierValue('fill')<2);
+ hide('metric jitter',!cell);
+ hide('edge smooth',cell!==5);
+ hide('octaves',base||single);
+ hide('lacunarity gain',base||single||modifierValue('octaves')===1);
+ hide('scaleY',!off('link'));
+ hide('frequency iterations evolution',off('warp'));
+ hide('flowCells flowSpeed flowRough',off('flowAmount'));
+ hide('amplitude cycles waveSpeed',off('wave'));
+ hide('spacing decay',modifierValue('count')===1);
+ hide('rays rayWidth length center spin',off('rayMix'));
+ if($('controls-lengthVar'))$('controls-lengthVar').parentElement.hidden=off('rayMix');
+ hide('dash',modifierValue('duty')===1);
+}
+function syncDependentParameters(){
+ const kernel=M.fluid(layer())?.kernel;
+ if(!layer().values||(kernel!=='trail'&&kernel!=='bolt'&&!M.isEffect(layer())))return;
+ const v=layer().values;
+ const hide=(slots,hidden)=>{
+  for(const i of slots){
+   const input=$('control-slot-'+i);
+   if(input)input.parentElement.hidden=hidden;
+  }
+ };
+ if(M.isEffect(layer())){
+  const effect=EmberEffects.entries[layer().type-M.firstEffect].kernel;
+  if(effect==='Ring')hide([5],v[4]===1);
+  hide([11],!v[10]);
+  hide([12],!v[10]&&effect!=='Spotlight'&&effect!=='Fire');
+  if(v.length===27){
+   $('ray-variation').parentElement.hidden=!v[18];
+   hide([24,25,26],!v[23]);
+  }
+  return;
+ }
+ if(kernel==='bolt'){
+  hide([8],!v[7]);
+  hide([12],v[0]===6||!v[11]);
+  hide([13,14,15],v[0]===6||!v[11]||!v[12]);
+  return;
+ }
+ const slash=v[0]===3&&v.length===66&&!v[65];
+ hide([10],v[9]===1);
+ hide([12],v[0]===2);
+ hide([39,40,41,42],!v[38]&&!v[43]);
+ hide([60],slash);
+ hide([3,4,14],slash&&!v[64]);
+ hide([13],slash&&!v[64]&&!v[53]);
+ $('fluid-53').parentElement.hidden=!v[53];
  if(layer().values[0]===3&&layer().values.length===66){
   for(const slot of [62,63,64])$('control-slot-'+slot).parentElement.hidden=!!layer().values[65];
  }
@@ -406,7 +463,6 @@ function sync(){
 
  const [name,label,category]=M.materials[layer().type];
  syncParameters(name);
- syncTrailControls();
  syncProfile();
  const disk=layer().type===2&&layer().softness!==undefined;
  $('circle-controls').hidden=!disk;
@@ -414,6 +470,7 @@ function sync(){
  document.querySelector('.seed-row').hidden=disk||!!layer().values;
  $('param-title').textContent=G.byType.get(layer().type).title+' · Basic';
  syncModifiers();
+ syncDependentParameters();
  for(const key of ranges.keys())syncRange(key);$('layer-name').value=layer().name;$('blend').value=layer().blend;$('polar').checked=layer().polar;$('invert').checked=layer().invert;$('seed').value=layer().seed;$('loop').checked=state.loop;$('tileable').checked=state.tiling;syncDimensions();$('fps').value=state.fps;$('duration').value=state.duration;$('gradient-enabled').checked=state.gradient;for(const [key]of M.effects){$('fx-'+key).checked=state.effects[key].enabled;document.querySelector(`[data-effect="${key}"]`).classList.toggle('active',state.effects[key].enabled);}browser.sync();$('selected-label').textContent=layer().name;syncLayers();syncGradient();}
 const previewLimit=$('preview-limit');
 try{

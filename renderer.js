@@ -77,6 +77,19 @@ function animated(layer){
   !!(mods.wave&&mods.waveSpeed!==0)||!!(mods.rayMix&&mods.spin)||
   !!(mods.output||mods.algorithm||mods.fractal);
 }
+// Only omit the clock from the cache key when every time input is fixed.
+// Keep temporal mode and duration in the key even for a frozen layer.
+const speedSlot={trail:19,bolt:16,filaments:15,gabor:9,hybrid:7,curl:5,advect:8,pyro:7,refract:18,web:12,liquid:16,sheet:13};
+function needsFrame(layer){
+ if(!layer.values||!EmberModel.hasSection(layer))return animated(layer);
+ const v=layer.values,m=layer.mods||{},kernel=EmberModel.fluid(layer)?.kernel;
+ // Strike and growth use the timeline phase independently of drift speed.
+ if(kernel==='bolt'&&(v[17]||v[19]))return true;
+ if(m.rate===0)return false;
+ if((m.flowAmount&&m.flowSpeed!==0)||(m.warp&&m.evolution))return true;
+ if(EmberModel.isWave(layer))return v[14]!==0||v[15]!==0;
+ return v[EmberModel.isEffect(layer)?17:speedSlot[kernel]]!==0;
+}
 function fieldProgram(names,sectionShader,fluid,beam=false){
  const helpers=source.slice(0,source.indexOf('float field('));
  const functions=sectionShader?[]:names.map(name=>{
@@ -165,33 +178,51 @@ class Renderer {
   this.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);this.zero=this.makeTexture();gl.bindTexture(gl.TEXTURE_2D,this.zero);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));this.fbo=gl.createFramebuffer();
   // Small library and layer thumbnails must not evict the working textures.
   const bank=()=>({texture:this.makeTexture(),layers:[],keys:[],size:0,composite:null});
-  this.profileMap=this.makeTexture();this.lengthMap=this.makeTexture();
+  this.profileMaps=new Map();this.lengthMaps=new Map();
   this.main=bank();
   this.thumbs=bank();
-  this.stats={layers:0,composites:0,posts:0};
+  this.stats={layers:0,composites:0,posts:0,curveUploads:0};
  }
  makeTexture(){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v]of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t;}
  use(prog){const gl=this.gl;gl.useProgram(prog.p);const a=gl.getAttribLocation(prog.p,'a');gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);}
+ // A project can use eight independent profiles plus thumbnail previews.
+ // Reuse the least recently bound texture once the cache reaches its limit.
+ bindCurve(cache,key,makeBytes){
+  const gl=this.gl;
+  let texture=cache.get(key);
+  if(texture){
+   cache.delete(key);
+   gl.bindTexture(gl.TEXTURE_2D,texture);
+  }else{
+   if(cache.size>=16){
+    const oldest=cache.keys().next().value;
+    texture=cache.get(oldest);
+    cache.delete(oldest);
+   }else texture=this.makeTexture();
+   gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,makeBytes());
+   this.stats.curveUploads++;
+  }
+  cache.set(key,texture);
+ }
  bindProfile(program,layer){
   const gl=this.gl;
   if(program.loc('lengthMap')!==null){
    const curves=['widthCurve','fadeCurve','headCurve','lengthCurve'].map(k=>EmberModel.lengthPoints(layer,k));
    const id=JSON.stringify(curves);
-   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.lengthMap);
-   if(this.lastLength!==id){
+   gl.activeTexture(gl.TEXTURE1);
+   this.bindCurve(this.lengthMaps,id,()=>{
     const bytes=new Uint8Array(1024),[width,fade,head,length]=curves.map(p=>EmberWave.curve(p));
     for(let i=0;i<256;i++){bytes[4*i]=width[i];bytes[4*i+1]=fade[i];bytes[4*i+2]=head[i];bytes[4*i+3]=length[i];}
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
-    this.lastLength=id;
-   }
+    return bytes;
+   });
    gl.uniform1i(program.loc('lengthMap'),1);
   }
   const points=layer.profile??EmberWave.profiles[EmberModel.defaultProfile(layer)];
   const rays=layer.rayProfile??EmberWave.profiles.Sharp;
   const key=JSON.stringify([points,rays]);
   gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D,this.profileMap);
-  if(this.lastCurve!==key){
+  this.bindCurve(this.profileMaps,key,()=>{
    // Red stores the beam, alpha the filament. Green/blue hold its integrated
    // profile so subpixel shafts can be averaged across each output pixel.
    const data=new Uint8Array(1024),base=EmberWave.curve(points),fine=EmberWave.curve(rays);
@@ -201,9 +232,8 @@ class Renderer {
     const sum=Math.round(area);
     data.set([base[i],sum>>8,sum&255,fine[i]],4*i);
    }
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
-   this.lastCurve=key;
-  }
+   return data;
+  });
   gl.uniform1i(program.loc('profileMap'),0);
   gl.uniform1f(program.loc('useProfile'),layer.profile||EmberModel.hasSection(layer)?1:0);
  }
@@ -352,7 +382,7 @@ class Renderer {
    const {name,opacity,blend,polar,visible,scrollX,scrollY,...field}=l;
    const flowSamples=EmberModel.fluid(l)?.kernel==='filaments'?(options.finalQuality||size>=512?12:size<=64?4:7):0;
    const key=JSON.stringify([extent,flowSamples,field,state.tiling&&[state.tileLock,state.tileX,state.tileY,state.tileBlend,state.wrapTransform],
-    animated(l)?[time,state.temporal,state.duration,state.loop]:l.smoothNoise?[state.temporal]:null]);
+    needsFrame(l)?[time,state.temporal,state.duration,state.loop]:[null,state.temporal,state.duration,state.loop]]);
    composition.push([i,key,opacity,blend,polar]);
    if(bank.keys[i]===key)continue;
    const slot=bank.layers[i]??={texture:this.makeTexture(),size:0};

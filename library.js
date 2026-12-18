@@ -3,7 +3,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  const M=EmberModel,G=EmberGenerators,$=id=>document.getElementById(id);
  const shelf='ember-layer-presets-v1',prefs='ember-library-v1';
  const favorites=new Set(),recent=[];
- let mode='all',tab='generators',saved=[],lastGroup,lastMode;
+ let mode='all',tab='generators',saved=[],lastGroup,lastMode,lastFilteredType;
  const nameOf=id=>{
   const name=M.materials[id][0];
   return M.fluid({type:id})?.title??(['Lightning','Fork Lightning','Arc Cluster'].includes(name)?name+' (Legacy)':name);
@@ -29,6 +29,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   saved=readShelf();
  }catch{status('브라우저에 저장된 목록을 확인하세요.');}
  function remember(index){
+  if(mode==='recent')lastFilteredType=undefined;
   recent.splice(0,recent.length,index,...recent.filter(i=>i!==index).slice(0,23));
   store(prefs,{favorites:[...favorites],recent});
  }
@@ -42,12 +43,20 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  const generatorFilter=document.createElement('optgroup');
  generatorFilter.label='생성기';
  for(const group of G.groups)generatorFilter.append(new Option(group.title,'group-'+group.title));
- $('category').append(generatorFilter);
+ const usageFilter=document.createElement('optgroup');
+ usageFilter.label='VFX 용도';
+ for(const usage of new Set(G.groups.map(g=>g.usage)))usageFilter.append(new Option(usage,usage));
+ generatorFilter.hidden=true;
+ $('category').append(usageFilter,generatorFilter);
  const presetOrder=G.groups.flatMap(g=>g.types);
- const categoryFilter=document.createElement('optgroup');
- categoryFilter.label='소재 분류';
- for(const [id,title] of M.categories)categoryFilter.append(new Option(title,id));
- $('category').append(categoryFilter);
+ const inCategory=(id,category)=>category==='all'||category===groupOf(id).usage||category==='group-'+groupOf(id).title;
+ const oldCategories=new Map(M.categories);
+ const searchTerms=new Map(presetOrder.map(id=>{
+  const [name,label,cat]=M.materials[id],group=groupOf(id);
+  const words=[name,nameOf(id),label,G.modeName({type:id}),group.title,group.usage,G.familyOf(id),oldCategories.get(cat)];
+  if(name==='Twirl'||name==='DistortionWave')words.push('Warp');
+  return [id,words.join(' ').toLowerCase()];
+ }));
  const activeMode=()=>groupOf(layer().type).modes.find(m=>m.name===G.modeName(layer()));
  $('flow-mode').onchange=e=>{
   const mode=groupOf(layer().type).modes[Number(e.target.value)];
@@ -67,7 +76,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   canvas.width=canvas.height=64;
   const label=document.createElement('span');
   const pick=button('',()=>{
-   if(tab==='generators')selectType(id);
+   if(tab==='generators'&&mode==='all')selectType(id);
    else selectType(id,false,true);
   });
   pick.dataset.material=id;
@@ -81,6 +90,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
   star.setAttribute('aria-label',name+' 즐겨찾기');
   const group=groupOf(id);
   const browse=button(group.types.length+' ›',()=>{
+   generatorFilter.hidden=false;
    $('category').value='group-'+group.title;
    $('search').value='';
    mode='all';
@@ -97,16 +107,12 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
 
  function filter(){
   const query=$('search').value.trim().toLowerCase(),category=$('category').value;
-  const matches=id=>{
-   const [name,label,cat]=M.materials[id];
-   const flowMode=G.modeName({type:id});
-   return (category==='all'||cat===category||category==='group-'+groupOf(id).title)&&
-    (name+' '+nameOf(id)+' '+label+' '+flowMode+' '+groupOf(id).title+' '+G.familyOf(id)+(['Twirl','DistortionWave'].includes(name)?' Warp':'')).toLowerCase().includes(query)&&
-    (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
-  };
-
+  lastFilteredType=layer().type;
+  const matches=id=>inCategory(id,category)&&searchTerms.get(id).includes(query)&&
+   (mode==='all'||(mode==='favorites'?favorites.has(id):recent.includes(id)));
   let count=0;
-  const grouped=tab==='generators';
+  // A user can star multiple presets from one generator.
+  const grouped=tab==='generators'&&mode==='all';
   $('materials').classList.toggle('grouped',grouped);
   $('materials').hidden=tab==='saved';
   $('saved-list').hidden=tab!=='saved';
@@ -119,7 +125,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
    if(!ids.length)continue;
    const exact=(query===group.title.toLowerCase()||group.title==='Water'&&query==='caustics')&&ids.includes(group.primary)?group.primary:
     ids.find(id=>nameOf(id).toLowerCase()===query)??ids.find(id=>G.familyOf(id).toLowerCase()===query);
-   const fallback=mode==='recent'?ids.reduce((a,b)=>recent.indexOf(a)<recent.indexOf(b)?a:b):ids[0];
+   const fallback=ids[0];
    visible.set(group,exact??(ids.includes(layer().type)?layer().type:fallback));
   }
   for(const [id,{card,pick,star,label,browse}] of cards){
@@ -143,7 +149,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
    $('saved-list').replaceChildren();
    for(const record of saved){
     const id=record.layer.type;
-    if(category!=='all'&&category!==M.materials[id][2]&&category!=='group-'+groupOf(id).title)continue;
+    if(!inCategory(id,category))continue;
     if(!(record.name+' '+groupOf(id).title+' '+nameOf(id)).toLowerCase().includes(query))continue;
     count++;
     const row=document.createElement('div');
@@ -169,6 +175,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  function showTab(next){
   if(next==='generators'&&$('category').value.startsWith('group-'))$('category').value='all';
   tab=next;
+  generatorFilter.hidden=next==='generators';
   for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(next===b.dataset.tab));
   filter();
   document.querySelector('.asset-scroll').scrollTop=0;
@@ -227,7 +234,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
    $('material').prepend(opt);
   }else if(!custom)placeholder?.remove();
   $('material').value=custom?'':layer().type;
-  filter();
+  if(lastFilteredType!==layer().type)filter();
  }
  function thumbnails(){
   const scene=M.newScene();

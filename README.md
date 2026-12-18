@@ -63,6 +63,12 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 
 ## 생성기와 프리셋
 
+[게임 VFX 작업 예시와 다음 기능 제안](docs/GAME-VFX.md) · [Pattern 편집](preview-vfx-pattern.png) · [Ring 프리셋 선택](preview-vfx-ring.png)
+
+- **전체 용도**에서 형태 · 마스크, 노이즈 · 디졸브, 흐름 · 왜곡, 타격 · 폭발, 광선 · 궤적, 전기 · 글리치로 찾습니다. 프리셋과 내 소재 탭은 생성기별 필터도 지원합니다. 즐겨찾기와 최근 사용은 같은 생성기에서 선택한 프리셋도 각각 표시합니다.
+- 16개 생성기 안에 91개 모드가 있습니다. 예를 들어 Pattern은 27개 프리셋을 Grid, Dots, Checker, Tiles, Lines, Fabric, Symmetry로 묶었습니다. **Pattern → Dots → DotMatrix**처럼 선택합니다.
+- 상위 설정을 켜면 관련 값이 나타납니다. 예를 들어 링 개수를 2 이상으로 올리면 링 간격이 나타나고, 흐름 강도를 올리면 반복과 속도를 조절할 수 있습니다. 숨긴 값은 유지합니다.
+
 - **생성기**에서 16개 그룹 중 하나를 고릅니다. 카드 왼쪽 위의 숫자를 클릭하면 해당 생성기의 프리셋만 열립니다. 생성기 탭으로 돌아오면 필터가 해제됩니다. 오른쪽에서 **모드**를 고르면 해당 모드의 첫 프리셋을 적용합니다. 하위 프리셋이 두 개 이상인 경우에만 **프리셋**이 표시됩니다.
 - **설정 유지**는 기본으로 꺼져 있습니다. 켜면 모드를 바꿀 때 이름이 같은 수치를 새 범위에 맞춰 옮기고 호환되는 커브를 유지합니다. 모드 옆 ↺는 현재 모드의 첫 프리셋을 불러옵니다. 프리셋을 직접 선택하면 설정 유지와 관계없이 그 프리셋 기본값을 적용합니다.
 - **프리셋**에서 191종을 이름으로 검색합니다. **＋ 내 소재 저장**은 선택한 레이어를 이름과 함께 **내 소재**에 보관합니다. 이 목록은 현재 브라우저에 저장됩니다. 다른 컴퓨터에서는 상단 **파일 → 프리셋 저장**으로 전체 작업 JSON을 옮기세요.
@@ -102,9 +108,9 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 심리스 타일�
 
 ### 통합한 프리셋 위치
 
-[통합 라이브러리 화면](preview-merged-library.png)에서 생성기 카드를 고른 뒤 **소재 → 모드**를 펼칩니다. 프리셋 이름이나 이전 그룹 이름으로 검색해도 해당 모드의 미리보기가 나타납니다. 다른 계열로 바꾸면 그 프리셋의 파라미터와 기본 프로파일을 적용합니다.
+[통합 라이브러리 화면](preview-vfx-pattern.png)에서 생성기 카드를 고른 뒤 **소재 → 모드**를 펼칩니다. 프리셋 이름이나 이전 그룹 이름으로 검색해도 해당 모드의 미리보기가 나타납니다. 다른 계열로 바꾸면 그 프리셋의 파라미터와 기본 프로파일을 적용합니다.
 
-| 생성기 | 통합된 모드 |
+| 생성기 | 포함하는 모드와 프리셋 |
 | --- | --- |
 | Radial Burst | Flower(Petals), Spark, Flare, Cross, StarFlare |
 | Flow | Curl Noise, Flow Turbulence, MarbleNoise |
@@ -133,12 +139,12 @@ Grain은 기본 목록에서 제거했습니다. PixelNoise는 Noise에서 사�
 
 오른쪽 **소재 → 모드**에서 새 모드와 기존 모드를 선택할 수 있습니다. 새 모드로 전환하면 해당 모드의 설정과 커브가 적용됩니다. 수정한 설정을 보관하려면 전환 전에 **내 소재 저장**을 사용합니다.
 
-| 생성기 | 새 모드 |
+| 생성기 → 모드 | 프리셋 |
 | --- | --- |
-| Ring | Broken Energy Ring, Plasma Ring, Shockwave, Flame Ring, Electric Ring, Dissolve Ring, Aura Ring, Impact Ring |
-| Radial Burst | Impact Burst, Solar Rays, Speed Burst |
-| Ring → Ripple | Broken Ripple, Water Echo, Pulse Front, Rain Rings |
-| Spiral | Energy Spiral, Vortex, Twin Helix, Frayed Spiral |
+| Ring → Energy Ring | Broken Energy Ring, Plasma Ring, Shockwave, Flame Ring, Electric Ring, Dissolve Ring, Aura Ring, Impact Ring |
+| Radial Burst → Energy Burst | Impact Burst, Solar Rays, Speed Burst |
+| Ring → Wave Front | Broken Ripple, Water Echo, Pulse Front, Rain Rings |
+| Spiral → Energy Spiral | Energy Spiral, Vortex, Twin Helix, Frayed Spiral |
 | Beams | Spotlight, Fan Rays, Focus Beam, Wide Wash, Soft Beam, Mist Cone, Plasma Beam, Ribbon Beam, Light Shafts, Laser Core, Veil Rays |
 
 Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 저장 파일과 Fire 색상 팔레트는 계속 지원합니다.
@@ -153,7 +159,7 @@ Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 �
 - **Profile Curve**의 가로축은 링 안쪽에서 바깥쪽으로, 선에서는 한쪽에서 반대편으로 이동합니다. 세로축은 단면 밝기입니다. 잔광은 커브와 별도로 더합니다.
 - **불규칙성**, **끊김**, **번짐 · 디테일**, **움직임**을 펼쳐 두께 편차와 끊김 빈도, 양쪽 번짐, 미세 결, 흐름 속도를 조절합니다. 속도 0은 소재의 자체 움직임을 멈춥니다.
 - 공간 심리스 Auto는 새 링, 방사광, 파문, 나선에 Offset Blend, 새 전기와 빔에 Axis + Fade를 사용합니다. 가장자리에 걸친 모양은 혼합되거나 흐려질 수 있습니다.
-- 원래 수식은 각 그룹의 모드 목록 아래에 유지합니다. 예를 들어 새 Aura Ring과 기존 AuraRing은 서로 다른 모드입니다.
+- Aura Ring은 Ring → Energy Ring, 기존 AuraRing은 Ring → Ring에서 고릅니다. 두 프리셋은 각자의 수식을 유지합니다.
 - [이전 링·방사광·전기·빔 비교](preview-energy-comparison.png)에서 윗줄은 기존 소재, 아랫줄은 새 모드입니다. [전체 미리보기](preview-energy-effects.png)의 첫 두 줄은 새 링 8종이며 아래 세 줄은 왼쪽부터 기존 소재 1종과 새 모드 3종입니다.
 
 ## 절차적 소재와 변환
@@ -166,7 +172,7 @@ Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 �
 
 ## 편집
 
-- 에너지 파형을 포함한 9개 분류에 191개 프리셋이 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
+- 6개 VFX 용도로 191개 프리셋을 찾을 수 있습니다. BevelSquare, Matrix, Slash, Crack, GodRay, LaserBeam, Grain과 Particles 그룹의 Bokeh, Shimmer, Speckle, SparkBurst는 라이브러리에서 제거하고 저장된 레이어는 계속 지원합니다.
 - 타입 선택은 분류별로 묶었으며, 소재 라이브러리에서 검색·분류 필터·즐겨찾기·최근 사용을 지원합니다. 별 버튼으로 즐겨찾기를 바꾸며 목록은 브라우저에 보관합니다.
 - 최대 8개 레이어. 표시/숨김, 복제, 삭제, 순서 변경, 이름, 불투명도, 일반/더하기/곱하기/스크린/마스크 합성.
 - 레이어마다 시드, 노이즈, 왜곡, 크기, 회전, 오프셋, 스케일, 극좌표, 흑백 반전.

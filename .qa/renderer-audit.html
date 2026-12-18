@@ -114,6 +114,38 @@
  renderer.lastTarget=null;
  const recomputed=checkWork('강제 재생성', [5,1,1]);
  row('캐시 픽셀 동일',difference(cached,recomputed).mean===0,'RGBA');
+ // Four paused layers, one moving layer. Verify a cold render as well as work counts.
+ {
+  const scene=M.newScene();
+  scene.resolution=128;
+  scene.temporal=true;
+  scene.layers=['Sharp Slash','Ghost Ribbon','Sunlit Pool','Silk Smoke','Broken Energy Ring'].map((name,i)=>{
+   const l=makeLayer(name);
+   if(i<4)l.mods={rate:0};
+   l.blend='screen';
+   return l;
+  });
+  render(scene,128);
+  const start={...renderer.stats};
+  let frame;
+  for(let i=1;i<=12;i++)frame=render(scene,128,{time:i/16});
+  const draws=renderer.stats.layers-start.layers;
+  row('Static VFX layers',draws===12,draws+' draws');
+  renderer.main.keys=[];
+  renderer.main.composite=null;
+  const fresh=render(scene,128,{time:.75});
+  row('Paused VFX output',difference(frame,fresh).changed===0,'cold render');
+  const uploads=renderer.stats.curveUploads-start.curveUploads;
+  row('Profile reuse',uploads===0,uploads+' uploads');
+  scene.layers[0].widthCurve=[[0,0],[.39,.83],[1,.125]];
+  render(scene,128,{time:.75});
+  row('Edited width invalidates cache',renderer.stats.curveUploads-start.curveUploads===1,'one upload');
+  for(let i=0;i<19;i++){
+   scene.layers[0].profile=[[0,0],[.5,.12+i*.04],[1,0]];
+   render(scene,64);
+  }
+  row('Curve cache bounded',renderer.profileMaps.size===16&&renderer.lengthMaps.size<=16,'16 entries per map');
+ }
  for(const name of ['PerlinNoise','FbmNoise','Smoke','Cloud']){
   const scene=M.newScene();
   const l=makeLayer(name);
