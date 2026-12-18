@@ -10,12 +10,12 @@
 | 노이즈 · 디졸브 | Noise, Voronoi | Base Noise로 큰 덩어리를 만들고 CellularEdge로 경계를 강조한다. 흑백 마스크를 내보내 게임에서 임계값을 움직인다. |
 | 흐름 · 왜곡 | Flow, Water, Spiral | Filament나 Surface Caustics로 흐르는 농도 무늬를 만든다. |
 | 타격 · 폭발 | Ring, Radial Burst | Energy Ring의 Shockwave 위에 Energy Burst의 Impact Burst를 더한다. |
-| 광선 · 궤적 | Beams, Beam Strip, Trail, Energy Wave | 2:1 또는 4:1에서 Slash Trail을 선택하고 Width와 Fade를 편집한다. |
+| 광선 · 궤적 | Light Rays, Beam Strip, Trail, Energy Wave | 2:1 또는 4:1에서 Slash Trail을 선택하고 Width와 Fade를 편집한다. |
 | 전기 · 글리치 | Electric, Glitch | Fork Lightning의 양 끝을 뷰포트에서 맞춘다. |
 
 ### 소재 찾기
 
-- 세로 조명은 **Beams**, 가로 방향의 Beam과 Beam Trail 6종은 **Beam Strip**에서 찾는다. Trail에는 Ghost, Slash, Stinger, Sword가 남았다.
+- 세로 조명은 **Light Rays**, 가로 방향의 Beam과 Beam Trail 6종은 **Beam Strip**에서 찾는다. Trail에는 Ghost, Slash, Stinger, Sword가 남았다.
 - **Noise → Clouds**에서 Cloud, Smoke, ToxicCloud, Pyroclastic Billow를 선택한다. Ridge에는 Wrinkle, AbsNoise, Lava가 있다.
 - **Voronoi**는 Cells, Cell Edge, VoronoiFluid로 나뉜다. **Flow → Distortion**에는 Curl Noise, Flow Turbulence, DistortionWave가 있고 Marble에는 Liquid Marble과 MarbleNoise가 있다.
 - **Water**에서는 Surface, Refractive, Stylized Caustics를 선택한다. Stylized Caustics 안에 Voronoi와 Flow 기반의 네 프리셋이 있다.

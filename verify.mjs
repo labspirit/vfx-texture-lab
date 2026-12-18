@@ -258,7 +258,7 @@ assert.deepEqual(Object.values(EmberEffects.families).map(m=>m.length),[8,3,3,7,
 for(const [i,entry] of EmberEffects.entries.entries()){
  const type=M.firstEffect+i,l=M.procedural(type);
  if(['Fire','Electric'].includes(entry.family))assert.ok(!M.materialOrder.includes(type));
- else assert.equal(EmberGenerators.byType.get(type).title,entry.family==='Ripple'?'Ring':entry.family);
+ else assert.equal(EmberGenerators.byType.get(type).title,({Ripple:'Ring',Beams:'Light Rays'})[entry.family]??entry.family);
  assert.equal(l.values.length,entry.family==='Beams'?27:18);
  if(entry.family==='Beams'){
   const old=M.newScene();old.layers=[{...l,values:l.values.slice(0,18)}];
@@ -333,7 +333,7 @@ assert.deepEqual(M.validate(imageScene),imageScene);
 imageScene.layers[0].imageChannel='x';
 assert.throws(()=>M.validate(imageScene));
 
-for(const [title,name] of Object.entries({Ring:'Broken Energy Ring',Spiral:'Energy Spiral',Beams:'Spotlight'})){
+for(const [title,name] of Object.entries({Ring:'Broken Energy Ring',Spiral:'Energy Spiral','Light Rays':'Spotlight'})){
  const group=EmberGenerators.groups.find(g=>g.title===title);
  assert.equal(M.materials[group.primary][0],name);
 }

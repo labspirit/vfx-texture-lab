@@ -41,10 +41,10 @@
 
 [Trail 편집 화면](preview-trail-editor.png) · [신규 프리셋 비교](preview-paths.png)
 
-- 새 Trail 및 Electric, Beams, Energy Wave의 파형 8종은 커브 편집기를 공유합니다. **Profile**은 폭 방향의 단면, **Width**는 길이를 따른 두께, **Fade**는 길이를 따른 밝기입니다. 좌우·상하 반전, 점 추가와 이동, 삭제, 초기화를 지원합니다. 모드 전환 시 커브와 수치를 이어 쓰려면 **설정 유지**를 켭니다.
+- 새 Trail 및 Electric, Light Rays, Energy Wave의 파형 8종은 커브 편집기를 공유합니다. **Profile**은 폭 방향의 단면, **Width**는 길이를 따른 두께, **Fade**는 길이를 따른 밝기입니다. 좌우·상하 반전, 점 추가와 이동, 삭제, 초기화를 지원합니다. 모드 전환 시 커브와 수치를 이어 쓰려면 **설정 유지**를 켭니다.
 - **Trail**은 긴 띠에 1024×256, 넓은 칼 잔상과 Razor Echo에 1024×512를 권합니다. 왼쪽이 머리이고 오른쪽이 꼬리입니다. 감쇠 · 방향 · 속도에서 좌우와 상하를 반전할 수 있습니다. 실루엣은 Width, 잔상이 끊기는 위치는 Fade와 부식으로 조정합니다.
 
-가로 광선인 **Beam**과 **Beam Trail**은 [Beam Strip](preview-vkfx-library.png)에 있습니다. 세로 조명은 **Beams**에, 나머지 네 모드는 **Trail**에 있습니다.
+가로 광선인 **Beam**과 **Beam Trail**은 [Beam Strip](preview-vkfx-library.png)에 있습니다. 세로 조명은 [Light Rays](preview-vkfx-light-rays.png)에, 나머지 네 모드는 **Trail**에 있습니다.
 
 | 모드 | Beam Strip 및 Trail 프리셋 |
 | --- | --- |
@@ -121,7 +121,7 @@ PerlinNoise, FbmNoise, Smoke, Cloud를 선택하면 오른쪽 변형 · 심리�
 - **실선 · 입자**에서 밀도, 두께, 밝기와 입자를 조정합니다. **빛막 · 겹침**에서는 밝기, 접힘, 겹 수, 끊김과 가장자리 발광을 조정합니다. Profile Curve는 실선과 빛막 가장자리의 단면입니다.
 - 공간 심리스는 Auto와 Tile Lock을 함께 쓰고, 시간 심리스는 별도로 켭니다. 미리보기에서는 크기에 따라 흐름을 4·7·12단계로 추적하며 내보내기는 12단계입니다. 작은 미리보기와 내보낸 이미지에서 미세한 결은 다를 수 있습니다.
 - Flow의 Distortion에는 Curl Noise, Flow Turbulence, DistortionWave가 있고 Marble에는 Liquid Marble과 MarbleNoise가 있습니다.
-- MetaBalls, Plasma, PlasmaV2, WaterTurbulence와 구형 Caustics는 기본 라이브러리에서 제외했습니다. 저장 파일은 계속 읽을 수 있습니다. Ring의 Plasma Ring과 Beams의 Plasma Beam, Water의 Surface / Refractive / Voronoi / Flow Caustics는 유지했습니다.
+- MetaBalls, Plasma, PlasmaV2, WaterTurbulence와 구형 Caustics는 기본 라이브러리에서 제외했습니다. 저장 파일은 계속 읽을 수 있습니다. Ring의 Plasma Ring과 Light Rays의 Plasma Beam, Water의 Surface / Refractive / Voronoi / Flow Caustics는 유지했습니다.
 
 ### 방향성 노이즈와 물빛
 
@@ -173,13 +173,13 @@ Grain은 기본 목록에서 제거했습니다. PixelNoise는 Noise에서 사�
 | Radial Burst → Energy Burst | Impact Burst, Solar Rays, Speed Burst |
 | Ring → Wave Front | Broken Ripple, Water Echo, Pulse Front, Rain Rings |
 | Spiral → Energy Spiral | Energy Spiral, Vortex, Twin Helix, Frayed Spiral |
-| Beams | Spotlight, Fan Rays, Focus Beam, Wide Wash, Soft Beam, Mist Cone, Plasma Beam, Ribbon Beam, Light Shafts, Laser Core, Veil Rays |
+| Light Rays | Spotlight, Fan Rays, Focus Beam, Wide Wash, Soft Beam, Mist Cone, Plasma Beam, Ribbon Beam, Light Shafts, Laser Core, Veil Rays |
 
 Fire 그룹과 불꽃 샘플은 기본 목록에서 제외했습니다. 이전 저장 파일과 Fire 색상 팔레트는 계속 지원합니다.
 
 - Ripple에서는 파문 수와 거리 감쇠를, Spiral에서는 팔 개수와 중심 감김을 조정합니다. 회전 수를 음수로 설정하면 감긴 방향이 뒤집힙니다.
-- Beams의 Spotlight 모드에 있는 네 프리셋은 상단 중앙에서 아래로 퍼지는 [스포트라이트](preview-spotlights.png)입니다. 광원 반경과 상단 여백으로 시작점을 잡고 확산각, 광선 밀도, 광선 대비를 조절합니다. 방향 0°와 레이어 회전 0°에서 수직입니다. 기존 작업의 변형은 유지합니다.
-- **Beams → Profile Curve → 가는 광선**에서 가는 선 강도, 수, 폭, 중심 집중을 조절합니다. 전체 빔과 가는 광선의 곡선은 따로 저장합니다. Sharp로 뾰족한 선을, Gaussian으로 부드러운 선을 만듭니다. 강도 0은 기존 모습을 유지합니다. 새 Spotlight 계열 4종은 기본으로 켜지며 이전 저장본과 나머지 모드는 강도를 올려 켭니다. [비교 이미지](preview-fine-rays.png)와 [편집기](preview-fine-editor.png)를 참고하세요.
+- Light Rays의 Spotlight 모드에 있는 네 프리셋은 상단 중앙에서 아래로 퍼지는 [스포트라이트](preview-spotlights.png)입니다. 광원 반경과 상단 여백으로 시작점을 잡고 확산각, 광선 밀도, 광선 대비를 조절합니다. 방향 0°와 레이어 회전 0°에서 수직입니다. 기존 작업의 변형은 유지합니다.
+- **Light Rays → Profile Curve → 가는 광선**에서 가는 선 강도, 수, 폭, 중심 집중을 조절합니다. 전체 빔과 가는 광선의 곡선은 따로 저장합니다. Sharp로 뾰족한 선을, Gaussian으로 부드러운 선을 만듭니다. 강도 0은 기존 모습을 유지합니다. 새 Spotlight 계열 4종은 기본으로 켜지며 이전 저장본과 나머지 모드는 강도를 올려 켭니다. [비교 이미지](preview-fine-rays.png)와 [편집기](preview-fine-editor.png)를 참고하세요.
 - **빛줄기 다시 뽑기**로 시드를 바꿉니다. 랜덤 강도가 0이면 다시 뽑을 때 활성화됩니다. 같은 시드와 설정에서는 재생 중에도 배치가 유지됩니다. 랜덤 강도를 0으로 내리면 기존 공식을 사용합니다.
 - **빛줄기 랜덤 설정**에서 간격·굵기·밝기·길이 편차를 조절합니다. 스포트라이트 4종에는 기본 적용되며 다른 단면 기반 빔 7종은 강도를 올리면 적용됩니다. 이전 저장본은 강도 0으로 열립니다. [시드별 비교](preview-ray-random.png)와 [편집기](preview-ray-controls.png)를 참고하세요.
 - Soft Beam, Mist Cone, Plasma Beam, Ribbon Beam은 하나의 빛 단면을 길이에 따라 넓히거나 휘게 합니다. 시작 폭과 확산으로 전체 모양을 잡고 안개와 중심광으로 밝기를 조절합니다. 기존 여러 광선이 필요하면 Light Shafts, Laser Core, Veil Rays를 선택합니다.

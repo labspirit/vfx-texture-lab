@@ -31,6 +31,7 @@
  ];
  // A mode keeps its shader and parameter family when its library card is merged.
  const mergedInto={
+  Beams:'Light Rays',
   Glow:'Gradient',Grid:'Pattern',Dots:'Pattern',Checker:'Pattern',Tiles:'Pattern',
   Lines:'Pattern',Symmetry:'Pattern',Grunge:'Noise',Ripple:'Ring',Portal:'Spiral',
   Petals:'Radial Burst',Spark:'Radial Burst',Fabric:'Grid',
@@ -60,7 +61,7 @@
  register('Energy Wave',EmberWave.modes.map(m=>m[0]));
  for(const [title,names] of families){
   const modes=title==='Electric'?[]:(EmberEffects.families[title]||[]).map(m=>m[0]);
-  // The spotlight shader has its own batch, but shares the Beams menu.
+  // The spotlight shader has its own batch, but shares the Light Rays menu.
   if(title==='Beams'){
    modes.push(...modes.splice(0,3));
    modes.unshift(...EmberEffects.families.Spotlight.map(m=>m[0]));
@@ -84,7 +85,7 @@
  }
 
  // Sort the library by construction method, keeping every saved material ID.
- const order=['Shape','Gradient','Pattern','Noise','Voronoi','Flow','Water','Ring','Spiral','Radial Burst','Beams','Beam Strip','Trail','Energy Wave','Electric','Glitch'];
+ const order=['Shape','Gradient','Pattern','Noise','Voronoi','Flow','Water','Ring','Spiral','Radial Burst','Light Rays','Beam Strip','Trail','Energy Wave','Electric','Glitch'];
  groups.sort((a,b)=>order.indexOf(a.title)-order.indexOf(b.title));
  for(const [id,[name]] of M.materials.entries())if(!byType.has(id))byType.set(id,{title:name,primary:id,types:[id]});
 
@@ -115,7 +116,7 @@
   ['노이즈 · 디졸브',['Noise','Voronoi']],
   ['흐름 · 왜곡',['Flow','Water','Spiral']],
   ['타격 · 폭발',['Ring','Radial Burst']],
-  ['광선 · 궤적',['Beams','Beam Strip','Trail','Energy Wave']],
+  ['광선 · 궤적',['Light Rays','Beam Strip','Trail','Energy Wave']],
   ['전기 · 글리치',['Electric','Glitch']]
  ];
  for(const [label,names] of uses)for(const title of names)groups.find(g=>g.title===title).usage=label;

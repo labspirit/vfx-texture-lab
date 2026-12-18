@@ -54,6 +54,7 @@ globalThis.createGeneratorLibrary=function({layer,selectType,applyLayer,status,r
  const searchTerms=new Map(presetOrder.map(id=>{
   const [name,label,cat]=M.materials[id],group=groupOf(id);
   const words=[name,nameOf(id),label,G.modeName({type:id}),group.title,group.usage,G.familyOf(id),oldCategories.get(cat)];
+  if(group.title==='Light Rays')words.push('Light Beam 광선 조명');
   if(group.title==='Beam Strip')words.push('Trail 빔');
   if(name==='DistortionWave')words.push('Water');
   if(name==='Twirl'||name==='DistortionWave')words.push('Warp');

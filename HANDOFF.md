@@ -2,6 +2,12 @@
 
 이 파일을 읽고 기존 소스에서 작업을 계속한다. 기본 실행 파일은 **VKFX.html**이며, 프로젝트 폴더 전체가 개발 원본이다.
 
+## 2026-12-18 Light Rays 이름 변경
+
+- 세로 조명 생성기를 Beams에서 Light Rays로 변경했다. 가로형 Beam Strip과 구분한다. 기존 커널과 프리셋 번호는 유지한다.
+- 빌드와 verify 통과. Chrome에서 직전 커밋의 Spotlight 상태 복원, 11개 ID 일치, Beams·Light Beam·Light Ray·Light Rays 검색, 전체 191개 프리셋 전환을 확인했다. 화면은 preview-vkfx-light-rays.png에 기록했다.
+- 이름 변경 관련 알려진 문제는 없다. 다음 단계는 아래의 게임 엔진 비교와 선택적 MCP 연동 검토다.
+
 ## 2026-12-18 VKFX · Flipbook 재생과 라이브러리 정리
 
 - 기본 실행 파일 VKFX.html과 호환용 Ember.html을 동일하게 빌드한다. 기존 저장 형식과 프리셋 ID는 유지한다. 변형 안에 심리스를 합쳤다.
